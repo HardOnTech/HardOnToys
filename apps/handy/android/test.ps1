@@ -1,0 +1,9 @@
+param([string]$JavaHome = $env:JAVA_HOME)
+$ErrorActionPreference = "Stop"
+$output = Join-Path $PSScriptRoot "app\build\core-tests"
+New-Item -ItemType Directory -Force -Path $output | Out-Null
+$source = Join-Path $PSScriptRoot "app\src\main\java\app\handy\phone\direct"
+& (Join-Path $JavaHome "bin\javac.exe") -d $output (Join-Path $source "Rpc.java") (Join-Path $source "MotionEngine.java") (Join-Path $source "BleQueueTiming.java") (Join-Path $PSScriptRoot "tests\CoreTest.java")
+if ($LASTEXITCODE -ne 0) { throw "Core test compilation failed." }
+& (Join-Path $JavaHome "bin\java.exe") -cp $output app.handy.phone.direct.CoreTest
+if ($LASTEXITCODE -ne 0) { throw "Core tests failed." }
