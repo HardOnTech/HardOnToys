@@ -2,6 +2,7 @@ package app.handy.phone.direct;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 public final class MotionEngine {
     public record Point(
@@ -10,9 +11,15 @@ public final class MotionEngine {
     ) {}
     private final List<Point> recording = new ArrayList<>();
     private List<Point> loop;
+    private List<Point> playbackSource;
+    private List<Point> transition;
+    private int transitionStart;
+    private Supplier<List<Point>> randomNext;
     private long recordStart;
     private long lastInput;
     private int loopStart;
+    private long loopPhase;
+    private int loopSpeedPercent = 100;
     private double position = 0.5;
     private double velocity;
     private double frameVelocity;
@@ -40,6 +47,9 @@ public final class MotionEngine {
         velocity = 0;
         frameVelocity = 0;
         loop = null;
+        playbackSource = null;
+        transition = null;
+        randomNext = null;
         touching = false;
         recording.clear();
         lastOutput = -20;
@@ -55,6 +65,8 @@ public final class MotionEngine {
             recording.clear();
             recordStart = now;
             loop = null;
+            playbackSource = null;
+            transition = null;
             touching = true;
             transitioning = true;
         }
@@ -69,41 +81,83 @@ public final class MotionEngine {
         lastInput = now;
     }
 
-    public synchronized void release(long now) {
-        if (!touching) return;
+    public synchronized List<Point> release(long now) {
+        if (!touching) throw new IllegalStateException("No touch recording is active");
         if (now - lastInput > 1000) throw new IllegalStateException("Touch timed out");
         int duration = Math.max(
             20,
             (int) (now - recordStart + 19) / 20 * 20
         );
-        loop = new ArrayList<>();
-        for (int t = 0; t <= duration; t += 20) loop.add(new Point(
+        List<Point> recorded = new ArrayList<>();
+        for (int t = 0; t <= duration; t += 20) recorded.add(new Point(
                 t,
                 interpolate(
                     recording,
                     t
                 )
             ));
-        double endVelocity = (loop.get(loop.size() - 1).position - loop.get(loop.size() - 2).position) / 0.02;
-        double startVelocity = (loop.get(1).position - loop.get(0).position) / 0.02;
+        double endVelocity = (recorded.get(recorded.size() - 1).position - recorded.get(recorded.size() - 2).position) / 0.02;
+        double startVelocity = (recorded.get(1).position - recorded.get(0).position) / 0.02;
         List<Point> bridge = bridge(
-            loop.get(loop.size() - 1).position,
+            recorded.get(recorded.size() - 1).position,
             endVelocity,
-            loop.get(0).position,
+            recorded.get(0).position,
             startVelocity
         );
-        for (Point point : bridge) loop.add(new Point(
+        for (Point point : bridge) recorded.add(new Point(
                 duration + point.t,
                 point.position
             ));
-        loopStart = lastOutput + 20;
         touching = false;
+        List<Point> saved = LoopLibrary.validate(recorded);
+        playLoop(saved);
+        return saved;
+    }
+
+    public synchronized void playLoop(List<Point> points) {
+        if (touching) throw new IllegalStateException("Release the touch before selecting a loop");
+        List<Point> checked = LoopLibrary.validate(points);
+        double outgoing = (checked.get(1).position - checked.get(0).position) / 0.02 * loopSpeedPercent / 100.0;
+        List<Point> join = bridge(
+            position,
+            frameVelocity,
+            checked.get(0).position,
+            outgoing,
+            400
+        );
+        loop = checked;
+        playbackSource = points;
+        transition = join;
+        transitionStart = lastOutput;
+        loopStart = lastOutput + join.get(join.size() - 1).t;
+        loopPhase = 0;
+        recording.clear();
         transitioning = true;
     }
 
+    public synchronized boolean replaceLoopIfCurrent(
+        List<Point> expected,
+        List<Point> replacement
+    ) {
+        if (touching || loop == null || playbackSource != expected) return false;
+        playLoop(replacement);
+        return true;
+    }
+
+    public synchronized void setRandomNext(Supplier<List<Point>> selector) {
+        randomNext = selector;
+    }
+
+    public synchronized void setLoopSpeedPercent(int percent) {
+        if (percent < 25 || percent > 200) throw new IllegalArgumentException("Loop speed must be 25% to 200%");
+        loopSpeedPercent = percent;
+    }
+
+    public synchronized int loopSpeedPercent() { return loopSpeedPercent; }
+
     private static double interpolate(
         List<Point> points,
-        int t
+        double t
     ) {
         if (points.isEmpty()) throw new IllegalStateException("No touch samples");
         if (t <= points.get(0).t) return points.get(0).position;
@@ -123,8 +177,24 @@ public final class MotionEngine {
         double to,
         double outgoing
     ) {
+        return bridge(
+            from,
+            incoming,
+            to,
+            outgoing,
+            60
+        );
+    }
+
+    static List<Point> bridge(
+        double from,
+        double incoming,
+        double to,
+        double outgoing,
+        int minimumDuration
+    ) {
         for (double scale : new double[] {1, 0.5, 0}) {
-            for (int duration = 60; duration <= 1000; duration += 20) {
+            for (int duration = minimumDuration; duration <= 1000; duration += 20) {
                 List<Point> result = new ArrayList<>();
                 double previous = from;
                 double priorVelocity = clamp(
@@ -177,15 +247,31 @@ public final class MotionEngine {
         if (t != lastOutput + 20) throw new IllegalArgumentException("Output grid must advance by 20 ms");
         if (touching && sourceTime - lastInput > 1000) throw new IllegalStateException("Touch input timed out");
         double target;
-        if (loop != null) {
-            int period = loop.get(loop.size() - 1).t;
-            target = interpolate(
-                loop,
-                Math.floorMod(
-                    t - loopStart,
-                    period
-                )
-            );
+        if (loop != null && transition != null && t <= loopStart) {
+            target = transition.get((t - transitionStart) / 20 - 1).position;
+        } else if (loop != null) {
+            transition = null;
+            long period = (long) loop.get(loop.size() - 1).t * 100;
+            loopPhase += 20L * loopSpeedPercent;
+            if (randomNext != null && loopPhase >= period) {
+                List<Point> next = randomNext.get();
+                if (next != null) {
+                    playLoop(next);
+                    target = transition.get(0).position;
+                } else {
+                    loopPhase %= period;
+                    target = interpolate(
+                        loop,
+                        loopPhase / 100.0
+                    );
+                }
+            } else {
+                loopPhase %= period;
+                target = interpolate(
+                    loop,
+                    loopPhase / 100.0
+                );
+            }
         } else if (!recording.isEmpty()) {
             target = interpolate(
                 recording,

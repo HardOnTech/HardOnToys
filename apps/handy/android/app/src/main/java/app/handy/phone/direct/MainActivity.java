@@ -28,11 +28,13 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.Button;
-import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.SeekBar;
 import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 public final class MainActivity extends Activity {
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -40,8 +42,10 @@ public final class MainActivity extends Activity {
     private TextView status;
     private Button connect;
     private Button arm;
-    private EditText minimum;
-    private EditText maximum;
+    private final Button[] slots = new Button[LoopLibrary.CAPACITY];
+    private Button random;
+    private SeekBar loopSpeed;
+    private TextView loopSpeedLabel;
     private StrokeView stroke;
     private BluetoothLeScanner scanner;
     private AlertDialog deviceDialog;
@@ -51,6 +55,7 @@ public final class MainActivity extends Activity {
     private boolean bound;
     private boolean connected;
     private boolean armed;
+    private boolean randomEnabled;
     private boolean selecting;
 
     private final ServiceConnection serviceConnection = new ServiceConnection() {
@@ -60,14 +65,24 @@ public final class MainActivity extends Activity {
             IBinder binder
         ) {
             control = ((ControlService.LocalBinder) binder).service();
-            control.listen((message, ready, active, position) -> main.post(() -> {
+            loopSpeed.setEnabled(true);
+            loopSpeed.setProgress(control.loopSpeedPercent() - 25);
+            control.listen((message, ready, active, position, occupied, readySlots, randomOn, currentSlot) -> main.post(() -> {
                 status.setText(message);
                 connected = ready;
                 armed = active;
                 connect.setText(ready ? "Disconnect" : "Connect Bluetooth");
                 arm.setEnabled(ready && !active);
-                minimum.setEnabled(!active);
-                maximum.setEnabled(!active);
+                for (int i = 0; i < slots.length; i++) {
+                    int visibility = occupied[i] ? View.VISIBLE : View.GONE;
+                    if (slots[i].getVisibility() != visibility) slots[i].setVisibility(visibility);
+                    String label = Integer.toString(i + 1) + (readySlots[i] ? "" : "...") + (i == currentSlot ? " *" : "");
+                    if (!slots[i].getText().toString().equals(label)) slots[i].setText(label);
+                    slots[i].setContentDescription("Slot " + (i + 1) + (readySlots[i] ? ", ready" : ", smoothing not ready"));
+                }
+                random.setEnabled(active);
+                randomEnabled = randomOn;
+                random.setText(randomOn ? "Random: on" : "Random: off");
                 stroke.position = position;
                 stroke.history.add(position);
                 if (stroke.history.size() > 120) stroke.history.remove(0);
@@ -84,6 +99,7 @@ public final class MainActivity extends Activity {
         @Override
         public void onServiceDisconnected(ComponentName name) {
             control = null;
+            loopSpeed.setEnabled(false);
             armed = false;
             connected = false;
             status.setText("Control service stopped. Use the device button if motion continues.");
@@ -106,10 +122,22 @@ public final class MainActivity extends Activity {
                 24,
                 39
             ));
+        ScrollView top = new ScrollView(this);
+        LinearLayout controls = new LinearLayout(this);
+        controls.setOrientation(LinearLayout.VERTICAL);
+        top.addView(controls);
+        root.addView(
+            top,
+            new LinearLayout.LayoutParams(
+                -1,
+                0,
+                1
+            )
+        );
         TextView title = new TextView(this);
         title.setText("Handy Phone Direct");
         title.setTextSize(22);
-        root.addView(title);
+        controls.addView(title);
         LinearLayout buttons = new LinearLayout(this);
         connect = button(
             "Connect Bluetooth",
@@ -124,32 +152,90 @@ public final class MainActivity extends Activity {
             "Stop",
             buttons
         );
-        root.addView(buttons);
+        controls.addView(buttons);
         status = new TextView(this);
         status.setText("Connect a Handy in FW4 BLE mode. Stop the desktop controller first.");
-        root.addView(status);
-        LinearLayout range = new LinearLayout(this);
-        TextView label = new TextView(this);
-        label.setText("Stroke % ");
-        range.addView(label);
-        minimum = number(
-            "20",
-            range
-        );
-        maximum = number(
-            "80",
-            range
-        );
-        root.addView(range);
+        controls.addView(status);
+        loopSpeedLabel = new TextView(this);
+        controls.addView(loopSpeedLabel);
+        loopSpeed = new SeekBar(this);
+        loopSpeed.setMax(175);
+        loopSpeed.setProgress(75);
+        loopSpeed.setEnabled(false);
+        controls.addView(loopSpeed);
+        updateLoopSpeedLabel(100);
+        loopSpeed.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(
+                SeekBar seekBar,
+                int progress,
+                boolean fromUser
+            ) {
+                int percent = progress + 25;
+                updateLoopSpeedLabel(percent);
+                if (fromUser && control != null) control.setLoopSpeedPercent(percent);
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar seekBar) {}
+
+            @Override
+            public void onStopTrackingTouch(SeekBar seekBar) {}
+        });
         TextView help = new TextView(this);
-        help.setText("Touch records; lift loops. Stop disarms. Background loops use the notification Stop.");
+        help.setText("Full stroke: 0–100%. Touch records; lift saves and loops. Tap a slot to play; hold to clear.");
         help.setPadding(
             0,
             8,
             0,
             12
         );
-        root.addView(help);
+        controls.addView(help);
+        for (int row = 0; row < 2; row++) {
+            LinearLayout slotRow = new LinearLayout(this);
+            controls.addView(slotRow);
+            for (int column = 0; column < 5; column++) {
+                int slot = row * 5 + column;
+                slots[slot] = button(
+                    Integer.toString(slot + 1),
+                    slotRow
+                );
+                slots[slot].setVisibility(View.GONE);
+                slots[slot].setOnClickListener(view -> {
+                    try {
+                        if (control == null) throw new IllegalStateException("Connect and arm first");
+                        control.selectLoop(slot);
+                    } catch (RuntimeException error) {
+                        status.setText(error.getMessage());
+                    }
+                });
+                slots[slot].setOnLongClickListener(view -> {
+                    try {
+                        if (control == null) throw new IllegalStateException("Control service is unavailable");
+                        control.clearLoop(slot);
+                    } catch (java.io.IOException | RuntimeException error) {
+                        status.setText(error.getMessage());
+                    }
+                    return true;
+                });
+            }
+        }
+        LinearLayout randomRow = new LinearLayout(this);
+        controls.addView(randomRow);
+        random = button(
+            "Random: off",
+            randomRow
+        );
+        random.setEnabled(false);
+        random.setOnClickListener(view -> {
+            try {
+                if (control == null) throw new IllegalStateException("Connect and arm first");
+                control.setRandomPlayback(!randomEnabled);
+                randomEnabled = !randomEnabled;
+            } catch (RuntimeException error) {
+                status.setText(error.getMessage());
+            }
+        });
         stroke = new StrokeView();
         root.addView(
             stroke,
@@ -191,10 +277,7 @@ public final class MainActivity extends Activity {
         });
         arm.setOnClickListener(view -> {
             try {
-                control.arm(
-                    Integer.parseInt(minimum.getText().toString()),
-                    Integer.parseInt(maximum.getText().toString())
-                );
+                control.arm();
                 arm.setEnabled(false);
             } catch (RuntimeException error) {
                 status.setText(error.getMessage());
@@ -213,29 +296,21 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private void updateLoopSpeedLabel(int percent) {
+        String label = String.format(
+            Locale.ROOT,
+            "Loop speed: %.2fx",
+            percent / 100.0
+        );
+        loopSpeedLabel.setText(label);
+        loopSpeed.setContentDescription(label + ", range 0.25x to 2.00x");
+    }
+
     private Button button(
         String text,
         LinearLayout parent
     ) {
         Button value = new Button(this);
-        value.setText(text);
-        parent.addView(
-            value,
-            new LinearLayout.LayoutParams(
-                0,
-                -2,
-                1
-            )
-        );
-        return value;
-    }
-
-    private EditText number(
-        String text,
-        LinearLayout parent
-    ) {
-        EditText value = new EditText(this);
-        value.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
         value.setText(text);
         parent.addView(
             value,

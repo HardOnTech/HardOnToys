@@ -12,11 +12,16 @@ import android.os.IBinder;
 import android.os.PowerManager;
 import android.os.SystemClock;
 import android.util.Log;
+import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public final class ControlService extends Service {
@@ -25,7 +30,11 @@ public final class ControlService extends Service {
             String status,
             boolean connected,
             boolean armed,
-            double position
+            double position,
+            boolean[] slots,
+            boolean[] readySlots,
+            boolean random,
+            int currentSlot
         );
     }
     public final class LocalBinder extends Binder {
@@ -33,7 +42,22 @@ public final class ControlService extends Service {
     }
     private final LocalBinder binder = new LocalBinder();
     private final ScheduledExecutorService worker = Executors.newSingleThreadScheduledExecutor();
+    private final ExecutorService smoothingWorker = Executors.newSingleThreadExecutor();
+    private static final ExecutorService STORAGE_WORKER = Executors.newSingleThreadExecutor();
+    private static volatile String storageFailure = "";
     private final MotionEngine motion = new MotionEngine();
+    private LoopLibrary loops = new LoopLibrary();
+    private final List<List<MotionEngine.Point>> preparedLoops = new ArrayList<>(
+        java.util.Collections.nCopies(
+            LoopLibrary.CAPACITY,
+            null
+        )
+    );
+    private LoopStore loopStore;
+    private final Random random = new Random();
+    private volatile boolean randomPlayback;
+    private volatile int currentSlot = -1;
+    private volatile boolean destroyed;
     private final BleQueueTiming timing = new BleQueueTiming();
     private BleTransport ble;
     private PowerManager.WakeLock wakeLock;
@@ -55,6 +79,37 @@ public final class ControlService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+        loopStore = new LoopStore(new File(
+            getFilesDir(),
+            "loops.dat"
+        ).toPath());
+        try {
+            loops = STORAGE_WORKER.submit(loopStore::load).get();
+        } catch (InterruptedException error) {
+            Thread.currentThread().interrupt();
+            storageFailure = "Loop storage could not be loaded; existing data was preserved: " + error.getMessage();
+            Log.e(
+                "HandyDirect",
+                "Loop storage load failed",
+                error
+            );
+        } catch (ExecutionException error) {
+            Throwable cause = error.getCause();
+            storageFailure = "Loop storage could not be loaded; existing data was preserved: " + cause.getMessage();
+            Log.e(
+                "HandyDirect",
+                "Loop storage load failed",
+                cause
+            );
+        }
+        boolean[] occupied = loops.occupied();
+        for (int slot = 0; slot < occupied.length; slot++) {
+            if (occupied[slot]) prepareLoop(
+                slot,
+                loops.get(slot),
+                null
+            );
+        }
         NotificationManager notifications = getSystemService(NotificationManager.class);
         notifications.createNotificationChannel(new NotificationChannel(
                 "control",
@@ -115,7 +170,7 @@ public final class ControlService extends Service {
                                     )
             .setSmallIcon(android.R.drawable.ic_media_play)
             .setContentTitle("Handy Phone Direct")
-            .setContentText(status)
+            .setContentText(displayStatus())
             .setContentIntent(open)
             .setOngoing(true)
             .addAction(new Notification.Action.Builder(
@@ -131,14 +186,62 @@ public final class ControlService extends Service {
         publish();
     }
 
+    public int loopSpeedPercent() { return motion.loopSpeedPercent(); }
+
+    public void setLoopSpeedPercent(int percent) {
+        motion.setLoopSpeedPercent(percent);
+    }
+
     private void publish() {
         Listener current = listener;
-        if (current != null) current.update(
-            status,
-            connected,
-            armed,
-            motion.position()
-        );
+        if (current != null) {
+            double position = motion.position();
+            boolean[] occupied;
+            boolean[] ready = new boolean[LoopLibrary.CAPACITY];
+            synchronized (loops) {
+                occupied = loops.occupied();
+                for (int i = 0; i < ready.length; i++) ready[i] = occupied[i] && preparedLoops.get(i) != null;
+            }
+            current.update(
+                displayStatus(),
+                connected,
+                armed,
+                position,
+                occupied,
+                ready,
+                randomPlayback,
+                currentSlot
+            );
+        }
+    }
+
+    private String displayStatus() {
+        return storageFailure.isEmpty() ? status : status + " " + storageFailure;
+    }
+
+    private void persistLoops() throws IOException {
+        if (!storageFailure.isEmpty()) throw new IOException(storageFailure);
+        byte[] snapshot;
+        try {
+            snapshot = loops.encode();
+        } catch (IOException error) {
+            storageFailure = "Loop storage failed; changes may not survive restart: " + error.getMessage();
+            throw error;
+        }
+        STORAGE_WORKER.execute(() -> {
+            if (!storageFailure.isEmpty()) return;
+            try {
+                loopStore.save(snapshot);
+            } catch (IOException | SecurityException error) {
+                storageFailure = "Loop storage failed; changes may not survive restart: " + error.getMessage();
+                Log.e(
+                    "HandyDirect",
+                    "Loop storage write failed",
+                    error
+                );
+                if (!destroyed) state(status);
+            }
+        });
     }
 
     private void state(String value) {
@@ -185,7 +288,7 @@ public final class ControlService extends Service {
                 connected = true;
                 stopping = false;
                 stopUnconfirmed = false;
-                state("Bluetooth connected. Choose range, then Arm.");
+                state("Bluetooth connected. Arm to enable full-range control.");
             } catch (Exception error) {
                 if (!faulted) fault(error);
                 if (ble != null) ble.close();
@@ -197,12 +300,10 @@ public final class ControlService extends Service {
         });
     }
 
-    public void arm(
-        int min,
-        int max
-    ) {
+    public void arm() {
         if (!connected || stopping || armed || busy || stopUnconfirmed) throw new IllegalStateException("Wait for Bluetooth and a confirmed Stop; reconnect if Stop failed");
-        if (min < 0 || max > 100 || min >= max) throw new IllegalArgumentException("Choose 0 <= minimum < maximum <= 100");
+        int min = 0;
+        int max = 100;
         busy = true;
         faulted = false;
         faultReason = "";
@@ -260,6 +361,8 @@ public final class ControlService extends Service {
                             (physical - min) / (max - min)
                         )
                     ));
+                randomPlayback = false;
+                currentSlot = -1;
                 playing = false;
                 tail = -20;
                 index = -1;
@@ -286,6 +389,7 @@ public final class ControlService extends Service {
     ) {
         if (!armed || stopping) return;
         try {
+            if (!motion.touching()) currentSlot = -1;
             motion.input(
                 position,
                 time
@@ -298,11 +402,156 @@ public final class ControlService extends Service {
     public void release() {
         if (!armed || stopping) return;
         try {
-            motion.release(SystemClock.elapsedRealtime());
-            state("Looping. Touch replaces the loop.");
+            List<MotionEngine.Point> recording = motion.release(SystemClock.elapsedRealtime());
+            if (!storageFailure.isEmpty()) {
+                currentSlot = -1;
+                prepareLoop(
+                    -1,
+                    recording,
+                    recording
+                );
+                state("Looping, but this recording was not saved.");
+                return;
+            }
+            int slot = loops.save(recording);
+            currentSlot = slot;
+            if (slot < 0) {
+                prepareLoop(
+                    -1,
+                    recording,
+                    recording
+                );
+                state("Looping without saving: all 10 slots are full.");
+            }
+            else {
+                prepareLoop(
+                    slot,
+                    loops.get(slot),
+                    recording
+                );
+                persistLoops();
+                state("Looping in slot " + (slot + 1) + "; preparing smoothing.");
+            }
+        } catch (IOException error) {
+            storageFailure = "Loop storage failed; changes may not survive restart: " + error.getMessage();
+            state("Looping, but this recording was not saved.");
         } catch (RuntimeException error) {
             fault(error);
         }
+    }
+
+    private void prepareLoop(
+        int slot,
+        List<MotionEngine.Point> source,
+        List<MotionEngine.Point> activeRecording
+    ) {
+        smoothingWorker.execute(() -> {
+            try {
+                List<MotionEngine.Point> prepared = LoopSmoother.smooth(source);
+                if (slot >= 0) {
+                    synchronized (loops) {
+                        if (loops.occupied()[slot] && loops.get(slot) == source) {
+                            preparedLoops.set(
+                                slot,
+                                prepared
+                            );
+                        }
+                    }
+                }
+                if (!destroyed && activeRecording != null && armed && !stopping) {
+                    if (motion.replaceLoopIfCurrent(
+                        activeRecording,
+                        prepared
+                    )) state("Loop smoothing ready.");
+                }
+                if (!destroyed) publish();
+            } catch (RuntimeException error) {
+                Log.e(
+                    "HandyDirect",
+                    "Loop smoothing failed",
+                    error
+                );
+                if (!destroyed) state(status + " Loop smoothing failed: " + error.getMessage());
+            }
+        });
+    }
+
+    private List<MotionEngine.Point> preparedLoop(int slot) {
+        synchronized (loops) {
+            loops.get(slot);
+            List<MotionEngine.Point> prepared = preparedLoops.get(slot);
+            if (prepared == null) throw new IllegalStateException("Loop smoothing is still being prepared, or failed; check status.");
+            return prepared;
+        }
+    }
+
+    private int randomPreparedNext(int previous) {
+        synchronized (loops) {
+            boolean[] occupied = loops.occupied();
+            List<Integer> choices = new ArrayList<>();
+            for (int i = 0; i < occupied.length; i++) {
+                if (occupied[i] && preparedLoops.get(i) != null && i != previous) choices.add(i);
+            }
+            if (!choices.isEmpty()) return choices.get(random.nextInt(choices.size()));
+            if (previous >= 0 && previous < occupied.length && occupied[previous] && preparedLoops.get(previous) != null) return previous;
+            return -1;
+        }
+    }
+
+    public void selectLoop(int slot) {
+        if (!armed || stopping) throw new IllegalStateException("Arm before playing a saved loop");
+        motion.playLoop(preparedLoop(slot));
+        currentSlot = slot;
+        randomPlayback = false;
+        motion.setRandomNext(null);
+        state("Playing slot " + (slot + 1) + ".");
+    }
+
+    public void clearLoop(int slot) throws IOException {
+        if (!storageFailure.isEmpty()) throw new IOException(storageFailure);
+        loops.get(slot);
+        synchronized (loops) {
+            loops.clear(slot);
+            preparedLoops.set(
+                slot,
+                null
+            );
+        }
+        if (currentSlot == slot) currentSlot = -1;
+        boolean any = false;
+        for (boolean occupied : loops.occupied()) any |= occupied;
+        if (!any) {
+            randomPlayback = false;
+            motion.setRandomNext(null);
+        }
+        persistLoops();
+        state("Slot " + (slot + 1) + " cleared. Current playback continues.");
+    }
+
+    public void setRandomPlayback(boolean enabled) {
+        if (!armed || stopping) throw new IllegalStateException("Arm before enabling random playback");
+        if (enabled && motion.touching()) throw new IllegalStateException("Release the touch before enabling random playback");
+        if (enabled) {
+            int first = randomPreparedNext(currentSlot);
+            if (first < 0) throw new IllegalStateException("No prepared loops available; record a loop or wait for smoothing.");
+            if (!motion.active()) {
+                motion.playLoop(preparedLoop(first));
+                currentSlot = first;
+            }
+            motion.setRandomNext(() -> {
+                synchronized (loops) {
+                    int next = randomPreparedNext(currentSlot);
+                    if (next < 0 || next == currentSlot) return null;
+                    List<MotionEngine.Point> selected = preparedLoops.get(next);
+                    currentSlot = next;
+                    return selected;
+                }
+            });
+        } else {
+            motion.setRandomNext(null);
+        }
+        randomPlayback = enabled;
+        state(enabled ? "Random playback on; selecting a new loop after each cycle." : "Random playback off.");
     }
 
     public void hidden() {
@@ -312,6 +561,8 @@ public final class ControlService extends Service {
     public synchronized void stopMotion() {
         generation.incrementAndGet();
         armed = false;
+        randomPlayback = false;
+        currentSlot = -1;
         stopping = true;
         faulted = false;
         faultReason = "";
@@ -433,6 +684,8 @@ public final class ControlService extends Service {
             error
         );
         armed = false;
+        randomPlayback = false;
+        currentSlot = -1;
         stopping = true;
         faulted = true;
         Throwable cause = error;
@@ -476,6 +729,8 @@ public final class ControlService extends Service {
     @Override
     public void onDestroy() {
         armed = false;
+        destroyed = true;
+        smoothingWorker.shutdownNow();
         worker.shutdownNow();
         if (ble != null) ble.close();
         if (wakeLock.isHeld()) wakeLock.release();

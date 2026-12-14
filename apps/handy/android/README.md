@@ -30,11 +30,34 @@ permission confirmations; no certificate installation is needed.
 3. Open Handy Phone Direct; grant Nearby devices and notification permissions.
    Android 8–11 also require location permission (and may require Location to be
    enabled) for BLE scanning.
-4. **Connect Bluetooth**, select the device, choose a conservative stroke range
-   (default 20–80%), then **Arm**. Connecting and arming do not start playback.
-5. Touch records; lifting joins and loops the latest recording. A new touch
-   replaces it without stopping/restarting the device stream.
-6. **Stop disarms** and clears the recording. **Disconnect** attempts Stop first.
+4. **Connect Bluetooth**, select the device, then **Arm**. The stroke is always
+   **0–100%**. Connecting and arming do not start playback.
+5. Touch the lower half of the screen to record; lift to loop. Each recording
+   fills the lowest empty slot, up to 10. A new touch replaces playback without
+   restarting the device stream.
+6. Tap a slot to play it; hold a slot to clear it. Turn **Random** on to choose
+   another saved loop after each cycle; turn it off or tap a slot to stop random
+   selection. Loop changes blend from the last scheduled motion. The loop-speed
+   slider adjusts playback from 0.25x to 2.00x (default 1.00x), without changing
+   live touch input or the stored recording. Changes take effect after the
+   already queued Bluetooth motion.
+7. **Stop disarms** and clears active playback, but saved slots persist across
+   Stop, disconnect, and app restarts. **Disconnect** attempts Stop first.
+
+Playback prepares a smoothed copy of each recording, including detection of
+approximately flat holds. The original slot is not changed. Preparation runs
+in the background; a slot marked `...` cannot be selected until it is ready.
+A newly recorded loop plays immediately, then blends into its smoothed copy
+when preparation completes, unless playback has already changed. Random mode
+selects only prepared slots. Loop-to-loop blends take at least 400 ms.
+Hold detection may flatten intentional slow movement; the preview has not yet
+been verified against physical device motion. Live touch remains unchanged.
+
+If all slots are full, a new recording plays without being saved. Clear a slot
+to make room. With only one saved loop, random playback repeats it. Clearing
+the active slot does not interrupt the loop already playing; clearing the last
+slot also turns random selection off. Storage errors are displayed and block
+further slot changes to avoid overwriting the existing library.
 
 The stroke surface stays at the bottom. Its graph shows the app's scheduled
 positions, **not measured physical motion**. Startup reads the device's reported
@@ -78,4 +101,4 @@ Core tests cover RPC messages/errors, bounded transitions, looping beyond the
 touch timeout, Stop clearing, and stale touch detection. The APK builds and
 passes Android lint. **Physical Bluetooth interoperability, actual latency,
 and background playback on your phone have not yet been validated.**
-First test without contact and with a conservative range.
+First test without contact: the app intentionally uses the full stroke range.
