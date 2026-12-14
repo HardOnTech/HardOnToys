@@ -111,7 +111,11 @@ public final class CoreTest {
             Math.abs(previous - 0.9) < 0.01,
             "Approach catches held thumb"
         );
-        engine.release(1400);
+        List<MotionEngine.Point> firstRecording = engine.release(1400);
+        engine.replaceLoopIfCurrent(
+            firstRecording,
+            firstRecording
+        );
         for (int t = 420; t <= 6000; t += 20) {
             double value = engine.output(
                     t,
@@ -172,7 +176,11 @@ public final class CoreTest {
             prior = next;
             priorVelocity = speed;
         }
-        engine.release(10600);
+        List<MotionEngine.Point> secondRecording = engine.release(10600);
+        engine.replaceLoopIfCurrent(
+            secondRecording,
+            secondRecording
+        );
         for (int t = 600; t < 4000; t += 20) {
             double next = engine.output(
                     t,
@@ -257,7 +265,11 @@ public final class CoreTest {
         testLoopSlots();
         testLoopTransitions();
         testLoopSpeed();
+        testLoopSpeedRamp();
+        testPausedGraph();
         testLoopSmoothing();
+        testPreparationAndAdaptiveBlends();
+        testPauseAndResumePhase();
         System.out.println("Core tests passed: RPC, motion, slots, persistence and Bluetooth queue timing.");
     }
 
@@ -372,6 +384,104 @@ public final class CoreTest {
         );
     }
 
+    private static void testLoopSpeedRamp() {
+        Random expectedRandom = new Random(42);
+        long firstDuration = 300000L + expectedRandom.nextInt(420001);
+        long secondDuration = 300000L + expectedRandom.nextInt(420001);
+        LoopSpeedRamp ramp = new LoopSpeedRamp(new Random(42));
+        ramp.setManual(
+            25,
+            0
+        );
+        ramp.setEnabled(
+            true,
+            1000
+        );
+        check(
+            ramp.advance(1000 + firstDuration / 2) == 25 + (int) (175 * (firstDuration / 2) / firstDuration),
+            "Automatic speed increases linearly over its selected duration"
+        );
+        check(
+            ramp.advance(1000 + firstDuration - 1) < 200 && ramp.advance(1000 + firstDuration) == 200 && ramp.enabled(),
+            "Automatic speed reaches its target at the chosen time and stays enabled"
+        );
+        long dragStart = 2000 + firstDuration;
+        ramp.beginDrag(dragStart);
+        ramp.setManual(
+            80,
+            dragStart
+        );
+        check(
+            ramp.advance(dragStart + 900000) == 80,
+            "Automatic speed does not move while the thumb is held"
+        );
+        long release = dragStart + 900000;
+        ramp.endDrag(release);
+        check(
+            ramp.advance(release + secondDuration - 1) < 200 && ramp.advance(release + secondDuration) == 200,
+            "Releasing the thumb chooses a fresh 5-to-12-minute ramp"
+        );
+        ramp.beginDrag(release + secondDuration);
+        ramp.setManual(
+            40,
+            release + secondDuration
+        );
+        ramp.endDrag(release + secondDuration);
+        int frozen = ramp.setEnabled(
+            false,
+            release + secondDuration + 30000
+        );
+        check(
+            ramp.advance(release + secondDuration + 900000) == frozen && !ramp.enabled(),
+            "Turning the ramp off holds the current speed"
+        );
+        expectFailure(() -> ramp.setManual(
+            201,
+            0
+        ));
+    }
+
+    private static void testPausedGraph() {
+        StrokeHistory graph = new StrokeHistory();
+        graph.update(
+            0.72,
+            true,
+            true
+        );
+        graph.update(
+            0,
+            false,
+            false
+        );
+        graph.samplePaused();
+        graph.samplePaused();
+        List<StrokeHistory.Sample> samples = graph.samples();
+        check(
+            graph.paused() && graph.position() == 0.72
+                && samples.get(samples.size() - 1).position() == 0.72
+                && samples.get(samples.size() - 1).paused(),
+            "Paused graph samples form a flat dotted continuation at the last scheduled position"
+        );
+        graph.update(
+            0,
+            true,
+            false
+        );
+        check(
+            graph.position() == 0.72 && samples.get(samples.size() - 1).paused(),
+            "A resume state update does not add an unscheduled zero-position sample"
+        );
+        graph.update(
+            0.6,
+            true,
+            true
+        );
+        check(
+            !graph.paused() && graph.position() == 0.6 && !samples.get(samples.size() - 1).paused(),
+            "Resumed motion updates the graph normally"
+        );
+    }
+
     private static void testLoopSmoothing() {
         List<MotionEngine.Point> original = new ArrayList<>();
         for (int i = 0; i <= 100; i++) {
@@ -457,6 +567,310 @@ public final class CoreTest {
                 smoothed
             ),
             "An old prepared result cannot replace a newer loop"
+        );
+    }
+
+    private static void testPreparationAndAdaptiveBlends() {
+        List<MotionEngine.Point> original = new ArrayList<>();
+        List<MotionEngine.Point> smoothed = new ArrayList<>();
+        for (int i = 0; i <= 100; i++) {
+            double wave = Math.sin(i * Math.PI / 50) * 0.04;
+            original.add(new MotionEngine.Point(
+                i * 20,
+                0.5 + wave
+            ));
+            smoothed.add(new MotionEngine.Point(
+                i * 20,
+                0.5 + wave * 0.25
+            ));
+        }
+        MotionEngine pending = new MotionEngine();
+        pending.reset(0.5);
+        pending.input(
+            0.5,
+            1000
+        );
+        pending.output(
+            0,
+            1000
+        );
+        List<MotionEngine.Point> recording = pending.release(1020);
+        for (int t = 20; t <= 400; t += 20) {
+            check(
+                Math.abs(pending.output(
+                    t,
+                    1020 + t
+                ).position() - 0.5) < 1e-9,
+                "A recording holds position until preparation finishes"
+            );
+        }
+        check(
+            pending.active() && pending.replaceLoopIfCurrent(
+                recording,
+                recording
+            ),
+            "The prepared recording starts after the hold"
+        );
+        pending.input(
+            0.6,
+            2000
+        );
+        check(
+            !pending.replaceLoopIfCurrent(
+                recording,
+                recording
+            ),
+            "A new touch rejects stale preparation"
+        );
+        pending.reset(0.5);
+        pending.input(
+            0.5,
+            3000
+        );
+        recording = pending.release(3020);
+        List<MotionEngine.Point> stoppedRecording = recording;
+        pending.reset(0.5);
+        check(
+            !pending.replaceLoopIfCurrent(
+                stoppedRecording,
+                stoppedRecording
+            ),
+            "Stop prevents a prepared loop from restarting playback"
+        );
+        pending.input(
+            0.5,
+            4000
+        );
+        recording = pending.release(4020);
+        pending.playLoop(original);
+        check(
+            !pending.replaceLoopIfCurrent(
+                recording,
+                recording
+            ),
+            "Selecting another loop rejects stale preparation"
+        );
+        pending.reset(0.5);
+        pending.input(
+            0.5,
+            5000
+        );
+        recording = pending.release(5020);
+        check(
+            pending.startUnsmoothedIfPreparing(recording) && pending.replaceLoopIfCurrent(
+                recording,
+                recording
+            ),
+            "Disabling smoothing starts the original and accepts its prepared variant later"
+        );
+        MotionEngine raw = new MotionEngine();
+        MotionEngine filtered = new MotionEngine();
+        MotionEngine half = new MotionEngine();
+        raw.reset(0.5);
+        filtered.reset(0.5);
+        half.reset(0.5);
+        raw.setSmoothingPercent(0);
+        half.setSmoothingPercent(50);
+        raw.playLoop(
+            original,
+            smoothed
+        );
+        filtered.playLoop(
+            original,
+            smoothed
+        );
+        half.playLoop(
+            original,
+            smoothed
+        );
+        double largestDifference = 0;
+        for (int t = 0; t <= 1000; t += 20) {
+            if (t == 800) filtered.setSmoothingPercent(0);
+            double a = raw.output(
+                t,
+                t
+            ).position();
+            double b = filtered.output(
+                t,
+                t
+            ).position();
+            double middle = half.output(
+                t,
+                t
+            ).position();
+            if (t >= 400 && t < 800) check(
+                Math.abs(middle - (a + b) / 2) < 1e-8,
+                "Intermediate smoothing blends original and prepared samples"
+            );
+            if (t < 800) largestDifference = Math.max(
+                largestDifference,
+                Math.abs(a - b)
+            );
+            if (t >= 820) check(
+                Math.abs(a - b) < 1e-8,
+                "A live smoothing change keeps the current loop phase"
+            );
+        }
+        check(
+            largestDifference > 0.02,
+            "The strength setting changes loop playback"
+        );
+        expectFailure(() -> filtered.setSmoothingPercent(101));
+        int small = MotionEngine.adaptiveDuration(
+            0.5,
+            0,
+            0.5,
+            0
+        );
+        int large = MotionEngine.adaptiveDuration(
+            0.1,
+            0,
+            0.9,
+            0
+        );
+        check(
+            small == 400 && large > small && large <= 1000,
+            "Larger transitions receive a longer bounded bridge"
+        );
+        check(
+            MotionEngine.adaptiveDuration(
+                0.5,
+                0,
+                0.5,
+                5
+            ) > small,
+            "Velocity mismatch also lengthens the bridge"
+        );
+        List<MotionEngine.Point> adaptive = MotionEngine.bridge(
+            0.1,
+            0,
+            0.9,
+            0,
+            large
+        );
+        List<MotionEngine.Point> fixed = MotionEngine.bridge(
+            0.1,
+            0,
+            0.9,
+            0,
+            400
+        );
+        double previous = 0.1;
+        double previousSpeed = 0;
+        double peak = 0;
+        for (MotionEngine.Point point : adaptive) {
+            double speed = (point.position() - previous) / 0.02;
+            check(
+                Math.abs(speed) <= 10 + 1e-8 && Math.abs(speed - previousSpeed) <= 5 + 1e-8,
+                "Adaptive bridge respects motion bounds"
+            );
+            peak = Math.max(
+                peak,
+                Math.abs(speed)
+            );
+            previous = point.position();
+            previousSpeed = speed;
+        }
+        check(
+            Math.abs(previous - 0.9) < 1e-8,
+            "The adaptive bridge reaches its endpoint"
+        );
+        double fixedPeak = 0;
+        previous = 0.1;
+        for (MotionEngine.Point point : fixed) {
+            fixedPeak = Math.max(
+                fixedPeak,
+                Math.abs(point.position() - previous) / 0.02
+            );
+            previous = point.position();
+        }
+        check(
+            peak < fixedPeak,
+            "The adaptive long-distance bridge lowers peak speed"
+        );
+    }
+
+    private static void testPauseAndResumePhase() {
+        List<MotionEngine.Point> original = new ArrayList<>();
+        List<MotionEngine.Point> smoothed = new ArrayList<>();
+        for (int i = 0; i <= 200; i++) {
+            double wave = Math.sin(i * Math.PI / 100) * 0.1;
+            original.add(new MotionEngine.Point(
+                i * 20,
+                0.5 + wave
+            ));
+            smoothed.add(new MotionEngine.Point(
+                i * 20,
+                0.5 + wave * 0.5
+            ));
+        }
+        MotionEngine engine = new MotionEngine();
+        engine.reset(0.5);
+        engine.playLoop(
+            original,
+            smoothed
+        );
+        for (int t = 0; t <= 1200; t += 20) engine.output(
+            t,
+            10000 + t
+        );
+        MotionEngine.LoopSnapshot paused = engine.snapshotAt(800);
+        MotionEngine.LoopSnapshot queued = engine.snapshotAt(1200);
+        check(
+            paused != null && queued != null && paused.phase() > 0 && queued.phase() - paused.phase() == 40000,
+            "Pause captures the estimated played phase rather than the queued tail"
+        );
+        engine.reset(0.5);
+        check(
+            !engine.active(),
+            "Stopping does not restart the paused loop"
+        );
+        engine.resumeLoop(paused);
+        check(
+            engine.snapshotAt(0).phase() == paused.phase(),
+            "Pausing again before the first output preserves the resumed phase"
+        );
+        double previous = 0.5;
+        double priorSpeed = 0;
+        for (int t = 0; t <= 1000; t += 20) {
+            double next = engine.output(
+                t,
+                20000 + t
+            ).position();
+            double speed = (next - previous) / 0.02;
+            check(
+                Math.abs(speed) <= 10 + 1e-8 && Math.abs(speed - priorSpeed) <= 5 + 1e-8,
+                "Resuming from a paused phase keeps motion bounded"
+            );
+            if (t == 0) check(
+                engine.snapshotAt(0).phase() == paused.phase(),
+                "Resuming starts its transition at the paused phase"
+            );
+            previous = next;
+            priorSpeed = speed;
+        }
+        engine.input(
+            0.6,
+            30000
+        );
+        check(
+            engine.snapshotAt(1000) == null,
+            "An unfinished touch is not resumable as a loop"
+        );
+        List<MotionEngine.Point> recording = engine.release(30020);
+        MotionEngine.LoopSnapshot preparing = engine.snapshotAt(1000);
+        check(
+            preparing != null && preparing.source() == recording && preparing.smoothed() == null,
+            "A paused unprepared recording retains its original for later preparation"
+        );
+        engine.reset(0.5);
+        engine.resumeLoop(preparing);
+        check(
+            engine.replaceLoopIfCurrent(
+                recording,
+                recording
+            ),
+            "Preparation can complete after resuming an unsmoothed recording"
         );
     }
 
@@ -590,7 +1004,13 @@ public final class CoreTest {
         engine.reset(0.5);
         engine.playLoop(low);
         AtomicInteger cycles = new AtomicInteger();
-        engine.setRandomNext(() -> cycles.getAndIncrement() % 2 == 0 ? high : low);
+        engine.setRandomNext(() -> {
+            List<MotionEngine.Point> next = cycles.getAndIncrement() % 2 == 0 ? high : low;
+            return new MotionEngine.LoopChoice(
+                next,
+                next
+            );
+        });
         double previous = 0.5;
         double priorSpeed = 0;
         for (int t = 0; t < 5000; t += 20) {

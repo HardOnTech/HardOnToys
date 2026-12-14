@@ -1,6 +1,7 @@
 package app.handy.phone.direct;
 
 import java.util.ArrayList;
+import java.util.ArrayDeque;
 import java.util.List;
 import java.util.function.Supplier;
 
@@ -9,17 +10,37 @@ public final class MotionEngine {
         int t,
         double position
     ) {}
+    public record LoopChoice(
+        List<Point> original,
+        List<Point> smoothed
+    ) {}
+    public record LoopSnapshot(
+        List<Point> original,
+        List<Point> smoothed,
+        List<Point> source,
+        long phase
+    ) {}
+    private record PhasePoint(
+        int t,
+        List<Point> original,
+        long phase
+    ) {}
     private final List<Point> recording = new ArrayList<>();
+    private final ArrayDeque<PhasePoint> phaseHistory = new ArrayDeque<>();
     private List<Point> loop;
+    private List<Point> originalLoop;
     private List<Point> playbackSource;
+    private boolean preparing;
     private List<Point> transition;
     private int transitionStart;
-    private Supplier<List<Point>> randomNext;
+    private Supplier<LoopChoice> randomNext;
     private long recordStart;
     private long lastInput;
     private int loopStart;
     private long loopPhase;
+    private long loopStartPhase;
     private int loopSpeedPercent = 100;
+    private int smoothingPercent = 100;
     private double position = 0.5;
     private double velocity;
     private double frameVelocity;
@@ -47,11 +68,14 @@ public final class MotionEngine {
         velocity = 0;
         frameVelocity = 0;
         loop = null;
+        originalLoop = null;
         playbackSource = null;
+        preparing = false;
         transition = null;
         randomNext = null;
         touching = false;
         recording.clear();
+        phaseHistory.clear();
         lastOutput = -20;
         transitioning = true;
     }
@@ -65,7 +89,9 @@ public final class MotionEngine {
             recording.clear();
             recordStart = now;
             loop = null;
+            originalLoop = null;
             playbackSource = null;
+            preparing = false;
             transition = null;
             touching = true;
             transitioning = true;
@@ -110,27 +136,119 @@ public final class MotionEngine {
             ));
         touching = false;
         List<Point> saved = LoopLibrary.validate(recorded);
-        playLoop(saved);
+        recording.clear();
+        playbackSource = saved;
+        preparing = true;
         return saved;
     }
 
     public synchronized void playLoop(List<Point> points) {
+        playLoop(
+            points,
+            points
+        );
+    }
+
+    public synchronized void playLoop(
+        List<Point> original,
+        List<Point> smoothed
+    ) {
+        startLoop(
+            original,
+            smoothed,
+            original,
+            0
+        );
+    }
+
+    public synchronized void resumeLoop(LoopSnapshot snapshot) {
+        if (snapshot == null) throw new IllegalArgumentException("No paused loop");
+        startLoop(
+            snapshot.original(),
+            snapshot.smoothed() == null ? snapshot.original() : snapshot.smoothed(),
+            snapshot.source(),
+            snapshot.phase()
+        );
+    }
+
+    public synchronized LoopSnapshot snapshotAt(int elapsed) {
+        if (touching) return null;
+        if (preparing) return new LoopSnapshot(
+            playbackSource,
+            null,
+            playbackSource,
+            0
+        );
+        if (loop == null) return null;
+        long phase = loopStartPhase;
+        for (PhasePoint point : phaseHistory) {
+            if (point.t() > elapsed) break;
+            if (point.original() == originalLoop) phase = point.phase();
+        }
+        return new LoopSnapshot(
+            originalLoop,
+            loop,
+            playbackSource,
+            phase
+        );
+    }
+
+    private void startLoop(
+        List<Point> original,
+        List<Point> smoothed,
+        List<Point> source,
+        long phase
+    ) {
         if (touching) throw new IllegalStateException("Release the touch before selecting a loop");
-        List<Point> checked = LoopLibrary.validate(points);
-        double outgoing = (checked.get(1).position - checked.get(0).position) / 0.02 * loopSpeedPercent / 100.0;
+        List<Point> checkedOriginal = LoopLibrary.validate(original);
+        List<Point> checked = LoopLibrary.validate(smoothed);
+        if (checked.size() != checkedOriginal.size()) throw new IllegalArgumentException("Loop variants have different durations");
+        long period = (long) checked.get(checked.size() - 1).t * 100;
+        if (phase < 0 || phase >= period) throw new IllegalArgumentException("Invalid paused loop phase");
+        double start = blend(
+            interpolate(
+                checkedOriginal,
+                phase / 100.0
+            ),
+            interpolate(
+                checked,
+                phase / 100.0
+            )
+        );
+        long nextPhase = (phase + 20L * loopSpeedPercent) % period;
+        double next = blend(
+            interpolate(
+                checkedOriginal,
+                nextPhase / 100.0
+            ),
+            interpolate(
+                checked,
+                nextPhase / 100.0
+            )
+        );
+        double outgoing = (next - start) / 0.02;
+        int duration = adaptiveDuration(
+            position,
+            frameVelocity,
+            start,
+            outgoing
+        );
         List<Point> join = bridge(
             position,
             frameVelocity,
-            checked.get(0).position,
+            start,
             outgoing,
-            400
+            duration
         );
         loop = checked;
-        playbackSource = points;
+        originalLoop = checkedOriginal;
+        playbackSource = source;
+        preparing = false;
         transition = join;
         transitionStart = lastOutput;
         loopStart = lastOutput + join.get(join.size() - 1).t;
-        loopPhase = 0;
+        loopPhase = phase;
+        loopStartPhase = phase;
         recording.clear();
         transitioning = true;
     }
@@ -139,12 +257,60 @@ public final class MotionEngine {
         List<Point> expected,
         List<Point> replacement
     ) {
-        if (touching || loop == null || playbackSource != expected) return false;
-        playLoop(replacement);
+        if (touching || playbackSource != expected || (!preparing && loop == null)) return false;
+        if (preparing) {
+            playLoop(
+                expected,
+                replacement
+            );
+        } else {
+            List<Point> checked = LoopLibrary.validate(replacement);
+            if (checked.size() != originalLoop.size()) throw new IllegalArgumentException("Loop variants have different durations");
+            loop = checked;
+        }
+        playbackSource = replacement;
         return true;
     }
 
-    public synchronized void setRandomNext(Supplier<List<Point>> selector) {
+    public synchronized boolean startUnsmoothedIfPreparing(List<Point> expected) {
+        if (!preparing || playbackSource != expected) return false;
+        playLoop(expected);
+        return true;
+    }
+
+    public synchronized boolean preparing(List<Point> expected) {
+        return preparing && playbackSource == expected;
+    }
+
+    public synchronized void setSmoothingPercent(int percent) {
+        if (percent < 0 || percent > 100) throw new IllegalArgumentException("Smoothing must be 0% to 100%");
+        smoothingPercent = percent;
+    }
+
+    private double blend(
+        double original,
+        double smoothed
+    ) {
+        return original + (smoothed - original) * smoothingPercent / 100.0;
+    }
+
+    static int adaptiveDuration(
+        double from,
+        double incoming,
+        double to,
+        double outgoing
+    ) {
+        double mismatch = Math.abs(to - from) * 400 + Math.max(
+            0,
+            Math.abs(incoming - outgoing) - 0.25
+        ) * 40;
+        return Math.min(
+            1000,
+            400 + (int) Math.ceil(mismatch / 20) * 20
+        );
+    }
+
+    public synchronized void setRandomNext(Supplier<LoopChoice> selector) {
         randomNext = selector;
     }
 
@@ -254,23 +420,20 @@ public final class MotionEngine {
             long period = (long) loop.get(loop.size() - 1).t * 100;
             loopPhase += 20L * loopSpeedPercent;
             if (randomNext != null && loopPhase >= period) {
-                List<Point> next = randomNext.get();
+                LoopChoice next = randomNext.get();
                 if (next != null) {
-                    playLoop(next);
+                    playLoop(
+                        next.original(),
+                        next.smoothed()
+                    );
                     target = transition.get(0).position;
                 } else {
                     loopPhase %= period;
-                    target = interpolate(
-                        loop,
-                        loopPhase / 100.0
-                    );
+                    target = loopTarget();
                 }
             } else {
                 loopPhase %= period;
-                target = interpolate(
-                    loop,
-                    loopPhase / 100.0
-                );
+                target = loopTarget();
             }
         } else if (!recording.isEmpty()) {
             target = interpolate(
@@ -331,13 +494,34 @@ public final class MotionEngine {
         position = bounded;
         frameVelocity = (position - oldPosition) / 0.02;
         lastOutput = t;
+        if (loop != null) {
+            phaseHistory.addLast(new PhasePoint(
+                t,
+                originalLoop,
+                loopPhase
+            ));
+        }
+        while (!phaseHistory.isEmpty() && phaseHistory.peekFirst().t() < t - 2000) phaseHistory.removeFirst();
         return new Point(
             t,
             position
         );
     }
 
-    public synchronized boolean active() { return touching || loop != null; }
+    private double loopTarget() {
+        return blend(
+            interpolate(
+                originalLoop,
+                loopPhase / 100.0
+            ),
+            interpolate(
+                loop,
+                loopPhase / 100.0
+            )
+        );
+    }
+
+    public synchronized boolean active() { return touching || preparing || loop != null; }
     public synchronized boolean touching() { return touching; }
     public synchronized double position() { return position; }
 
