@@ -1,0 +1,8 @@
+.idea/
+*.iml
+*.jks
+*.keystore
+*.p12
+key.properties
+.env
+.env.local

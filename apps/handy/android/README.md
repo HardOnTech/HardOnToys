@@ -1,8 +1,7 @@
 # Handy Phone Direct (experimental Android app)
 
 Native Android 8+ touch control over **FW4 Bluetooth HSP**, without the Handy
-cloud, a phone browser, or the existing desktop controller. The original
-[phone relay](../../handy-relay/android/README.md) is unchanged.
+cloud, a phone browser, or a relay.
 
 ## Build
 
@@ -21,9 +20,13 @@ Build output, local SDK configuration, and Gradle caches are gitignored.
 
 ## Install and use
 
-Use [Handy Phone Installer](../../handy-relay/installer/README.md) on the PC to show
-an installation QR code. Android still requires its normal installation and
-permission confirmations; no certificate installation is needed.
+With USB debugging enabled and the phone authorized, run this from the Android project directory after building:
+
+```powershell
+adb install -r dist/handy-phone-direct.apk
+```
+
+Use the same signing key as the installed app to preserve recordings during updates.
 
 1. Stop the existing desktop/cloud controller and close other Bluetooth clients.
 2. Put the device in **FW4 BLE or Wi-Fi+BLE**, not Legacy BLE.
