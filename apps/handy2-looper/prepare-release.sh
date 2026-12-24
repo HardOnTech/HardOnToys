@@ -29,4 +29,4 @@ bash ./gradlew testReleaseUnitTest lintRelease assembleRelease "$@"
 mkdir -p dist
 target="dist/handy2-looper-$version-unsigned.apk"
 cp build/outputs/apk/release/Handy2Looper-release-unsigned.apk "$target"
-echo "For offline signing only: $target"
+echo "Unsigned APK for signing: $target"
