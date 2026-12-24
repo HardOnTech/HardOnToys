@@ -41,6 +41,10 @@ Tap **?** for the [offline manual](docs/user-manual.md). Opening help leaves pla
 | --- | --- | --- |
 | <img src="docs/images/looper-connected.png" width="270" alt="Ten saved loops with Shuffle, Play and Stop above the graph"> | <img src="docs/images/looper-settings.png" width="270" alt="Blue settings button and stroke range controls"> | <img src="docs/images/looper-advanced.png" width="270" alt="Advanced highlighted with smoothing strength, point reduction, minimum speed and Bluetooth interval"> |
 
+| Playing with Shuffle | Paused | Stop from help |
+| --- | --- | --- |
+| <img src="docs/images/handy2-looper.png" width="270" alt="Shuffle is blue and slot 9 is green while playing"> | <img src="docs/images/looper-paused.png" width="270" alt="Paused with slot 9 in amber and Play enabled"> | <img src="docs/images/looper-help-playing.png" width="270" alt="While reading help, the active Stop button stays red at the bottom right"> |
+
 | Device options | Offline help |
 | --- | --- |
 | <img src="docs/images/looper-options.png" width="270" alt="Scrolled settings with firmware, Script speed, Jitter filter and Measured position"> | <img src="docs/images/looper-help.png" width="270" alt="Offline user manual with Stop at the bottom right"> |
@@ -275,7 +279,7 @@ The BLE service/TX/RX identifiers are also demonstrated by the
 The implementation here is independent; it does not embed third-party app code.
 
 Core tests cover RPC messages/errors, bounded transitions, looping beyond the
-touch timeout, Stop clearing, and stale touch detection. The Kotlin build passed all 21 JVM tests. On the test phone, an in-place upgrade preserved all ten recordings. A short slot 1 run verified the graph and pause transition before the playback buttons moved. The current row and offline help were checked while idle. Live Stop from the new row and help, background playback, timing accuracy and Shuffle transitions still need hardware testing.
+touch timeout, Stop clearing, and stale touch detection. The Kotlin build passed all 21 JVM tests. On the test phone, an in-place upgrade preserved all ten recordings. On the test phone at 0.25× with Auto off, Shuffle switched from slot 2 to slot 9. Stop in the playback row and Stop in offline help each returned the app to Paused. These checks verified the app state. Background Stop, Bluetooth loss recovery and physical timing still need separate testing.
 
 ## License
 
