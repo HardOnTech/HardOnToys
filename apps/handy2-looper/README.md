@@ -2,7 +2,9 @@
 
 HardOnTech is an independent open-source project. It is not affiliated with, endorsed by, or sponsored by any device manufacturer. All trademarks and product names belong to their respective owners.
 
-Record a motion by touch and replay it over Bluetooth. The Kotlin Android app stores up to ten loops locally. It communicates directly with the Handy2 over FW4 HSP.
+Handy2 Looper is designed to make it easy to control the device with the thumb of the hand holding your phone. **The current layout is right-handed only.** Hold the phone in your right hand, move your thumb up and down on the lower graph to record a motion, then lift your thumb to loop it. Touching the graph can start movement immediately.
+
+The Kotlin Android app stores up to ten loops locally. It communicates directly with the Handy2 over FW4 HSP.
 
 > **Use at your own risk.** Unexpected motion or loss of control can cause injury or damage. To the fullest extent allowed by law, the authors and maintainers accept no liability for injury or damage and do not provide hardware repair, replacement or reimbursement. Read the [safety disclaimer](docs/SAFETY.md) and [Handy's overclocking warning](https://intercom.help/ohdoki/en/articles/12084133-how-to-overclock-your-handy-2) before experimenting.
 
