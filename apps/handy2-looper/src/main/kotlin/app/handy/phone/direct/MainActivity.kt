@@ -42,6 +42,13 @@ import java.util.ArrayList
 import java.util.Locale
 
 class MainActivity : Activity() {
+    private var closeHelp: (() -> Unit)? = null
+
+    @Suppress("DEPRECATION")
+    override fun onBackPressed() {
+        closeHelp?.invoke() ?: super.onBackPressed()
+    }
+
     private val main: Handler = Handler(Looper.getMainLooper())
     private var control: ControlService? = null
     private lateinit var status: TextView
@@ -313,6 +320,12 @@ class MainActivity : Activity() {
         title = TextView(this)
         title.setText("Handy2 Looper")
         title.setTextSize(16f)
+        title.setAutoSizeTextTypeUniformWithConfiguration(
+            11,
+            16,
+            1,
+            android.util.TypedValue.COMPLEX_UNIT_SP,
+        )
         title.setSingleLine(true)
         title.setEllipsize(android.text.TextUtils.TruncateAt.END)
         charge = indicator(header, R.drawable.ic_battery)
@@ -326,7 +339,7 @@ class MainActivity : Activity() {
         connect.setTextSize(12f)
         connect.setPadding(0, 0, 0, 0)
         connect.setMinWidth(0)
-        header.addView(connect, LinearLayout.LayoutParams(dp(88), dp(48)))
+        header.addView(connect, LinearLayout.LayoutParams(dp(78), dp(48)))
         val settings = Button(this)
         settings.setText("\u2630")
         settings.setTextSize(22f)
@@ -334,6 +347,15 @@ class MainActivity : Activity() {
         settings.setMinWidth(0)
         settings.setContentDescription("Show settings")
         header.addView(settings, LinearLayout.LayoutParams(dp(48), dp(48)))
+        val helpButton =
+            Button(this).apply {
+                text = "?"
+                textSize = 21f
+                minWidth = 0
+                setPadding(0, 0, 0, 0)
+                contentDescription = "Open user manual"
+            }
+        header.addView(helpButton, LinearLayout.LayoutParams(dp(48), dp(48)))
         root.addView(header)
         status = TextView(this)
         status.setVisibility(View.INVISIBLE)
@@ -655,6 +677,53 @@ class MainActivity : Activity() {
         stopLayout.leftMargin = stopMargin
         stopLayout.bottomMargin = stopMargin
         strokeArea.addView(stop, stopLayout)
+        // Keep the real Stop button and the status banner available while reading.
+        val manual by lazy {
+            UserManual(this).also {
+                strokeArea.addView(
+                    it,
+                    FrameLayout.LayoutParams(-1, -1).apply {
+                        bottomMargin = stopSize + 2 * stopMargin
+                    },
+                )
+            }
+        }
+        helpButton.setOnClickListener {
+            if (closeHelp != null) {
+                closeHelp?.invoke()
+                return@setOnClickListener
+            }
+            if (stroke.pointer != -1) return@setOnClickListener
+            controlsArea.visibility = View.GONE
+            stroke.visibility = View.GONE
+            play.visibility = View.GONE
+            settings.visibility = View.GONE
+            manual.visibility = View.VISIBLE
+            helpButton.text = "×"
+            helpButton.contentDescription = "Close user manual"
+            closeHelp = {
+                manual.visibility = View.GONE
+                controlsArea.visibility = View.VISIBLE
+                stroke.visibility = View.VISIBLE
+                play.visibility = View.VISIBLE
+                settings.visibility = View.VISIBLE
+                helpButton.text = "?"
+                helpButton.contentDescription = "Open user manual"
+                closeHelp = null
+            }
+            if (Build.VERSION.SDK_INT >= 33) {
+                val callback = android.window.OnBackInvokedCallback { closeHelp?.invoke() }
+                onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                    android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                    callback,
+                )
+                val close = closeHelp
+                closeHelp = {
+                    onBackInvokedDispatcher.unregisterOnBackInvokedCallback(callback)
+                    close?.invoke()
+                }
+            }
+        }
         root.addView(strokeArea, LinearLayout.LayoutParams(-1, 0, 1f))
         root.setFitsSystemWindows(true)
         setContentView(root)

@@ -2,6 +2,8 @@
 
 Record a motion by touch and replay it over Bluetooth. The Kotlin Android app stores up to ten loops locally. It communicates directly with the Handy2 over FW4 HSP.
 
+**[Read the user manual](docs/user-manual.md)** or tap **?** at the top right of the app for the same guide offline. Opening help leaves playback running and keeps Stop available. Tap **×** or Android Back to return.
+
 > **Use at your own risk.** Unexpected motion or loss of control can cause injury or damage. To the fullest extent allowed by law, the authors and maintainers accept no liability for injury or damage and do not provide hardware repair, replacement or reimbursement. Read the [safety disclaimer](docs/SAFETY.md) and [Handy's overclocking warning](https://intercom.help/ohdoki/en/articles/12084133-how-to-overclock-your-handy-2) before experimenting.
 
 [Device requirements and firmware settings](docs/device-requirements.md) · [Motion Lab results](docs/motion-lab.md) · [Tracking issue](https://github.com/HardOnTech/HardOnToys/issues/1)
