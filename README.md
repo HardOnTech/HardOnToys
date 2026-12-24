@@ -4,7 +4,7 @@ Independent apps for controlling connected devices. Each app has its own source,
 
 ## Available apps
 
-### [Handy2 Looper](apps/handy2-looper/README.md) · Android · Experimental
+### <img src="apps/handy2-looper/docs/images/looper-icon.png" width="38" alt="" align="absmiddle"> [Handy2 Looper](apps/handy2-looper/README.md) · Android · Experimental
 
 <img align="right" width="210" src="apps/handy2-looper/docs/images/handy2-looper.png" alt="Handy2 Looper playing slot 1 with the blue targets and orange measured position visible on the graph">
 
