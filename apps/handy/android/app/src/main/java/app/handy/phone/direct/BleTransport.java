@@ -25,6 +25,12 @@ public final class BleTransport {
     private static final UUID RX = UUID.fromString("77835410-40f7-11ee-be56-0242ac120002");
     private static final UUID CCC = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb");
     private final Consumer<String> disconnected;
+    private final Runnable batteryChanged;
+    private static final UUID DEVICE_INFO = UUID.fromString("0000180a-0000-1000-8000-00805f9b34fb");
+    private static final UUID FW_REVISION = UUID.fromString("00002a26-0000-1000-8000-00805f9b34fb");
+    private final CompletableFuture<String> revision = new CompletableFuture<>();
+    private volatile Rpc.Battery battery;
+    private volatile boolean hasBattery;
     private volatile BluetoothGatt gatt;
     private Context context;
     private BluetoothGattCharacteristic tx;
@@ -36,8 +42,30 @@ public final class BleTransport {
     private volatile int awaitingId;
     private volatile boolean ready;
 
-    public BleTransport(Consumer<String> disconnected) {
+    public BleTransport(Consumer<String> disconnected, Runnable batteryChanged) {
+        this.batteryChanged = batteryChanged;
         this.disconnected = disconnected;
+    }
+
+    Rpc.Battery battery() { return battery; }
+
+    String readFirmware() throws Exception {
+        // Older FW4 devices may expose the standard BLE Firmware Revision String.
+        if (Build.VERSION.SDK_INT >= 31 && context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+            throw new SecurityException("Bluetooth permission was revoked");
+        }
+        BluetoothGattService info = gatt.getService(DEVICE_INFO);
+        BluetoothGattCharacteristic fw = info == null ? null : info.getCharacteristic(FW_REVISION);
+        if (fw != null && gatt.readCharacteristic(fw)) {
+            String version = revision.get(2, TimeUnit.SECONDS);
+            if (!version.isEmpty()) return version;
+        }
+        return Rpc.firmware(call(718, new byte[0]));
+    }
+
+    void readBattery() throws Exception {
+        hasBattery = true;
+        battery = Rpc.battery(Rpc.body(call(710, new byte[0]), 710));
     }
 
     public void connect(
@@ -158,6 +186,19 @@ public final class BleTransport {
         }
 
         @Override
+        public void onCharacteristicRead(BluetoothGatt client, BluetoothGattCharacteristic characteristic, int status) {
+            if (Build.VERSION.SDK_INT < 33) onCharacteristicRead(client, characteristic, characteristic.getValue(), status);
+        }
+
+        @Override
+        public void onCharacteristicRead(BluetoothGatt client, BluetoothGattCharacteristic characteristic, byte[] value, int status) {
+            if (client == gatt && FW_REVISION.equals(characteristic.getUuid())) {
+                revision.complete(status == BluetoothGatt.GATT_SUCCESS && value != null
+                    ? new String(value, java.nio.charset.StandardCharsets.UTF_8).trim() : "");
+            }
+        }
+
+        @Override
         public void onCharacteristicWrite(
             BluetoothGatt client,
             BluetoothGattCharacteristic characteristic,
@@ -206,6 +247,17 @@ public final class BleTransport {
                     5
                 );
                 for (Rpc.Field field : Rpc.fields(notification)) {
+                    if (field.number() == 705 && hasBattery) {
+                        try {
+                            Rpc.Battery next = Rpc.battery(field.bytes());
+                            if (next != null && !next.equals(battery)) {
+                                battery = next;
+                                batteryChanged.run();
+                            }
+                        } catch (RuntimeException error) {
+                            android.util.Log.w("HandyDirect", "Battery update unavailable", error);
+                        }
+                    }
                     if (field.number() == 706 || field.number() == 707 || field.number() == 1000
                         || field.number() == 1002 || field.number() == 1004) {
                         fail("Handy reported a safety event (" + field.number() + "). Use device Stop and check it.");
@@ -218,9 +270,18 @@ public final class BleTransport {
         }
     }
 
-    public byte[] call(
+    double measuredPosition() throws Exception {
+        return Rpc.sliderPosition(call(842, new byte[0], 90));
+    }
+
+    public byte[] call(int method, byte[] body) throws Exception {
+        return call(method, body, 2000);
+    }
+
+    private byte[] call(
         int method,
-        byte[] body
+        byte[] body,
+        int replyTimeoutMs
     ) throws Exception {
         if (!ready) throw new IllegalStateException("Bluetooth is not ready");
         if (Build.VERSION.SDK_INT >= 31 && context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
@@ -253,7 +314,11 @@ public final class BleTransport {
             tx.setValue(bytes);
             queued = gatt.writeCharacteristic(tx);
         }
-        if (!queued) throw new IllegalStateException("Bluetooth rejected the write");
+        if (!queued) {
+            response = null;
+            write = null;
+            throw new IllegalStateException("Bluetooth rejected the write");
+        }
         try {
             try {
                 written.get(
@@ -265,10 +330,7 @@ public final class BleTransport {
             }
             byte[] result;
             try {
-                result = reply.get(
-                    2,
-                    TimeUnit.SECONDS
-                );
+                result = reply.get(replyTimeoutMs, TimeUnit.MILLISECONDS);
             } catch (TimeoutException error) {
                 throw new IllegalStateException("Handy response timed out for request " + method, error);
             }

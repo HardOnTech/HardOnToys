@@ -40,6 +40,11 @@ public final class MotionEngine {
     private long loopPhase;
     private long loopStartPhase;
     private int loopSpeedPercent = 100;
+    private List<Point> curve;
+    private List<Point> reducedCurve;
+    private int minimumSpeed;
+    private int strokePercent = 100;
+    private int reduction;
     private int smoothingPercent = 100;
     private double position = 0.5;
     private double velocity;
@@ -205,27 +210,11 @@ public final class MotionEngine {
         if (checked.size() != checkedOriginal.size()) throw new IllegalArgumentException("Loop variants have different durations");
         long period = (long) checked.get(checked.size() - 1).t * 100;
         if (phase < 0 || phase >= period) throw new IllegalArgumentException("Invalid paused loop phase");
-        double start = blend(
-            interpolate(
-                checkedOriginal,
-                phase / 100.0
-            ),
-            interpolate(
-                checked,
-                phase / 100.0
-            )
-        );
+        List<Point> reduced = buildCurve(checkedOriginal, checked);
+        List<Point> playback = timedCurve(reduced);
+        double start = interpolate(playback, phase / 100.0);
         long nextPhase = (phase + 20L * loopSpeedPercent) % period;
-        double next = blend(
-            interpolate(
-                checkedOriginal,
-                nextPhase / 100.0
-            ),
-            interpolate(
-                checked,
-                nextPhase / 100.0
-            )
-        );
+        double next = interpolate(playback, nextPhase / 100.0);
         double outgoing = (next - start) / 0.02;
         int duration = adaptiveDuration(
             position,
@@ -242,6 +231,8 @@ public final class MotionEngine {
         );
         loop = checked;
         originalLoop = checkedOriginal;
+        reducedCurve = reduced;
+        curve = playback;
         playbackSource = source;
         preparing = false;
         transition = join;
@@ -267,6 +258,7 @@ public final class MotionEngine {
             List<Point> checked = LoopLibrary.validate(replacement);
             if (checked.size() != originalLoop.size()) throw new IllegalArgumentException("Loop variants have different durations");
             loop = checked;
+            rebuildCurve();
         }
         playbackSource = replacement;
         return true;
@@ -285,13 +277,80 @@ public final class MotionEngine {
     public synchronized void setSmoothingPercent(int percent) {
         if (percent < 0 || percent > 100) throw new IllegalArgumentException("Smoothing must be 0% to 100%");
         smoothingPercent = percent;
+        if (loop != null) rebuildCurve();
     }
 
-    private double blend(
-        double original,
-        double smoothed
-    ) {
-        return original + (smoothed - original) * smoothingPercent / 100.0;
+    public synchronized int reduction() { return reduction; }
+
+    public synchronized void setReduction(int hundredths) {
+        if (hundredths < 0 || hundredths > 200) throw new IllegalArgumentException("Reduction must be 0% to 2%");
+        reduction = hundredths;
+        if (loop != null) rebuildCurve();
+    }
+
+    private List<Point> timedCurve(List<Point> reduced) {
+        return LoopTiming.retime(reduced, minimumSpeed, loopSpeedPercent, strokePercent);
+    }
+
+    private void rebuildCurve() {
+        reducedCurve = buildCurve(originalLoop, loop);
+        curve = timedCurve(reducedCurve);
+    }
+
+    public synchronized int minimumSpeed() { return minimumSpeed; }
+
+    public synchronized void setMinimumSpeed(int percentPerSecond, int range) {
+        if (percentPerSecond < 0 || percentPerSecond > 20 || range < 50 || range > 100) {
+            throw new IllegalArgumentException("Invalid minimum speed or stroke range");
+        }
+        minimumSpeed = percentPerSecond;
+        strokePercent = range;
+        if (loop != null) curve = timedCurve(reducedCurve);
+    }
+
+    private List<Point> buildCurve(List<Point> original, List<Point> smoothed) {
+        if (smoothingPercent == 0) return simplify(original, reduction);
+        if (smoothingPercent == 100) return simplify(smoothed, reduction);
+        List<Point> blended = new ArrayList<>(original.size());
+        for (int i = 0; i < original.size(); i++) {
+            Point p = original.get(i);
+            blended.add(new Point(p.t, p.position + (smoothed.get(i).position - p.position) * smoothingPercent / 100.0));
+        }
+        return simplify(blended, reduction);
+    }
+
+    // Split at the largest vertical error, measured at the original sample time.
+    static List<Point> simplify(List<Point> points, int hundredths) {
+        if (hundredths == 0 || points.size() < 3) return points;
+        int last = points.size() - 1;
+        boolean[] keep = new boolean[points.size()];
+        keep[0] = keep[last] = true;
+        ArrayDeque<int[]> pending = new ArrayDeque<>();
+        pending.push(new int[]{0, last});
+        while (!pending.isEmpty()) {
+            int[] span = pending.pop();
+            int start = span[0], end = span[1];
+            Point a = points.get(start), b = points.get(end);
+            double worst = hundredths / 10000.0;
+            int split = -1;
+            for (int i = start + 1; i < end; i++) {
+                Point p = points.get(i);
+                double fraction = (double) (p.t - a.t) / (b.t - a.t);
+                double error = Math.abs(p.position - (a.position + fraction * (b.position - a.position)));
+                if (error > worst) {
+                    worst = error;
+                    split = i;
+                }
+            }
+            if (split >= 0) {
+                keep[split] = true;
+                if (split > start + 1) pending.push(new int[]{start, split});
+                if (end > split + 1) pending.push(new int[]{split, end});
+            }
+        }
+        List<Point> result = new ArrayList<>();
+        for (int i = 0; i <= last; i++) if (keep[i]) result.add(points.get(i));
+        return result;
     }
 
     static int adaptiveDuration(
@@ -316,7 +375,9 @@ public final class MotionEngine {
 
     public synchronized void setLoopSpeedPercent(int percent) {
         if (percent < 25 || percent > 200) throw new IllegalArgumentException("Loop speed must be 25% to 200%");
+        if (loopSpeedPercent == percent) return;
         loopSpeedPercent = percent;
+        if (loop != null && minimumSpeed > 0) curve = timedCurve(reducedCurve);
     }
 
     public synchronized int loopSpeedPercent() { return loopSpeedPercent; }
@@ -501,7 +562,7 @@ public final class MotionEngine {
                 loopPhase
             ));
         }
-        while (!phaseHistory.isEmpty() && phaseHistory.peekFirst().t() < t - 2000) phaseHistory.removeFirst();
+        while (!phaseHistory.isEmpty() && phaseHistory.peekFirst().t() < t - BlePointReducer.MAX_GAP_MS - 2000) phaseHistory.removeFirst();
         return new Point(
             t,
             position
@@ -509,16 +570,14 @@ public final class MotionEngine {
     }
 
     private double loopTarget() {
-        return blend(
-            interpolate(
-                originalLoop,
-                loopPhase / 100.0
-            ),
-            interpolate(
-                loop,
-                loopPhase / 100.0
-            )
-        );
+        return interpolate(curve, loopPhase / 100.0);
+    }
+
+    // Avoid precomputing a transition, touch input, or the next random recording.
+    public synchronized boolean canExtendRamp() {
+        if (loop == null || transition != null || transitioning) return false;
+        long period = (long) loop.get(loop.size() - 1).t * 100;
+        return loopPhase + 20L * loopSpeedPercent < period;
     }
 
     public synchronized boolean active() { return touching || preparing || loop != null; }

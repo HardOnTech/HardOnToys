@@ -17,6 +17,19 @@ public final class CoreTest {
     }
 
     public static void main(String[] args) throws Exception {
+        var plateau = List.of(
+            new MotionEngine.Point(0, 0), new MotionEngine.Point(20, 0.5),
+            new MotionEngine.Point(40, 1), new MotionEngine.Point(60, 1),
+            new MotionEngine.Point(80, 1), new MotionEngine.Point(100, 0)
+        );
+        check(MotionEngine.simplify(plateau, 0).equals(plateau), "Reduction off");
+        check(MotionEngine.simplify(plateau, 10).equals(List.of(
+            plateau.get(0), plateau.get(2), plateau.get(4), plateau.get(5)
+        )), "Keep corners and both ends of a hold");
+        var bump = List.of(new MotionEngine.Point(0, 0), new MotionEngine.Point(20, 0.005), new MotionEngine.Point(40, 0));
+        check(MotionEngine.simplify(bump, 10).size() == 3, "Preserve peak above tolerance");
+        check(MotionEngine.simplify(bump, 100).size() == 2, "Remove peak below tolerance");
+
         byte[] request = Rpc.request(
             7,
             860,
@@ -206,6 +219,42 @@ public final class CoreTest {
             engine.touching(),
             "Older coalesced samples do not cancel a new touch"
         );
+        check(Rpc.battery(Rpc.message(1, Rpc.join(Rpc.integer(1, 84), Rpc.integer(18, 1))))
+            .equals(new Rpc.Battery(84, true)), "Battery level and charging notification");
+        check(Rpc.battery(Rpc.message(1, new byte[0])).level() == 0, "Empty state means depleted battery");
+        check(Rpc.battery(new byte[0]) == null && Rpc.battery(Rpc.message(1, Rpc.integer(1, 101))) == null,
+            "Unsupported or invalid battery data stays hidden");
+        check(Rpc.playbackTime(Rpc.message(861, Rpc.message(1, Rpc.integer(5, 1234)))) == 1234,
+            "Read device clock from add acknowledgement");
+        check(Rpc.playbackTime(new byte[0]) == -1, "Missing telemetry is not a zero clock");
+        check(Rpc.slideProfile(Rpc.message(2019, new byte[0])).equals("Balanced"), "Implicit default profile");
+        check(Rpc.slideProfile(Rpc.message(2019, Rpc.integer(1, 5))).equals("Fluid"), "Fluid profile");
+        check(Rpc.slideProfile(Rpc.message(2019, Rpc.join(Rpc.integer(1, 2), Rpc.integer(2, 1), Rpc.integer(5, 5))))
+            .equals("Sport (modified)"), "Report live profile and unsaved tuning independently of boot profile");
+        expectFailure(() -> Rpc.slideProfile(new byte[0]));
+        String fw = Rpc.firmware(Rpc.message(718, Rpc.message(3, "4.4.1".getBytes(java.nio.charset.StandardCharsets.UTF_8))));
+        check(fw.equals("4.4.1") && Rpc.supportsHspOptions(fw) && Rpc.supportsHspOptions("v4.10.0-beta"),
+            "Read public firmware version and compare multi-digit minors");
+        check(!Rpc.supportsHspOptions("4.3.9") && !Rpc.supportsHspOptions("") && !Rpc.supportsHspOptions("4.0"),
+            "Do not send optional commands to earlier or unknown firmware");
+        check(Rpc.optionEnabled(Rpc.message(874, Rpc.message(1, Rpc.integer(16, 1))), 874)
+            && Rpc.optionEnabled(Rpc.message(873, Rpc.message(1, Rpc.integer(14, 1))), 873)
+            && !Rpc.optionEnabled(Rpc.message(874, Rpc.message(1, new byte[0])), 874), "Confirm reported HSP options");
+        expectFailure(() -> Rpc.optionEnabled(new byte[0], 874));
+        check(Math.abs(Rpc.sliderPosition(Rpc.message(842, Rpc.decimal(1, 0.86f))) - 0.86) < 1e-6,
+            "Measured slider position is already a fraction");
+        check(Rpc.sliderPosition(Rpc.message(842, Rpc.decimal(2, 0f))) == 0, "Default slider position is zero");
+        expectFailure(() -> Rpc.sliderPosition(Rpc.message(842, Rpc.decimal(1, 1.5f))));
+        expectFailure(() -> Rpc.sliderPosition(Rpc.message(842, Rpc.decimal(1, Float.NaN))));
+        BleQueueTiming reads = new BleQueueTiming();
+        check(reads.canSample(20, 240) && !reads.canSample(100, 240), "Only sample with queue headroom");
+        reads.acknowledge(35);
+        check(!reads.canSample(35, 240) && reads.canSample(35, reads.recordedEnd(0, 240, 160)),
+            "A short recorded interval still reserves enough time for a measured sample");
+        reads.acknowledge(100);
+        check(!reads.canSample(0, 600), "Skip telemetry on slow connections");
+        testMinimumSpeed();
+        testBluetoothReduction();
         BleQueueTiming timing = new BleQueueTiming();
         int tail = timing.lookAhead();
         int elapsed = 0;
@@ -270,6 +319,7 @@ public final class CoreTest {
         testLoopSmoothing();
         testPreparationAndAdaptiveBlends();
         testPauseAndResumePhase();
+        testStrokeRange();
         System.out.println("Core tests passed: RPC, motion, slots, persistence and Bluetooth queue timing.");
     }
 
@@ -441,45 +491,238 @@ public final class CoreTest {
         ));
     }
 
+    private static void testStrokeRange() {
+        check(StrokeRange.trackInput(0, 50, true) == 1
+            && StrokeRange.trackInput(0.25, 50, true) == 0.5
+            && StrokeRange.trackInput(0.5, 50, true) == 0
+            && StrokeRange.trackInput(0.8, 50, true) == 0,
+            "Top track maps its upper half to the full input range and clamps below it");
+        check(StrokeRange.trackInput(0.2, 50, false) == 1
+            && StrokeRange.trackInput(0.5, 50, false) == 1
+            && StrokeRange.trackInput(0.75, 50, false) == 0.5
+            && StrokeRange.trackInput(1, 50, false) == 0,
+            "Bottom track maps its lower half to the full input range and clamps above it");
+        check(StrokeRange.trackInput(0.25, 100, true) == 0.75
+            && StrokeRange.trackInput(0.25, 100, false) == 0.75,
+            "Full track preserves the original touch mapping");
+        expectFailure(() -> StrokeRange.trackInput(Double.NaN, 50, true));
+        StrokeRange range = new StrokeRange();
+        range.reset(0.5);
+        for (int i = 0; i < 80; i++) {
+            double logical = 0.5 + 0.3 * Math.sin(i * 0.1);
+            check(Math.abs(range.output(logical) - logical) < 1e-9, "Full range preserves feasible output");
+        }
+        range.reset(0.2);
+        range.setPercent(50);
+        check(range.logicalPosition(0.75) == 0.5 && range.logicalPosition(0.2) == 0, "Physical start maps into the selected range");
+        double previous = 0.2;
+        double priorVelocity = 0;
+        for (int i = 0; i < 100; i++) {
+            double next = range.output(0);
+            double speed = (next - previous) / 0.02;
+            check(Math.abs(speed) <= 10 + 1e-8 && Math.abs(speed - priorVelocity) <= 5 + 1e-8,
+                "A narrowed range transitions with bounded velocity and acceleration");
+            previous = next;
+            priorVelocity = speed;
+        }
+        check(Math.abs(previous - 0.5) < 1e-6, "50% range maps minimum to the midpoint");
+        for (int i = 0; i < 100; i++) previous = range.output(1);
+        check(Math.abs(previous - 1) < 1e-6, "50% range maps maximum to the top");
+        MotionEngine engine = new MotionEngine();
+        engine.reset(1);
+        range.reset(1);
+        priorVelocity = 0;
+        previous = 1;
+        for (int i = 0; i < 2000; i++) {
+            long now = 10000 + i * 20L;
+            engine.input((i / 10) % 2 == 0 ? 0 : 1, now);
+            double next = range.output(engine.output(i * 20, now).position());
+            double speed = (next - previous) / 0.02;
+            check(next >= 0.5 - 1e-8 && next <= 1 + 1e-8,
+                "50% range contains ongoing bounded live motion");
+            check(Math.abs(speed) <= 10 + 1e-8 && Math.abs(speed - priorVelocity) <= 5 + 1e-8,
+                "Range mapping preserves motion bounds during live direction changes");
+            previous = next;
+            priorVelocity = speed;
+        }
+        range.setTop(false);
+        check(range.logicalPosition(0.25) == 0.5 && range.logicalPosition(0.9) == 1,
+            "Bottom range maps physical positions into logical playback positions");
+        for (int i = 0; i < 100; i++) {
+            double next = range.output(0.3);
+            double speed = (next - previous) / 0.02;
+            check(Math.abs(speed) <= 10 + 1e-8 && Math.abs(speed - priorVelocity) <= 5 + 1e-8,
+                "Switching from top to bottom preserves motion bounds");
+            previous = next;
+            priorVelocity = speed;
+        }
+        check(Math.abs(previous - 0.15) < 1e-6, "50% bottom range maps positions to the lower half");
+        for (int i = 0; i < 100; i++) previous = range.output(1);
+        check(Math.abs(previous - 0.5) < 1e-6, "50% bottom range maps maximum to the midpoint");
+        for (int i = 0; i < 100; i++) previous = range.output(0);
+        check(Math.abs(previous) < 1e-6, "50% bottom range maps minimum to the bottom");
+        range.setPercent(75);
+        for (int i = 0; i < 100; i++) previous = range.output(1);
+        check(Math.abs(previous - 0.75) < 1e-6, "75% bottom range maps maximum to 75%");
+        range.setTop(true);
+        for (int i = 0; i < 100; i++) previous = range.output(0);
+        check(Math.abs(previous - 0.25) < 1e-6, "75% range maps minimum to 25%");
+        range.setPercent(100);
+        for (int i = 0; i < 100; i++) previous = range.output(0);
+        check(Math.abs(previous) < 1e-6, "Restoring full range restores the original minimum");
+        expectFailure(() -> range.setPercent(49));
+        expectFailure(() -> range.setPercent(101));
+    }
+
     private static void testPausedGraph() {
         StrokeHistory graph = new StrokeHistory();
-        graph.update(
-            0.72,
-            true,
-            true
-        );
-        graph.update(
-            0,
-            false,
-            false
-        );
-        graph.samplePaused();
-        graph.samplePaused();
+        graph.update(0.5, true);
+        graph.acknowledged(List.of(
+            new MotionEngine.Point(0, 0.301),
+            new MotionEngine.Point(20, 0.304),
+            new MotionEngine.Point(120, 0.716)
+        ));
+        graph.acknowledged(List.of(new MotionEngine.Point(180, 0.724)));
+        graph.update(0, true);
         List<StrokeHistory.Sample> samples = graph.samples();
-        check(
-            graph.paused() && graph.position() == 0.72
-                && samples.get(samples.size() - 1).position() == 0.72
-                && samples.get(samples.size() - 1).paused(),
-            "Paused graph samples form a flat dotted continuation at the last scheduled position"
+        check(samples.size() == 4 && samples.get(0).position() == 0.30 && samples.get(1).position() == 0.30
+            && samples.get(2).position() == 0.72 && samples.get(3).position() == 0.72,
+            "Keep every rounded target across multiple acknowledged batches");
+        check(samples.get(1).timeMs() - samples.get(0).timeMs() == 20
+            && samples.get(2).timeMs() - samples.get(1).timeMs() == 100
+            && samples.get(3).timeMs() - samples.get(2).timeMs() == 60, "Graph spacing follows timestamps");
+        graph.measure(80, 0.42);
+        graph.measure(79, 0.50);
+        graph.measure(190, 0.50);
+        check(graph.measurements().size() == 1 && graph.measurements().get(0).timeMs() == samples.get(0).timeMs() + 80
+            && graph.measurements().get(0).position() == 0.42, "Measurements align with playback, not queue tail");
+        graph.update(0, false);
+        graph.measure(180, 0.5);
+        check(graph.measurements().size() == 1, "Paused graph never fabricates measurements");
+        graph.samplePaused();
+        graph.samplePaused();
+        check(graph.paused() && graph.position() == 0.72 && graph.samples().get(6).paused(),
+            "Pause holds the last acknowledged position");
+        graph.update(0, true);
+        check(graph.position() == 0.72 && graph.samples().size() == 7, "Resume adds no artificial target");
+        graph.acknowledged(List.of(new MotionEngine.Point(0, 0.6)));
+        check(!graph.paused() && graph.position() == 0.6 && graph.samples().get(7).timeMs() > graph.samples().get(6).timeMs(),
+            "A new timestamp origin continues the graph");
+        graph.acknowledged(List.of(new MotionEngine.Point(StrokeHistory.WINDOW_MS, 0.8)));
+        check(graph.measurements().isEmpty(), "Trim expired measured positions");
+        check(graph.samples().size() == 2 && samples.size() == 4, "Time window trims old targets without changing snapshots");
+    }
+
+    private static void testMinimumSpeed() {
+        var loop = List.of(
+            new MotionEngine.Point(0, 0), new MotionEngine.Point(500, 0.12),
+            new MotionEngine.Point(1000, 0.96), new MotionEngine.Point(1400, 0.96),
+            new MotionEngine.Point(1900, 0.84), new MotionEngine.Point(2400, 0)
         );
-        graph.update(
-            0,
-            true,
-            false
-        );
-        check(
-            graph.position() == 0.72 && samples.get(samples.size() - 1).paused(),
-            "A resume state update does not add an unscheduled zero-position sample"
-        );
-        graph.update(
-            0.6,
-            true,
-            true
-        );
-        check(
-            !graph.paused() && graph.position() == 0.6 && !samples.get(samples.size() - 1).paused(),
-            "Resumed motion updates the graph normally"
-        );
+        check(LoopTiming.retime(loop, 0, 25, 100) == loop, "Off preserves the input");
+        check(LoopTiming.retime(loop, 12, 100, 100).equals(loop), "Fast enough at normal speed");
+        var retimed = LoopTiming.retime(loop, 12, 25, 100);
+        check(retimed.get(1).t() == 250 && retimed.get(4).t() == 1650, "Both directions reach target speed");
+        for (int i = 0; i < loop.size(); i++) {
+            check(retimed.get(i).position() == loop.get(i).position(), "Retiming keeps all positions");
+            if (i != 1 && i != 4) check(loop.get(i).equals(retimed.get(i)), "Turns, holds and duration stay fixed");
+        }
+        check(LoopTiming.retime(loop, 12, 25, 50).get(1).t() == 125, "Stroke range scales speed");
+        var slow = List.of(new MotionEngine.Point(0, 0), new MotionEngine.Point(500, 0.01),
+            new MotionEngine.Point(1000, 0.02));
+        check(LoopTiming.retime(slow, 12, 25, 100).equals(slow), "Uniform slow motion never gains a hold");
+        var engine = new MotionEngine();
+        expectFailure(() -> engine.setMinimumSpeed(21, 100));
+        expectFailure(() -> engine.setMinimumSpeed(-1, 100));
+        engine.reset(0);
+        engine.setLoopSpeedPercent(25);
+        engine.setMinimumSpeed(12, 100);
+        var samples = new ArrayList<MotionEngine.Point>();
+        for (int t = 0; t <= 1000; t += 20) {
+            samples.add(new MotionEngine.Point(t, t <= 500 ? 0.12 * t / 500 : 0.12 + 0.84 * (t - 500) / 500));
+        }
+        engine.playLoop(samples);
+        engine.setReduction(10);
+        for (int t = 0; t <= 2000; t += 20) {
+            engine.output(t, t);
+            if (engine.snapshotAt(t).phase() == 25000) {
+                check(Math.abs(engine.position() - 0.12) < 1e-6, "Playback follows retimed curve after reduction");
+                return;
+            }
+        }
+        throw new AssertionError("Retimed loop did not advance");
+    }
+
+    private static void testBluetoothReduction() {
+        BlePointReducer reducer = new BlePointReducer();
+        List<MotionEngine.Point> sent = new ArrayList<>();
+        for (int i = 0; i <= 10; i++) reducer.add(new MotionEngine.Point(i * 20, 0.2 + i * 0.002), 100, sent);
+        check(sent.size() == 3 && sent.get(1).t() == 100 && sent.get(2).t() == 200,
+            "Slow ramp sends only timed endpoints across ticks");
+        reducer.add(new MotionEngine.Point(220, 0.22), 100, sent);
+        reducer.add(new MotionEngine.Point(240, 0.22), 100, sent);
+        reducer.add(new MotionEngine.Point(260, 0.2201), 100, sent);
+        reducer.add(new MotionEngine.Point(280, 0.22), 100, sent);
+        reducer.flush(sent);
+        check(sent.get(3).t() == 240 && sent.get(4).t() == 260 && sent.get(5).t() == 280,
+            "Keep hold boundaries and small reversals");
+        reducer.reset();
+        sent.clear();
+        BleQueueTiming timing = new BleQueueTiming();
+        for (int t = 0; t <= 2000; t += 20) {
+            int elapsed = Math.max(0, t - 240);
+            if (t > 240) timing.end(elapsed, reducer.emittedTime());
+            reducer.add(new MotionEngine.Point(t, 0.4), 160, sent);
+            if (t == 240 || timing.needsRefill(elapsed, reducer.emittedTime())) reducer.flush(sent);
+            if (t >= 240) check(reducer.emittedTime() >= elapsed + 120, "Retain queue reserve");
+        }
+        check(sent.size() < 30, "Long hold coalesced");
+        timing.acknowledge(130);
+        check(timing.needsRefill(0, 240), "Slow writes trigger earlier refill");
+        reducer.reset();
+        sent.clear();
+        for (int t = 0; t <= 100; t += 20) reducer.add(new MotionEngine.Point(t, 0.5), 20, sent);
+        check(sent.size() == 6, "20 ms sends every sample");
+
+        for (int i = 0; i <= 27; i++) {
+            check(BlePointReducer.progressFor(BlePointReducer.gapAt(i)) == i, "Interval slider round trip");
+        }
+        reducer.reset();
+        sent.clear();
+        // One percent per second, with the same refill policy as the service.
+        int tail = -20;
+        timing.reset();
+        for (int elapsed = 0; elapsed <= 2000; elapsed += 20) {
+            int end = elapsed == 0 ? 240 : timing.recordedEnd(elapsed, reducer.emittedTime(), 2000);
+            while (tail + 20 <= end || (timing.needsRefill(elapsed, reducer.emittedTime(), 2000) && reducer.extendingRamp(2000))) {
+                tail += 20;
+                double x = 0.2 + Math.max(0, Math.min(2000, tail - 300)) / 100000.0;
+                reducer.add(new MotionEngine.Point(tail, x), 2000, sent);
+            }
+            if (elapsed == 0 || timing.needsRefill(elapsed, reducer.emittedTime(), 2000)) reducer.flush(sent);
+        }
+        check(timing.recordedEnd(0, 100, 500) == 760 && timing.needsRefill(0, 600, 500)
+            && !timing.needsRefill(0, 280, 0), "Recorded ramps refill sooner than touch");
+        check(sent.stream().anyMatch(p -> p.t() == 300 && Rpc.positionPercent(p) == 20)
+            && sent.stream().noneMatch(p -> p.t() > 300 && p.t() < 2300)
+            && sent.stream().anyMatch(p -> p.t() == 2300 && Rpc.positionPercent(p) == 22),
+            "Queue refills preserve the two endpoints of a straight two-second ramp");
+        reducer.reset();
+        sent.clear();
+        for (int t = 0; t <= 3000; t += 20) {
+            reducer.add(new MotionEngine.Point(t, 0.2 + Math.min(t, 1000) / 50000.0), 2000, sent);
+        }
+        check(sent.get(1).t() == 1000 && sent.get(2).t() == 1160,
+            "One-second 20 to 22 percent ramp ends at hold, then uses short intervals");
+        reducer.reset();
+        sent.clear();
+        for (int t = 0; t <= 2500; t += 20) {
+            reducer.add(new MotionEngine.Point(t, 0.32 + t * 0.00016), 1000, sent);
+        }
+        reducer.flush(sent);
+        check(sent.size() == 4 && sent.get(0).t() == 0 && sent.get(1).t() == 1000
+            && sent.get(2).t() == 2000 && sent.get(3).t() == 2500,
+            "Whole-percent crossings do not add targets between interval boundaries");
     }
 
     private static void testLoopSmoothing() {
@@ -716,6 +959,23 @@ public final class CoreTest {
             "The strength setting changes loop playback"
         );
         expectFailure(() -> filtered.setSmoothingPercent(101));
+        expectFailure(() -> filtered.setReduction(-1));
+        expectFailure(() -> filtered.setReduction(201));
+        MotionEngine reduced = new MotionEngine();
+        reduced.reset(0.5);
+        reduced.setSmoothingPercent(50);
+        reduced.setReduction(10);
+        reduced.playLoop(original, smoothed);
+        for (int t = 0; t <= 1000; t += 20) {
+            if (t == 800) reduced.setReduction(0);
+            reduced.output(t, t);
+            if (t < 400) continue;
+            var snapshot = reduced.snapshotAt(t);
+            int index = (int) (snapshot.phase() / 2000);
+            double expected = (original.get(index).position() + smoothed.get(index).position()) / 2;
+            check(Math.abs(reduced.position() - expected) <= (t < 800 ? 0.00100001 : 1e-8),
+                "Reduction follows blended positions and can be disabled live");
+        }
         int small = MotionEngine.adaptiveDuration(
             0.5,
             0,

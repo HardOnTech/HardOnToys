@@ -27,10 +27,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 public final class ControlService extends Service {
     static final String DEVICE_PREFERENCES = "device";
     static final String LAST_DEVICE = "last_connected";
-    private record ScheduledSample(
-        long sequence,
-        double position
-    ) {}
+
 
     public interface Listener {
         void update(
@@ -40,8 +37,8 @@ public final class ControlService extends Service {
             boolean playbackActive,
             int speedPercent,
             boolean speedRamp,
-            double position,
-            long outputSequence,
+            StrokeHistory history,
+            Rpc.Battery battery,
             boolean[] slots,
             boolean[] readySlots,
             boolean random,
@@ -57,6 +54,7 @@ public final class ControlService extends Service {
     private static final ExecutorService STORAGE_WORKER = Executors.newSingleThreadExecutor();
     private static volatile String storageFailure = "";
     private final MotionEngine motion = new MotionEngine();
+    private final StrokeRange strokeRange = new StrokeRange();
     private final LoopSpeedRamp speedRamp = new LoopSpeedRamp(new Random());
     private LoopLibrary loops = new LoopLibrary();
     private final List<List<MotionEngine.Point>> preparedLoops = new ArrayList<>(
@@ -74,9 +72,24 @@ public final class ControlService extends Service {
     private boolean pausedRandom;
     private int smoothingStrength = 100;
     private volatile boolean destroyed;
+    private final BlePointReducer reducer = new BlePointReducer();
+    private volatile int bluetoothGap = 100;
     private final BleQueueTiming timing = new BleQueueTiming();
-    private BleTransport ble;
+    private volatile BleTransport ble;
     private PowerManager.WakeLock wakeLock;
+    private volatile String firmware = "";
+    private volatile String slideProfile = "";
+    private volatile boolean scriptSpeed;
+    private volatile boolean jitterFilter;
+    private volatile boolean updatingOptions;
+    private volatile String optionError = "";
+    private volatile boolean showMeasurements = true;
+    private volatile boolean visible;
+    private volatile boolean measurementFailed;
+    private long nextMeasurement;
+    private int measurementCount;
+    private int invalidReadings;
+    private long clockOrigin;
     private volatile Listener listener;
     private volatile boolean armed;
     private volatile boolean connected;
@@ -91,17 +104,20 @@ public final class ControlService extends Service {
     private volatile String status = "Connect a FW4 Handy";
     private volatile boolean playing;
     private volatile long playBase;
-    private volatile ScheduledSample scheduledSample = new ScheduledSample(
-        0,
-        0.5
-    );
+    private final StrokeHistory history = new StrokeHistory();
     private volatile String deviceStorageFailure = "";
+    private int lastSentTime;
+    private int minimumLead = Integer.MAX_VALUE;
+    private long reportAt;
     private int tail;
     private int index;
 
     @Override
     public void onCreate() {
         super.onCreate();
+        bluetoothGap = getSharedPreferences("playback", MODE_PRIVATE).getInt("bluetoothGap", 100);
+        motion.setMinimumSpeed(getSharedPreferences("playback", MODE_PRIVATE).getInt("minimumSpeed", 0), strokeRange.percent());
+        motion.setReduction(getSharedPreferences("playback", MODE_PRIVATE).getInt("reduction", 10));
         loopStore = new LoopStore(new File(
             getFilesDir(),
             "loops.dat"
@@ -210,11 +226,102 @@ public final class ControlService extends Service {
         publish();
     }
 
+    public record DeviceOptions(String firmware, String profile, boolean script, boolean jitter, boolean editable,
+                                String error, boolean overlay, boolean unavailable) {}
+
+    public DeviceOptions deviceOptions() {
+        return new DeviceOptions(firmware, slideProfile, scriptSpeed, jitterFilter,
+            connected && armed && !stopping && !updatingOptions && !playing && !motion.active()
+                && Rpc.supportsHspOptions(firmware),
+            optionError, showMeasurements, measurementFailed);
+    }
+
+    public void setVisible(boolean value) { visible = value; }
+
+    public void setOverlay(boolean value) {
+        showMeasurements = value;
+        measurementFailed = false;
+        if (!value) history.clearMeasurements();
+        publish();
+    }
+
+    // Only the serialized Bluetooth worker may write session settings.
+    public synchronized void setHspOption(boolean script, boolean enabled) {
+        if (!deviceOptions().editable()) {
+            publish();
+            return;
+        }
+        updatingOptions = true;
+        int operation = generation.get();
+        worker.execute(() -> {
+            try {
+                if (operation == generation.get() && armed && !playing && !motion.active() && !stopping) {
+                    optionError = "";
+                    applyOption(script, enabled);
+                }
+            } finally {
+                updatingOptions = false;
+                publish();
+            }
+        });
+    }
+
+    private void applyOption(boolean script, boolean enabled) {
+        int method = script ? 874 : 873;
+        try {
+            boolean actual = Rpc.optionEnabled(ble.call(method, Rpc.integer(1, enabled ? 1 : 0)), method);
+            if (script) scriptSpeed = actual;
+            else jitterFilter = actual;
+            if (actual != enabled) optionError = "Device did not apply the requested setting.";
+        } catch (Exception error) {
+            optionError = (script ? "Script speed" : "Jitter filter") + " could not be confirmed.";
+            Log.w("HandyDirect", optionError, error);
+        }
+    }
+
     public int loopSpeedPercent() { return motion.loopSpeedPercent(); }
     public boolean playbackActive() { return armed && !stopping && motion.active(); }
 
     public synchronized boolean speedRampEnabled() { return speedRamp.enabled(); }
+    public int bluetoothGap() { return bluetoothGap; }
+
+    public void setBluetoothGap(int ms) {
+        if (ms < 20 || ms > BlePointReducer.MAX_GAP_MS || ms % 20 != 0) throw new IllegalArgumentException("Invalid Bluetooth interval");
+        bluetoothGap = ms;
+        getSharedPreferences("playback", MODE_PRIVATE).edit().putInt("bluetoothGap", ms).apply();
+    }
+
+    public int minimumSpeed() { return motion.minimumSpeed(); }
+
+    public void setMinimumSpeed(int value) {
+        motion.setMinimumSpeed(value, strokeRange.percent());
+        getSharedPreferences("playback", MODE_PRIVATE).edit().putInt("minimumSpeed", value).apply();
+    }
+
+    public int reduction() { return motion.reduction(); }
+
+    public void setReduction(int hundredths) {
+        motion.setReduction(hundredths);
+        getSharedPreferences("playback", MODE_PRIVATE).edit().putInt("reduction", hundredths).apply();
+    }
+
     public synchronized int smoothingStrength() { return smoothingStrength; }
+    public int strokeRangePercent() { return strokeRange.percent(); }
+    public boolean strokeRangeTop() { return strokeRange.top(); }
+
+    public void setStrokeRangePercent(int percent) {
+        strokeRange.setPercent(percent);
+        motion.setMinimumSpeed(motion.minimumSpeed(), percent);
+    }
+
+    public void setStrokeRangeTop(boolean top) {
+        strokeRange.setTop(top);
+    }
+
+    public synchronized boolean canPlay() {
+        return connected && armed && !stopping && !busy && !stopUnconfirmed
+            && !motion.active() && pausedLoop != null;
+    }
 
     public synchronized void setSmoothingStrength(int strength) {
         if (strength < 0 || strength > 100) throw new IllegalArgumentException("Smoothing strength must be 0% to 100%");
@@ -259,10 +366,11 @@ public final class ControlService extends Service {
     }
 
     private void publish() {
+        boolean activePlayback = armed && motion.active();
+        history.update(motion.position(), activePlayback);
         Listener current = listener;
         if (current != null) {
-            ScheduledSample sample = scheduledSample;
-            double position = sample.sequence() == 0 ? motion.position() : sample.position();
+
             boolean[] occupied;
             boolean[] ready = new boolean[LoopLibrary.CAPACITY];
             synchronized (loops) {
@@ -273,11 +381,11 @@ public final class ControlService extends Service {
                 displayStatus(),
                 connected,
                 armed,
-                armed && motion.active(),
+                activePlayback,
                 motion.loopSpeedPercent(),
                 speedRampEnabled(),
-                position,
-                sample.sequence(),
+                history,
+                connected && ble != null ? ble.battery() : null,
                 occupied,
                 ready,
                 randomPlayback,
@@ -337,6 +445,13 @@ public final class ControlService extends Service {
         faulted = false;
         faultReason = "";
         disconnecting = false;
+        firmware = "";
+        slideProfile = "";
+        scriptSpeed = false;
+        jitterFilter = false;
+        optionError = "";
+        measurementFailed = false;
+        history.clearMeasurements();
         state("Connecting...");
         worker.execute(() -> {
             try {
@@ -344,6 +459,8 @@ public final class ControlService extends Service {
                 ble = new BleTransport(reason -> {
                     connected = false;
                     fault(new IllegalStateException(reason));
+                }, () -> {
+                    if (!destroyed) worker.execute(this::publish);
                 });
                 ble.connect(
                     this,
@@ -364,6 +481,26 @@ public final class ControlService extends Service {
                     715,
                     new byte[0]
                 );
+                try {
+                    firmware = ble.readFirmware();
+                } catch (Exception error) {
+                    Log.w("HandyDirect", "Firmware version unavailable", error);
+                }
+                if (Rpc.supportsHspOptions(firmware)) {
+                    try {
+                        slideProfile = Rpc.slideProfile(ble.call(2019, new byte[0]));
+                    } catch (Exception error) {
+                        slideProfile = "Unavailable";
+                        Log.w("HandyDirect", "Motion profile unavailable", error);
+                    }
+                }
+                if (Rpc.value(capabilities, 2) != 0) {
+                    try {
+                        ble.readBattery();
+                    } catch (Exception error) {
+                        Log.w("HandyDirect", "Battery reading unavailable", error);
+                    }
+                }
                 if (!getSharedPreferences(
                     DEVICE_PREFERENCES,
                     MODE_PRIVATE
@@ -440,27 +577,27 @@ public final class ControlService extends Service {
                     )
                 );
                 if (operation != generation.get()) return;
-                byte[] slider = Rpc.body(
-                    ble.call(
-                        842,
-                        new byte[0]
-                    ),
-                    842
-                );
-                double physical = Float.intBitsToFloat((int) Rpc.value(
-                        slider,
-                        1
-                    ));
-                if (!Double.isFinite(physical)) throw new IllegalStateException("Handy returned an invalid position");
-                motion.reset(Math.min(
-                        1,
-                        Math.max(
-                            0,
-                            (physical - min) / (max - min)
-                        )
-                    ));
+                // HSP setup resets both toggles. Restore only confirmed session choices.
+                if (Rpc.supportsHspOptions(firmware)) {
+                    boolean restoreScript = scriptSpeed;
+                    boolean restoreJitter = jitterFilter;
+                    scriptSpeed = false;
+                    jitterFilter = false;
+                    optionError = "";
+                    if (restoreScript) applyOption(true, true);
+                    if (operation != generation.get()) return;
+                    if (restoreJitter) applyOption(false, true);
+                    if (operation != generation.get()) return;
+                }
+                double physical = Rpc.sliderPosition(ble.call(842, new byte[0]));
+                strokeRange.reset(physical);
+                motion.reset(strokeRange.logicalPosition(physical));
                 playing = false;
+                reducer.reset();
                 tail = -20;
+                lastSentTime = -1;
+                minimumLead = Integer.MAX_VALUE;
+                reportAt = 0;
                 index = -1;
                 timing.reset();
                 synchronized (this) {
@@ -471,7 +608,7 @@ public final class ControlService extends Service {
                     java.util.Locale.ROOT,
                     "Paused. Position report: %.3f, last scheduled: %.3f.",
                     physical,
-                    scheduledSample.position()
+                    history.position()
                 ));
             } catch (Exception error) {
                 fault(error);
@@ -706,7 +843,7 @@ public final class ControlService extends Service {
         if (motion.touching()) stopMotion();
     }
 
-    public synchronized void playPause() {
+    public synchronized void play() {
         if (stopping || busy) throw new IllegalStateException("Wait for the device to finish preparing or pausing");
         if (!connected) throw new IllegalStateException("Connect Bluetooth first");
         if (stopUnconfirmed) throw new IllegalStateException("Stop was not confirmed. Use the device button and reconnect.");
@@ -715,10 +852,7 @@ public final class ControlService extends Service {
             state("Preparing the device. Press Play when ready.");
             return;
         }
-        if (motion.active()) {
-            stopMotion();
-            return;
-        }
+        if (motion.active()) throw new IllegalStateException("The device is already playing");
         if (pausedLoop == null) throw new IllegalStateException("Select a loop or touch the stroke area first");
         if (pausedLoop.smoothed() == null && smoothingStrength > 0) {
             throw new IllegalStateException("Loop smoothing is not ready; wait or set smoothing to 0%.");
@@ -802,19 +936,38 @@ public final class ControlService extends Service {
             int ahead = timing.lookAhead();
             int end = playing ? timing.end(
                 elapsed,
-                tail
+                reducer.emittedTime()
             ) : ahead;
-            List<MotionEngine.Point> batch = new ArrayList<>();
-            while (tail + 20 <= end) {
+            List<MotionEngine.Point> outgoing = new ArrayList<>();
+            int gap = bluetoothGap;
+            // Budget space for a slider read even at short target intervals.
+            boolean sampling = visible && showMeasurements && !measurementFailed;
+            boolean reserve = sampling || gap > BlePointReducer.SHORT_GAP_MS;
+            int recordedGap = playing && reserve && motion.canExtendRamp() ? gap : 0;
+            if (recordedGap > 0) end = timing.recordedEnd(elapsed, reducer.emittedTime(), recordedGap);
+            while (true) {
                 int t = tail + 20;
-                MotionEngine.Point point = motion.output(
-                    t,
-                    timing.sourceTime(
-                        playBase,
-                        t,
-                        ahead
-                    )
-                );
+                boolean extending = t > end;
+                if (extending && (!timing.needsRefill(elapsed, reducer.emittedTime(), recordedGap)
+                    || !reducer.extendingRamp(gap))) break;
+
+                // Only commit extra frames along a recorded ramp. Keep the touch clock
+                // on the normal queue and stop before a loop boundary or manual input.
+                synchronized (motion) {
+                    boolean recorded = motion.canExtendRamp();
+                    if (!recorded && (extending || t > elapsed + ahead)) break;
+                    long source = t > elapsed + ahead ? now : timing.sourceTime(playBase, t, ahead);
+                    MotionEngine.Point logical = motion.output(t, source);
+                    MotionEngine.Point point = new MotionEngine.Point(t, strokeRange.output(logical.position()));
+                    reducer.add(point, recorded ? gap : Math.min(gap, BlePointReducer.SHORT_GAP_MS), outgoing);
+                }
+                tail = t;
+                if (!armed || stopping) return;
+            }
+            // Never count unsent points towards the device queue.
+            if (!playing || gap == 20 || timing.needsRefill(elapsed, reducer.emittedTime(), recordedGap)) reducer.flush(outgoing);
+            List<MotionEngine.Point> batch = new ArrayList<>();
+            for (MotionEngine.Point point : outgoing) {
                 List<MotionEngine.Point> candidate = new ArrayList<>(batch);
                 candidate.add(point);
                 if (!batch.isEmpty() && Rpc.request(
@@ -829,10 +982,11 @@ public final class ControlService extends Service {
                     batch.clear();
                 }
                 batch.add(point);
-                tail = t;
                 if (!armed || stopping) return;
             }
             if (!batch.isEmpty()) send(batch);
+            // A short queue has the most headroom immediately after an acknowledged write.
+            if (playing && !motion.touching()) samplePosition();
             if (!playing && armed && !stopping) {
                 long playRequestedAt = SystemClock.elapsedRealtime();
                 ble.call(
@@ -850,6 +1004,9 @@ public final class ControlService extends Service {
                 );
                 // Playback can start before its acknowledgement arrives.
                 playBase = playRequestedAt;
+                clockOrigin = playBase;
+                nextMeasurement = playBase + 100;
+                measurementCount = 0;
                 playing = true;
             }
             publish();
@@ -858,22 +1015,61 @@ public final class ControlService extends Service {
         }
     }
 
+    private void samplePosition() {
+        long start = SystemClock.elapsedRealtime();
+        if (!visible || !showMeasurements || measurementFailed || !armed || stopping || disconnecting
+            || start < nextMeasurement || !timing.canSample((int) (start - playBase), lastSentTime)) return;
+        nextMeasurement = start + 100;
+        try {
+            double position = ble.measuredPosition();
+            invalidReadings = 0;
+            long end = SystemClock.elapsedRealtime();
+            if (showMeasurements && armed && !stopping) {
+                if (history.measure((int) (start + (end - start) / 2 - clockOrigin), position)) measurementCount++;
+            }
+            if (end - start > 65) nextMeasurement = end + 1000;
+        } catch (Exception error) {
+            // Skip isolated invalid sensor samples without fabricating a position.
+            if (error instanceof IllegalArgumentException && ++invalidReadings < 3) return;
+            invalidReadings = 0;
+            measurementFailed = true;
+            Log.w("HandyDirect", "Position overlay suspended", error);
+        }
+    }
+
     private void send(List<MotionEngine.Point> points) throws Exception {
         if (!armed || stopping) return;
         long started = SystemClock.elapsedRealtime();
-        ble.call(
+        byte[] response = ble.call(
             861,
             Rpc.add(
                 points,
                 index + points.size()
             )
         );
-        timing.acknowledge(SystemClock.elapsedRealtime() - started);
+        long now = SystemClock.elapsedRealtime();
+        timing.acknowledge(now - started);
+        // HspAdd replies include the device clock. Compare it with the PREVIOUS
+        // tail to detect a late refill without issuing another Bluetooth request.
+        if (playing && lastSentTime >= 0) {
+            int clock = Rpc.playbackTime(response);
+            if (clock >= 0) {
+                clockOrigin = started + (now - started) / 2 - clock;
+                minimumLead = Math.min(minimumLead, lastSentTime - clock);
+                if (now >= reportAt) {
+                    Log.i("HandyDirect", "Minimum queue remaining at refill: " + minimumLead + " ms");
+                    if (showMeasurements && visible) {
+                        Log.i("HandyDirect", "Measured graph samples since last report: " + measurementCount);
+                        measurementCount = 0;
+                    }
+                    minimumLead = Integer.MAX_VALUE;
+                    reportAt = now + 5000;
+                }
+            }
+        }
+        lastSentTime = points.get(points.size() - 1).t();
         index += points.size();
-        scheduledSample = new ScheduledSample(
-            scheduledSample.sequence() + 1,
-            points.get(points.size() - 1).position()
-        );
+        history.acknowledged(points);
     }
 
     private synchronized void fault(Exception error) {

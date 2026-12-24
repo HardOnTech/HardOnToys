@@ -204,6 +204,87 @@ public final class Rpc {
         }
     }
 
+    static String firmware(byte[] response) {
+        return new String(body(body(response, 718), 3), StandardCharsets.UTF_8).trim();
+    }
+
+    static boolean supportsHspOptions(String version) {
+        // Only the FW4 protocol family has been verified.
+        return version.matches("(?i)v?4\\.(?:[4-9]|[1-9][0-9]+)(?:[.\\-+].*)?");
+    }
+
+    static String slideProfile(byte[] response) {
+        validateResponse(response, 2019);
+        byte[] state = body(response, 2019);
+        // Balanced is the protobuf zero value and can be omitted from the reply.
+        int id = (int) value(state, 1);
+        String label = switch (id) {
+            case 0 -> "Balanced";
+            case 1 -> "Silent";
+            case 2 -> "Sport";
+            case 3 -> "Accuracy";
+            case 4 -> "Custom";
+            case 5 -> "Fluid";
+            case 6 -> "Custom 1";
+            case 7 -> "Custom 2";
+            case 8 -> "Raw";
+            case 9 -> "Pure";
+            default -> "Unknown (" + id + ")";
+        };
+        return value(state, 2) == 0 ? label : label + " (modified)";
+    }
+
+    static boolean optionEnabled(byte[] response, int method) {
+        int field = switch (method) {
+            case 873 -> 14;
+            case 874 -> 16;
+            default -> throw new IllegalArgumentException("Unknown HSP option");
+        };
+        byte[] wrapper = body(response, method);
+        if (fields(wrapper).stream().noneMatch(f -> f.number() == 1 && f.wire() == 2)) {
+            throw new IllegalStateException("Missing HSP state");
+        }
+        return value(body(wrapper, 1), field) != 0;
+    }
+
+    static double sliderPosition(byte[] response) {
+        byte[] state = body(response, 842);
+        if (state.length == 0) throw new IllegalArgumentException("Empty slider state");
+        // FW4 returns slider position as a fraction. Only HSP target commands use integer percent.
+        double position = Float.intBitsToFloat((int) value(state, 1));
+        if (!Double.isFinite(position) || position < 0 || position > 1) {
+            throw new IllegalArgumentException("Invalid slider position");
+        }
+        return position;
+    }
+
+    public record Battery(int level, boolean charging) {}
+
+    // BatteryGet and BatteryChanged both wrap BatteryState in field 1.
+    static Battery battery(byte[] wrapper) {
+        if (fields(wrapper).stream().noneMatch(f -> f.number() == 1 && f.wire() == 2)) return null;
+        byte[] state = body(wrapper, 1);
+        long level = value(state, 1);
+        if (level < 0 || level > 100) return null;
+        return new Battery((int) level, value(state, 18) != 0);
+    }
+
+    static int playbackTime(byte[] response) {
+        try {
+            byte[] state = body(body(response, 861), 1);
+            for (Field field : fields(state)) {
+                if (field.number() == 5 && field.wire() == 0) return (int) field.value();
+            }
+        } catch (IllegalArgumentException ignored) {
+            // Optional diagnostics must never interrupt playback.
+        }
+        return -1;
+    }
+
+    static long positionPercent(MotionEngine.Point point) {
+        return Math.round(point.position() * 100);
+    }
+
     public static byte[] add(
         List<MotionEngine.Point> points,
         int tail
@@ -219,7 +300,7 @@ public final class Rpc {
                     ),
                     integer(
                         2,
-                        Math.round(point.position() * 100)
+                        positionPercent(point)
                     )
                 )
             );

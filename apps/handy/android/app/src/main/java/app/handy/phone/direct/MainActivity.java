@@ -45,15 +45,29 @@ public final class MainActivity extends Activity {
     private final Handler main = new Handler(Looper.getMainLooper());
     private ControlService control;
     private TextView status;
+    private TextView firmwareLabel;
+    private CheckBox scriptSpeed;
+    private CheckBox jitterFilter;
+    private CheckBox measuredPosition;
     private Button connect;
-    private Button playPause;
+    private Button play;
+    private Button stop;
     private final Button[] slots = new Button[LoopLibrary.CAPACITY];
     private Button random;
     private SeekBar loopSpeed;
     private TextView loopSpeedLabel;
     private CheckBox speedRamp;
+    private SeekBar bluetoothGap;
+    private TextView bluetoothGapLabel;
+    private TextView minimumSpeedLabel;
+    private SeekBar minimumSpeed;
+    private SeekBar reduction;
+    private TextView reductionLabel;
     private SeekBar smoothingStrength;
     private TextView smoothingLabel;
+    private SeekBar strokeRange;
+    private CheckBox strokeRangeTop;
+    private TextView strokeRangeLabel;
     private StrokeView stroke;
     private BluetoothLeScanner scanner;
     private AlertDialog deviceDialog;
@@ -69,7 +83,6 @@ public final class MainActivity extends Activity {
     private boolean updatingSpeedRamp;
     private boolean foreground;
     private String autoConnectAddress;
-    private long graphSequence = -1;
 
     private final ServiceConnection serviceConnection = new ServiceConnection() {
         @Override
@@ -78,6 +91,7 @@ public final class MainActivity extends Activity {
             IBinder binder
         ) {
             control = ((ControlService.LocalBinder) binder).service();
+            control.setVisible(foreground);
             loopSpeed.setEnabled(true);
             loopSpeed.setProgress(control.loopSpeedPercent() - 25);
             updatingSpeedRamp = true;
@@ -86,7 +100,17 @@ public final class MainActivity extends Activity {
             speedRamp.setEnabled(true);
             smoothingStrength.setProgress(control.smoothingStrength());
             smoothingStrength.setEnabled(true);
-            control.listen((message, ready, active, playbackActive, speedPercent, rampOn, position, outputSequence, occupied, readySlots, randomOn, currentSlot) -> main.post(() -> {
+            reduction.setProgress(control.reduction());
+            reduction.setEnabled(true);
+            minimumSpeed.setProgress(control.minimumSpeed());
+            minimumSpeed.setEnabled(true);
+            bluetoothGap.setProgress(BlePointReducer.progressFor(control.bluetoothGap()));
+            bluetoothGap.setEnabled(true);
+            strokeRangeTop.setChecked(control.strokeRangeTop());
+            strokeRangeTop.setEnabled(true);
+            strokeRange.setProgress(control.strokeRangePercent() - 50);
+            strokeRange.setEnabled(true);
+            control.listen((message, ready, active, playbackActive, speedPercent, rampOn, history, battery, occupied, readySlots, randomOn, currentSlot) -> main.post(() -> {
                 status.setText(message);
                 connected = ready;
                 armed = active;
@@ -94,9 +118,13 @@ public final class MainActivity extends Activity {
                     stroke.pointer = -1;
                     main.removeCallbacks(stroke.keepalive);
                 }
-                connect.setText(ready ? "Disconnect" : "Connect Bluetooth");
-                playPause.setEnabled(ready);
-                playPause.setText(playbackActive ? "Pause" : "Play");
+                String caption = ready ? "Disconnect" : "Connect";
+                if (ready && battery != null) {
+                    caption += "\n" + (battery.charging() ? "\u26a1 " : "Battery ") + battery.level() + "%";
+                }
+                if (!caption.contentEquals(connect.getText())) connect.setText(caption);
+                setMotionButtonState(play, control != null && control.canPlay(), 0xff15803d);
+                setMotionButtonState(stop, ready && (!active || playbackActive), 0xffb91c1c);
                 int currentSpeed = control == null ? speedPercent : control.loopSpeedPercent();
                 if (!speedDragging && loopSpeed.getProgress() != currentSpeed - 25) loopSpeed.setProgress(currentSpeed - 25);
                 updatingSpeedRamp = true;
@@ -116,12 +144,8 @@ public final class MainActivity extends Activity {
                 random.setBackgroundTintList(ColorStateList.valueOf(randomOn ? 0xff2563eb : 0xff4b5563));
                 random.setTextColor(Color.WHITE);
                 random.setAlpha(active ? 1f : 0.5f);
-                stroke.updateGraph(
-                    position,
-                    playbackActive,
-                    outputSequence != graphSequence && outputSequence != 0
-                );
-                graphSequence = outputSequence;
+                updateDeviceOptions(ready);
+                stroke.updateGraph(history);
                 if (active) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                 else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             }));
@@ -135,17 +159,23 @@ public final class MainActivity extends Activity {
         @Override
         public void onServiceDisconnected(ComponentName name) {
             control = null;
+            updateDeviceOptions(false);
+            connect.setText("Connect");
             loopSpeed.setEnabled(false);
             speedRamp.setEnabled(false);
             smoothingStrength.setEnabled(false);
+            reduction.setEnabled(false);
+            minimumSpeed.setEnabled(false);
+            bluetoothGap.setEnabled(false);
+            strokeRange.setEnabled(false);
+            strokeRangeTop.setEnabled(false);
+            setMotionButtonState(play, false, 0xff15803d);
+            setMotionButtonState(stop, false, 0xffb91c1c);
             speedDragging = false;
             armed = false;
             connected = false;
-            stroke.updateGraph(
-                stroke.history.position(),
-                false,
-                false
-            );
+            stroke.history.update(stroke.history.position(), false);
+            stroke.updateGraph(stroke.history);
             status.setText("Control service stopped. Use the device button if motion continues.");
         }
     };
@@ -168,7 +198,7 @@ public final class MainActivity extends Activity {
             ));
         int stopSize = (int) (64 * getResources().getDisplayMetrics().density + 0.5f);
         int stopMargin = (int) (8 * getResources().getDisplayMetrics().density + 0.5f);
-        int minStrokeHeight = stopSize + 2 * stopMargin;
+        int minStrokeHeight = 2 * stopSize + 3 * stopMargin;
         ScrollView top = new ScrollView(this) {
             @Override
             protected void onMeasure(
@@ -232,6 +262,29 @@ public final class MainActivity extends Activity {
         });
         top.setOnScrollChangeListener((view, x, y, oldX, oldY) -> scrollThumb.invalidate());
         controls.addOnLayoutChangeListener((view, left, topEdge, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> scrollThumb.invalidate());
+        LinearLayout header = new LinearLayout(this);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        TextView title = new TextView(this);
+        title.setText("Handy Phone Direct");
+        title.setTextSize(16);
+        title.setSingleLine(true);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        header.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+        connect = new Button(this);
+        connect.setText("Connect");
+        connect.setAllCaps(false);
+        connect.setTextSize(12);
+        connect.setPadding(0, 0, 0, 0);
+        connect.setMinWidth(0);
+        header.addView(connect, new LinearLayout.LayoutParams(dp(88), dp(48)));
+        Button settings = new Button(this);
+        settings.setText("\u2630");
+        settings.setTextSize(22);
+        settings.setPadding(0, 0, 0, 0);
+        settings.setMinWidth(0);
+        settings.setContentDescription("Show settings");
+        header.addView(settings, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        root.addView(header);
         root.addView(
             controlsArea,
             new LinearLayout.LayoutParams(
@@ -239,21 +292,16 @@ public final class MainActivity extends Activity {
                 -2
             )
         );
-        TextView title = new TextView(this);
-        title.setText("Handy Phone Direct");
-        title.setTextSize(22);
-        controls.addView(title);
-        LinearLayout buttons = new LinearLayout(this);
-        connect = button(
-            "Connect Bluetooth",
-            buttons
-        );
-        playPause = button(
-            "Play",
-            buttons
-        );
-        playPause.setEnabled(false);
-        controls.addView(buttons);
+        LinearLayout settingsPanel = new LinearLayout(this);
+        settingsPanel.setOrientation(LinearLayout.VERTICAL);
+        settingsPanel.setVisibility(View.GONE);
+        controls.addView(settingsPanel);
+        settings.setOnClickListener(view -> {
+            boolean show = settingsPanel.getVisibility() != View.VISIBLE;
+            settingsPanel.setVisibility(show ? View.VISIBLE : View.GONE);
+            settings.setContentDescription(show ? "Hide settings" : "Show settings");
+            if (show) top.post(() -> top.smoothScrollTo(0, 0));
+        });
         status = new TextView(this);
         status.setText("Connect a Handy in FW4 BLE mode. Stop the desktop controller first.");
         controls.addView(status);
@@ -309,13 +357,13 @@ public final class MainActivity extends Activity {
             }
         });
         smoothingLabel = new TextView(this);
-        controls.addView(smoothingLabel);
+        settingsPanel.addView(smoothingLabel);
         smoothingStrength = new SeekBar(this);
         enlargeThumb(smoothingStrength);
         smoothingStrength.setMax(100);
         smoothingStrength.setProgress(100);
         smoothingStrength.setEnabled(false);
-        controls.addView(smoothingStrength);
+        settingsPanel.addView(smoothingStrength);
         updateSmoothingLabel(100);
         smoothingStrength.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
@@ -334,8 +382,145 @@ public final class MainActivity extends Activity {
             @Override
             public void onStopTrackingTouch(SeekBar seekBar) {}
         });
+        reductionLabel = new TextView(this);
+        settingsPanel.addView(reductionLabel);
+        reduction = new SeekBar(this);
+        enlargeThumb(reduction);
+        reduction.setMax(200);
+        reduction.setProgress(10);
+        reduction.setEnabled(false);
+        settingsPanel.addView(reduction);
+        updateReductionLabel(10);
+        reduction.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(
+                SeekBar seekBar,
+                int progress,
+                boolean fromUser
+            ) {
+                updateReductionLabel(progress);
+                if (fromUser && control != null) control.setReduction(progress);
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar seekBar) {}
+
+            @Override
+            public void onStopTrackingTouch(SeekBar seekBar) {}
+        });
+        minimumSpeedLabel = new TextView(this);
+        settingsPanel.addView(minimumSpeedLabel);
+        minimumSpeed = new SeekBar(this);
+        enlargeThumb(minimumSpeed);
+        minimumSpeed.setMax(20);
+        minimumSpeed.setProgress(0);
+        minimumSpeed.setEnabled(false);
+        settingsPanel.addView(minimumSpeed);
+        updateMinimumSpeedLabel(0);
+        minimumSpeed.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(
+                SeekBar seekBar,
+                int progress,
+                boolean fromUser
+            ) {
+                updateMinimumSpeedLabel(progress);
+                if (fromUser && control != null) control.setMinimumSpeed(progress);
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar seekBar) {}
+
+            @Override
+            public void onStopTrackingTouch(SeekBar seekBar) {}
+        });
+        bluetoothGapLabel = new TextView(this);
+        settingsPanel.addView(bluetoothGapLabel);
+        bluetoothGap = new SeekBar(this);
+        enlargeThumb(bluetoothGap);
+        bluetoothGap.setMax(BlePointReducer.progressFor(BlePointReducer.MAX_GAP_MS));
+        bluetoothGap.setProgress(BlePointReducer.progressFor(100));
+        bluetoothGap.setEnabled(false);
+        settingsPanel.addView(bluetoothGap);
+        updateBluetoothGapLabel(100);
+        bluetoothGap.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(
+                SeekBar seekBar,
+                int progress,
+                boolean fromUser
+            ) {
+                int ms = BlePointReducer.gapAt(progress);
+                updateBluetoothGapLabel(ms);
+                if (fromUser && control != null) control.setBluetoothGap(ms);
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar seekBar) {}
+
+            @Override
+            public void onStopTrackingTouch(SeekBar seekBar) {}
+        });
+        strokeRangeLabel = new TextView(this);
+        settingsPanel.addView(strokeRangeLabel);
+        LinearLayout strokeRangeRow = new LinearLayout(this);
+        strokeRangeRow.setGravity(Gravity.CENTER_VERTICAL);
+        settingsPanel.addView(strokeRangeRow);
+        strokeRangeTop = new CheckBox(this);
+        strokeRangeTop.setText("T/B");
+        strokeRangeTop.setChecked(true);
+        strokeRangeTop.setEnabled(false);
+        strokeRangeRow.addView(strokeRangeTop);
+        strokeRange = new SeekBar(this);
+        enlargeThumb(strokeRange);
+        strokeRange.setMax(50);
+        strokeRange.setProgress(50);
+        strokeRange.setEnabled(false);
+        strokeRangeRow.addView(strokeRange, new LinearLayout.LayoutParams(0, -2, 1));
+        updateStrokeRangeLabel(100);
+        strokeRangeTop.setOnCheckedChangeListener((button, checked) -> {
+            updateStrokeRangeLabel(strokeRange.getProgress() + 50);
+            if (control != null) control.setStrokeRangeTop(checked);
+        });
+        strokeRange.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                int percent = progress + 50;
+                updateStrokeRangeLabel(percent);
+                if (fromUser && control != null) control.setStrokeRangePercent(percent);
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar seekBar) {}
+
+            @Override
+            public void onStopTrackingTouch(SeekBar seekBar) {}
+        });
+        firmwareLabel = new TextView(this);
+        settingsPanel.addView(firmwareLabel);
+        LinearLayout options = new LinearLayout(this);
+        settingsPanel.addView(options);
+        scriptSpeed = new CheckBox(this);
+        scriptSpeed.setText("Script speed");
+        scriptSpeed.setOnClickListener(v -> {
+            if (control != null) control.setHspOption(true, scriptSpeed.isChecked());
+        });
+        options.addView(scriptSpeed, new LinearLayout.LayoutParams(0, -2, 1));
+        jitterFilter = new CheckBox(this);
+        jitterFilter.setText("Jitter filter");
+        jitterFilter.setOnClickListener(v -> {
+            if (control != null) control.setHspOption(false, jitterFilter.isChecked());
+        });
+        options.addView(jitterFilter, new LinearLayout.LayoutParams(0, -2, 1));
+        measuredPosition = new CheckBox(this);
+        measuredPosition.setTextColor(0xffffb454);
+        measuredPosition.setOnClickListener(v -> {
+            if (control != null) control.setOverlay(measuredPosition.isChecked());
+        });
+        settingsPanel.addView(measuredPosition);
+        updateDeviceOptions(false);
         TextView help = new TextView(this);
-        help.setText("Full stroke: 0–100%. Touch records; lift saves and loops. Tap a slot to play; hold to clear.");
+        help.setText("Touch records; lift saves and loops. Tap a slot to play; hold to clear.");
         help.setPadding(
             0,
             8,
@@ -400,7 +585,29 @@ public final class MainActivity extends Activity {
                 -1
             )
         );
-        Button stop = new Button(this);
+        play = new Button(this);
+        play.setText("Play");
+        play.setTextSize(14);
+        play.setTextColor(Color.WHITE);
+        play.setPadding(
+            0,
+            0,
+            0,
+            0
+        );
+        setMotionButtonState(play, false, 0xff15803d);
+        FrameLayout.LayoutParams playLayout = new FrameLayout.LayoutParams(
+            stopSize,
+            stopSize,
+            Gravity.BOTTOM | Gravity.LEFT
+        );
+        playLayout.leftMargin = stopMargin;
+        playLayout.bottomMargin = 2 * stopMargin + stopSize;
+        strokeArea.addView(
+            play,
+            playLayout
+        );
+        stop = new Button(this);
         stop.setText("STOP");
         stop.setTextColor(Color.WHITE);
         stop.setTextSize(16);
@@ -410,11 +617,7 @@ public final class MainActivity extends Activity {
             0,
             0
         );
-        stop.setBackgroundColor(Color.rgb(
-            185,
-            28,
-            28
-        ));
+        setMotionButtonState(stop, false, 0xffb91c1c);
         FrameLayout.LayoutParams stopLayout = new FrameLayout.LayoutParams(
             stopSize,
             stopSize,
@@ -464,14 +667,10 @@ public final class MainActivity extends Activity {
                 selectDevice();
             }
         });
-        playPause.setOnClickListener(view -> {
+        play.setOnClickListener(view -> {
             try {
                 if (control == null) throw new IllegalStateException("Connect Bluetooth first");
-                if (control.playbackActive()) {
-                    stroke.pointer = -1;
-                    main.removeCallbacks(stroke.keepalive);
-                }
-                control.playPause();
+                control.play();
             } catch (RuntimeException error) {
                 status.setText(error.getMessage());
             }
@@ -508,6 +707,11 @@ public final class MainActivity extends Activity {
 
     private int dp(int value) {
         return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    private void setMotionButtonState(Button button, boolean enabled, int color) {
+        button.setEnabled(enabled);
+        button.setBackgroundColor(enabled ? color : 0xff4b5563);
     }
 
     private void enlargeThumb(SeekBar bar) {
@@ -644,10 +848,61 @@ public final class MainActivity extends Activity {
         loopSpeed.setContentDescription(label + ", range 0.25x to 2.00x");
     }
 
+    private void updateDeviceOptions(boolean ready) {
+        ControlService.DeviceOptions device = ready && control != null ? control.deviceOptions() : null;
+        String label = "Connect to check firmware";
+        if (device != null) {
+            label = device.firmware().isEmpty() ? "Firmware unavailable" : "Firmware " + device.firmware();
+            if (!Rpc.supportsHspOptions(device.firmware())) label += " · Options require FW 4.4+";
+            else if (!device.editable()) label += " · Change settings while paused";
+            if (!device.profile().isEmpty()) label += "\nMotion profile: " + device.profile();
+            if (!device.error().isEmpty()) label += "\n" + device.error();
+        }
+        if (!label.contentEquals(firmwareLabel.getText())) firmwareLabel.setText(label);
+        scriptSpeed.setEnabled(device != null && device.editable());
+        jitterFilter.setEnabled(device != null && device.editable());
+        scriptSpeed.setChecked(device != null && device.script());
+        jitterFilter.setChecked(device != null && device.jitter());
+        measuredPosition.setEnabled(device != null);
+        measuredPosition.setChecked(device != null && device.overlay() && !device.unavailable());
+        String text = device != null && device.unavailable()
+            ? "Measured position unavailable · Retry" : "Measured position (orange)";
+        if (!text.contentEquals(measuredPosition.getText())) measuredPosition.setText(text);
+    }
+
+    private void updateBluetoothGapLabel(int ms) {
+        String label = "Bluetooth max interval: " + ms + " ms"
+            + (ms == 20 ? " (off)" : ms > BlePointReducer.SHORT_GAP_MS ? " (loop ramps)" : "");
+        bluetoothGapLabel.setText(label);
+        bluetoothGap.setContentDescription(label + ", 20 ms disables reduction");
+    }
+
+    private void updateMinimumSpeedLabel(int value) {
+        String label = "Minimum loop speed: " + (value == 0 ? "off" : value + "% travel/s");
+        minimumSpeedLabel.setText(label);
+        minimumSpeed.setContentDescription(label + ", target from 0 to 20 percent of full travel per second");
+    }
+
+    private void updateReductionLabel(int hundredths) {
+        String value = hundredths == 0 ? "off" : String.format(Locale.ROOT, "%.2f%%", hundredths / 100.0);
+        String label = "Point reduction: " + value;
+        reductionLabel.setText(label);
+        reduction.setContentDescription(label + ", range 0% to 2%");
+    }
+
     private void updateSmoothingLabel(int percent) {
         String label = "Smoothing strength: " + percent + "%" + (percent == 0 ? " (off)" : "");
         smoothingLabel.setText(label);
         smoothingStrength.setContentDescription(label + ", range 0% to 100%");
+    }
+
+    private void updateStrokeRangeLabel(int percent) {
+        boolean top = strokeRangeTop.isChecked();
+        String label = "Maximum stroke range: " + percent + "% (" + (top ? "top " + (100 - percent) + "–100%" : "bottom 0–" + percent + "%") + ")";
+        strokeRangeLabel.setText(label);
+        strokeRange.setContentDescription(label + ", range 50% to 100%");
+        strokeRangeTop.setContentDescription("Stroke range position, checked for top, unchecked for bottom; " + (top ? "top selected" : "bottom selected"));
+        if (stroke != null) stroke.setRange(percent, top);
     }
 
     private Button button(
@@ -824,12 +1079,14 @@ public final class MainActivity extends Activity {
     protected void onStart() {
         super.onStart();
         foreground = true;
+        if (control != null) control.setVisible(true);
         if (stroke != null) stroke.schedulePausedSample();
     }
 
     @Override
     protected void onStop() {
         foreground = false;
+        if (control != null) control.setVisible(false);
         if (speedDragging && control != null) control.endSpeedAdjustment();
         speedDragging = false;
         stopScan();
@@ -850,9 +1107,11 @@ public final class MainActivity extends Activity {
 
     private final class StrokeView extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final StrokeHistory history = new StrokeHistory();
+        private StrokeHistory history = new StrokeHistory();
         private int pointer = -1;
         private double inputPosition = 0.5;
+        private int rangePercent = 100;
+        private boolean rangeTop = true;
         private boolean pausedSampleScheduled;
         private final Runnable pausedSample = new Runnable() {
             @Override
@@ -890,16 +1149,16 @@ public final class MainActivity extends Activity {
             setContentDescription("Stroke control, top is maximum and bottom is minimum");
         }
 
-        void updateGraph(
-            double position,
-            boolean playing,
-            boolean scheduled
-        ) {
-            history.update(
-                position,
-                playing,
-                scheduled
-            );
+        void setRange(int percent, boolean top) {
+            rangePercent = percent;
+            rangeTop = top;
+            setContentDescription("Stroke control, " + (top ? "top" : "bottom") + " " + percent
+                + "% active; top is maximum and bottom is minimum");
+            invalidate();
+        }
+
+        void updateGraph(StrokeHistory value) {
+            history = value;
             if (history.paused()) schedulePausedSample();
             else cancelPausedSample();
             invalidate();
@@ -910,7 +1169,7 @@ public final class MainActivity extends Activity {
                 pausedSampleScheduled = true;
                 main.postDelayed(
                     pausedSample,
-                    100
+                    StrokeHistory.PAUSE_STEP_MS
                 );
             }
         }
@@ -923,6 +1182,15 @@ public final class MainActivity extends Activity {
         @Override
         protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
+            float span = getHeight() * rangePercent / 100f;
+            float trackTop = rangeTop ? 0 : getHeight() - span;
+            float trackBottom = rangeTop ? span : getHeight();
+            paint.setColor(Color.rgb(17, 24, 39));
+            if (trackTop > 0) canvas.drawRect(0, 0, getWidth(), trackTop, paint);
+            if (trackBottom < getHeight()) canvas.drawRect(0, trackBottom, getWidth(), getHeight(), paint);
+            paint.setColor(Color.rgb(75, 85, 99));
+            paint.setStrokeWidth(dp(2));
+            canvas.drawLine(getWidth() - dp(12), trackTop, getWidth() - dp(12), trackBottom, paint);
             paint.setColor(Color.rgb(
                     96,
                     165,
@@ -930,35 +1198,61 @@ public final class MainActivity extends Activity {
                 ));
             paint.setStrokeWidth(3);
             List<StrokeHistory.Sample> samples = history.samples();
+            long newest = samples.isEmpty() ? 0 : samples.get(samples.size() - 1).timeMs();
+            float right = getWidth() - dp(22);
+            float pixelsPerMs = (right - dp(3)) / StrokeHistory.WINDOW_MS;
+            float spacing = 20 * pixelsPerMs;
+            float radius = Math.min(dp(2), spacing * 0.38f);
+            float rim = radius + 0.5f * getResources().getDisplayMetrics().density;
             for (int i = 1; i < samples.size(); i++) {
                 StrokeHistory.Sample sample = samples.get(i);
+                if (sample.paused()) continue;
+                canvas.drawLine(
+                    right - (newest - samples.get(i - 1).timeMs()) * pixelsPerMs,
+                    (float) (1 - samples.get(i - 1).position()) * getHeight(),
+                    right - (newest - sample.timeMs()) * pixelsPerMs,
+                    (float) (1 - sample.position()) * getHeight(),
+                    paint
+                );
+            }
+            // Draw markers over the trace so the line cannot cover their outlines.
+            for (int i = 0; i < samples.size(); i++) {
+                StrokeHistory.Sample sample = samples.get(i);
+                float x = right - (newest - sample.timeMs()) * pixelsPerMs;
+                float y = (float) (1 - sample.position()) * getHeight();
                 if (sample.paused()) {
-                    if (i % 2 == 0) {
-                        paint.setStrokeWidth(dp(3));
-                        paint.setStrokeCap(Paint.Cap.ROUND);
-                        canvas.drawPoint(
-                            i * getWidth() / 120f,
-                            (float) (1 - sample.position()) * getHeight(),
-                            paint
-                        );
-                        paint.setStrokeWidth(3);
-                        paint.setStrokeCap(Paint.Cap.BUTT);
+                    paint.setColor(0xff94a3b8);
+                    canvas.drawCircle(x, y, radius * 0.65f, paint);
+                    continue;
+                }
+                paint.setColor(0xff0b1220);
+                canvas.drawCircle(x, y, rim, paint);
+                paint.setColor(0xff60a5fa);
+                canvas.drawCircle(x, y, radius, paint);
+            }
+            if (measuredPosition.isChecked()) {
+                paint.setColor(0xffffb454);
+                paint.setStrokeWidth(dp(1));
+                StrokeHistory.Measurement previous = null;
+                float px = 0, py = 0;
+                for (StrokeHistory.Measurement point : history.measurements()) {
+                    if (point.timeMs() > newest) break;
+                    float x = right - (newest - point.timeMs()) * pixelsPerMs;
+                    float y = (float) (1 - point.position()) * getHeight();
+                    if (previous != null && point.timeMs() - previous.timeMs() <= 250) {
+                        canvas.drawLine(px, py, x, y, paint);
                     }
-                } else {
-                    canvas.drawLine(
-                        (i - 1) * getWidth() / 120f,
-                        (float) (1 - samples.get(i - 1).position()) * getHeight(),
-                        i * getWidth() / 120f,
-                        (float) (1 - sample.position()) * getHeight(),
-                        paint
-                    );
+                    canvas.drawCircle(x, y, radius, paint);
+                    previous = point;
+                    px = x;
+                    py = y;
                 }
             }
             paint.setColor(armed ? Color.WHITE : Color.GRAY);
             canvas.drawCircle(
-                getWidth() - 32,
+                getWidth() - dp(12),
                 (float) (1 - history.position()) * getHeight(),
-                14,
+                dp(5),
                 paint
             );
         }
@@ -1017,13 +1311,7 @@ public final class MainActivity extends Activity {
             float y,
             long time
         ) {
-            inputPosition = Math.min(
-                1,
-                Math.max(
-                    0,
-                    1 - y / getHeight()
-                )
-            );
+            inputPosition = StrokeRange.trackInput((double) y / getHeight(), rangePercent, rangeTop);
             control.input(
                 inputPosition,
                 time
