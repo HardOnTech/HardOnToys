@@ -14,16 +14,16 @@ The Kotlin Android app stores up to ten loops locally. It communicates directly 
 
 ## Install on your Android phone
 
-**No public installer is available yet.** Follow [release progress](https://github.com/HardOnTech/HardOnToys/issues/4) or bookmark the [official downloads page](https://github.com/HardOnTech/HardOnToys/releases). There is no Google Play listing yet.
-
 You’ll need Android 8 or later, Bluetooth Low Energy and a Handy2. We tested the Handy2 Pro with firmware 4.4.0. The original Handy is unsupported. You can leave the factory settings in place.
 
-### When the Android download is available
+**This is an experimental debug build.** Each build can have a different signing key. If Android reports a conflict with an installed copy, stop. Uninstalling it can erase your saved loops and settings.
 
-1. Open [Downloads](https://github.com/HardOnTech/HardOnToys/releases) on your phone. Open the Handy2 Looper release and expand **Assets** if needed.
-2. Tap the file ending in **.apk**. That’s the Android installer. Skip the source code ZIP files.
-3. Open the downloaded file and tap **Install**. If Android asks for permission, check that you downloaded it from this project. Allow installation from that browser or file manager only for this install, then [turn the permission off again](https://support.google.com/pixelphone/answer/7391672?hl=en). Keep Play Protect enabled.
-4. Tap **Open**. If Android reports a conflict with an existing app, stop and check the release notes. Uninstalling can erase your saved loops.
+1. In your phone’s browser, sign in to a free GitHub account and open [successful Handy2 Looper builds from main](https://github.com/HardOnTech/HardOnToys/actions/workflows/looper.yml?query=branch%3Amain+event%3Apush+is%3Asuccess).
+2. Open the newest run with a green check. On its **Summary** page, scroll to **Artifacts** and tap **handy2-looper.apk**. This is the installer. The **Code → Download ZIP** button only downloads source code.
+3. Open **Downloads** on your phone, tap **handy2-looper.apk** and choose **Install**. If prompted, check that the file came from this repository before allowing installation from your browser or file manager. [Turn that permission off again](https://support.google.com/pixelphone/answer/7391672?hl=en) afterward. Keep Play Protect enabled.
+4. Tap **Open** and follow the steps below before touching the graph.
+
+**Can’t find the APK?** Check that you’re signed in. Older builds may have expired or predate APK downloads. If none are available, [ask for a fresh build](https://github.com/HardOnTech/HardOnToys/issues/4).
 
 ### Your first loop
 

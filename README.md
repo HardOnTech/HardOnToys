@@ -6,11 +6,9 @@ HardOnTech is an independent open-source project. It is not affiliated with, end
 
 ## Want Handy2 Looper on your Android phone?
 
-**There’s no app download yet.** Handy2 Looper is still in testing. It isn’t on Google Play, and the ZIP files on GitHub contain source code that Android can’t install.
+**[Download a test build](https://github.com/HardOnTech/HardOnToys/actions/workflows/looper.yml?query=branch%3Amain+event%3Apush+is%3Asuccess)** on your Android phone. Sign in to GitHub in your browser, open the newest successful run and scroll to **Artifacts**. Tap **handy2-looper.apk** to download the installer. No computer needed.
 
-[Follow the first release](https://github.com/HardOnTech/HardOnToys/issues/4) or bookmark [Downloads](https://github.com/HardOnTech/HardOnToys/releases). Once the Android installer is available, you’ll be able to install it on your phone without a computer.
-
-**Already have a test build?** [Connect and try your first loop](apps/handy2-looper/README.md#your-first-loop). You can skip the developer instructions.
+**Updating a test build can put your saved loops at risk.** [Read the installation steps](apps/handy2-looper/README.md#install-on-your-android-phone) or [try your first loop](apps/handy2-looper/README.md#your-first-loop).
 
 ## Available apps
 
