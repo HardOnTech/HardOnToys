@@ -1,4 +1,4 @@
-# Handy2 Looper
+# <img src="docs/images/looper-icon.png" width="48" alt="" align="absmiddle"> Handy2 Looper
 
 Record a motion by touch and replay it over Bluetooth. The Kotlin Android app stores up to ten loops locally. It communicates directly with the Handy2 over FW4 HSP.
 
