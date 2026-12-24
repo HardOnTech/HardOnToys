@@ -8,13 +8,17 @@
 
 **Opening help does not pause a loop.** Tap × or use Android Back to return to the controls. Stop before leaving the phone unattended. A saved loop can continue playing in the background.
 
+## Using your right thumb
+
+The layout is designed for one-handed control with your right thumb. Hold the phone in your right hand and keep your thumb off the lower graph until you are ready for movement. Drag up or down on the graph to guide the device, then lift your thumb to repeat the motion. There is currently no mirrored layout for left-handed use.
+
 ## Connect your device
 
 This app is designed for the Handy2 generation. We tested the Handy2 Pro with firmware 4.4.0. Use a phone with Android 8 or later and Bluetooth Low Energy.
 
 1. Close other controllers. Turn on Bluetooth and put the Handy2 in FW4 BLE or Wi-Fi + BLE mode. Legacy BLE will not work.
 2. Tap **Connect**. Grant the requested Bluetooth and notification permissions. On Android 8–11, scanning may also require location permission and Location switched on.
-3. Select your device. Wait for **Ready**. Connecting prepares the controller without starting playback. On later launches the app tries to reconnect to the last device.
+3. Select your device. Wait for **Ready**. Connecting prepares the controller without starting playback. On later launches the app tries to reconnect to the last device. After a control fault, reconnect manually.
 
 ## Record your first loop
 
@@ -66,6 +70,8 @@ Open **☰ → Advanced**. Change one setting at a time so you can compare the s
 **Measured position** toggles the orange trace. Extra readings can increase latency. Motor temperature monitoring continues with the trace off.
 
 ## Troubleshooting
+
+**Invalid slider position at startup?** Wait for the device to finish its startup travel. Once it is stationary, disconnect and reconnect. If the warning persists, stop using the app and check the device.
 
 **Device missing?** Check BLE mode and phone permissions. Disconnect other controllers, move closer and try Connect again.
 
