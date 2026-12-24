@@ -1,0 +1,48 @@
+# Contributing to HardOnToys
+
+You can help without owning a device. Share a use case, improve a setup instruction, write a test with synthetic data or review a proposed change.
+
+## Share an idea or report a problem
+
+[Search existing issues](https://github.com/HardOnTech/HardOnToys/issues) first. If someone has suggested the same thing, add your use case or a reaction to their thread.
+
+- [Propose an idea](https://github.com/HardOnTech/HardOnToys/issues/new?template=idea.md). Describe what you want to do, what gets in the way and how you would know the change worked. A sketch or an example helps.
+- [Report a bug](https://github.com/HardOnTech/HardOnToys/issues/new?template=bug.md). Include the app version, platform, expected behaviour and what happened. For device issues, include the model, firmware and connection mode if known.
+- For a new vendor or platform, explain which capabilities you need and link any public protocol documentation. Discuss the scope before investing in a large implementation.
+
+Keep feedback respectful and focused on the work. Respect people's privacy. Never post personal recordings, pairing credentials, signing keys, device addresses or identifiable screenshots. Check logs before attaching them. For a suspected security vulnerability, use private reporting if available. Otherwise ask a maintainer for a private channel without disclosing the details.
+
+## Make a change
+
+All changes go through a pull request, including documentation and maintainer changes. Never push directly to `main`.
+
+1. Clone the repository if you have write access. Otherwise fork it and clone your fork. Start with an up-to-date copy of `main`.
+2. From the repository root, create a focused branch. For example, run `git switch -c docs/clarify-setup`.
+3. Make the smallest change that solves the problem. Keep each app's code, tests and docs together under `apps/<app-name>/`. Handy2 Looper uses Kotlin. Match the surrounding formatting.
+4. Check your changes using the guidance below. Review `git diff --staged` after staging the files you intend to share.
+5. Commit, then run `git push -u origin HEAD`. [Open a pull request](https://github.com/HardOnTech/HardOnToys/compare) against `HardOnTech/HardOnToys:main`. Link the relevant issue, explain the user-visible effect and list the checks you ran.
+6. Ask for review. Push revisions to the same branch and leave the merge to a maintainer after review. A draft PR is welcome if you want early feedback.
+
+## Check your work
+
+For documentation, preview the Markdown and check links, images and commands. For UI changes, include a screenshot with private details removed.
+
+For Handy2 Looper code, follow the [build guide](apps/handy2-looper/README.md#build-and-test). Use Bash on Linux and macOS or Git Bash on Windows. From the repository root run
+
+```bash
+cd apps/handy2-looper
+./test.sh
+./build-apk.sh
+```
+
+The first command in the app directory runs the JVM tests. The build script also runs those tests, Android lint and a debug APK build. Add a regression test for bug fixes where practical. Describe any checks you could not run.
+
+### Motion and hardware changes
+
+Start with simulated inputs. No contributor needs to reproduce unsafe motion, heat a motor, disable protections or change firmware limits. Read the [safety guide](apps/handy2-looper/docs/SAFETY.md) before any hardware test.
+
+For motion or Bluetooth changes, explain what happens on Stop, loss of connection and missing temperature data. Separate requested targets from measured movement. Use [the Motion Lab report](apps/handy2-looper/docs/motion-lab.md) as an example of documenting measurements and limitations.
+
+## Licensing
+
+Only submit work you have permission to contribute under [GPL-3.0-only](LICENSE). Identify third-party material, its source and its licence in the PR.
