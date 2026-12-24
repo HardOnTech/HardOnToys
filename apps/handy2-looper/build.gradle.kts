@@ -3,7 +3,15 @@ plugins {
     id("org.jetbrains.kotlin.android") version "2.0.21"
 }
 
+val manualAssets = layout.buildDirectory.dir("generated/manual")
+val bundleManual by
+    tasks.registering(Sync::class) {
+        from("docs/user-manual.md")
+        into(manualAssets)
+    }
+
 android {
+    sourceSets.named("main") { assets.srcDir(manualAssets) }
     namespace = "app.handy.phone.direct"
     compileSdk = 35
     buildToolsVersion = "35.0.0"
@@ -27,5 +35,7 @@ kotlin {
     jvmToolchain(17)
     sourceSets.named("test") { kotlin.srcDir("tests/kotlin") }
 }
+
+tasks.named("preBuild") { dependsOn(bundleManual) }
 
 dependencies { testImplementation("junit:junit:4.13.2") }

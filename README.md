@@ -20,7 +20,7 @@ The screenshot shows **slot 1 playing at 1.00×**. Blue dots mark acknowledged t
 
 **Use at your own risk.** Read the [safety guide and disclaimer](apps/handy2-looper/docs/SAFETY.md) before connecting. Normal playback does not require overclocking.
 
-[Device requirements](apps/handy2-looper/docs/device-requirements.md) · [Build and install](apps/handy2-looper/README.md#build-and-test) · [Motion Lab findings](apps/handy2-looper/docs/motion-lab.md) · [Tracking issue](https://github.com/HardOnTech/HardOnToys/issues/1)
+[User manual](apps/handy2-looper/docs/user-manual.md) · [Device requirements](apps/handy2-looper/docs/device-requirements.md) · [Build and install](apps/handy2-looper/README.md#build-and-test) · [Motion Lab findings](apps/handy2-looper/docs/motion-lab.md) · [Tracking issue](https://github.com/HardOnTech/HardOnToys/issues/1)
 
 <br clear="right">
 
@@ -62,6 +62,8 @@ cd apps/handy2-looper
 ```
 
 The APK is written to `dist/handy2-looper.apk` inside the app directory.
+
+[Privacy, permissions and security reporting](SECURITY.md)
 
 ## License
 
