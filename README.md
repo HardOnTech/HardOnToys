@@ -22,6 +22,12 @@ The screenshot shows **slot 1 playing at 1.00×**. Blue dots mark acknowledged t
 
 <br clear="right">
 
+## Contributing
+
+Have a feature idea, a device you would like to see supported or a bug to report? [Browse the issues](https://github.com/HardOnTech/HardOnToys/issues) or [start a new topic](https://github.com/HardOnTech/HardOnToys/issues/new/choose). You can contribute docs, tests and feedback without owning hardware.
+
+Read the [contributor guide](CONTRIBUTING.md) before submitting changes. All changes go through a pull request.
+
 ## Folder structure
 
 ```text
