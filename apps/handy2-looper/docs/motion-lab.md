@@ -10,6 +10,7 @@
 | --- | --- | --- |
 | Recorded points | Where and when the user moved a finger | How the motor responded |
 | Blue dots in Android | Acknowledged targets at whole percentages of travel, including queued targets | Whether the slider reached them |
+| Large blue circle at the right edge | Current graph position | A measured slider position |
 | Small grey dots | The last target extended during a pause | A new Bluetooth command |
 | Orange trace | Sampled slider positions on an estimated device clock | Continuous movement between readings |
 

@@ -53,7 +53,17 @@ This app is designed for the Handy2 generation. We tested the Handy2 Pro with fi
 
 **Battery and temperature** appear beside the status. The temperature is the motor reading, not the surface temperature. The app requests Stop at 60 °C or when required temperature readings are missing or stale. A lost connection can prevent delivery.
 
+## Settings
+
+Tap **☰** to open or close settings. The button turns blue while open. Tap **Advanced** for more controls. Its button also turns blue when expanded. Swipe vertically inside the settings list or drag the scrollbar on the right. The lower graph stays the same size. Dragging on the graph controls motion.
+
+The blue circle on the right of the graph marks the current graph position. It is not a sensor reading. Turn on **Measured position** to compare the orange trace.
+
+The app remembers your stroke range, top or bottom choice, manual loop speed, Auto and Advanced settings on this phone. Auto starts a new ramp from the saved speed when the service restarts. Restoring settings does not start playback.
+
 ## Advanced settings
+
+New installations use 100% smoothing, 0.70% point reduction and an 80 ms Bluetooth maximum interval. Minimum loop speed, Script speed, Jitter filter and Measured position start off. The app saves Script speed and Jitter filter only after the device confirms the change and reapplies them on supported firmware.
 
 Open **☰ → Advanced**. Change one setting at a time so you can compare the same loop. These adjustments leave saved samples intact.
 

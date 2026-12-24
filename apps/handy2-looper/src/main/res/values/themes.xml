@@ -1,0 +1,10 @@
+<resources>
+    <style name="LooperTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:colorAccent">#49E1BE</item>
+        <item name="android:colorBackground">#081426</item>
+        <item name="android:statusBarColor">#081426</item>
+        <item name="android:navigationBarColor">#081426</item>
+        <item name="android:textColorPrimary">#F1F7FF</item>
+        <item name="android:textColorSecondary">#C3D7EC</item>
+    </style>
+</resources>

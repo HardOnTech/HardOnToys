@@ -77,10 +77,11 @@ class ControlService : Service() {
     private var pendingRecording: List<MotionEngine.Point>? = null
     private var pausedLoop: MotionEngine.LoopSnapshot? = null
     private var pausedRandom: Boolean = false
+    private val preferences by lazy { getSharedPreferences("playback", MODE_PRIVATE) }
     private var smoothingStrength: Int = 100
     @Volatile private var destroyed: Boolean = false
     private val reducer: BlePointReducer = BlePointReducer()
-    @Volatile private var bluetoothGap: Int = 100
+    @Volatile private var bluetoothGap: Int = PlaybackSettings.DEFAULT_INTERVAL
     private val timing: BleQueueTiming = BleQueueTiming()
     @Volatile private var ble: BleTransport? = null
     private val transport: BleTransport
@@ -93,7 +94,7 @@ class ControlService : Service() {
     @Volatile private var jitterFilter: Boolean = false
     @Volatile private var updatingOptions: Boolean = false
     @Volatile private var optionError: String = ""
-    @Volatile private var showMeasurements: Boolean = true
+    @Volatile private var showMeasurements: Boolean = false
     @Volatile private var visible: Boolean = false
     @Volatile private var measurementFailed: Boolean = false
     private var nextMeasurement: Long = 0L
@@ -124,12 +125,18 @@ class ControlService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        bluetoothGap = getSharedPreferences("playback", MODE_PRIVATE).getInt("bluetoothGap", 100)
-        motion.setMinimumSpeed(
-            getSharedPreferences("playback", MODE_PRIVATE).getInt("minimumSpeed", 0),
-            strokeRange.percent(),
-        )
-        motion.setReduction(getSharedPreferences("playback", MODE_PRIVATE).getInt("reduction", 10))
+        val saved = PlaybackSettings(preferences.all)
+        bluetoothGap = saved.interval
+        strokeRange.setPercent(saved.range)
+        strokeRange.setTop(saved.top)
+        motion.setMinimumSpeed(saved.minimumSpeed, saved.range)
+        motion.setReduction(saved.reduction)
+        smoothingStrength = saved.smoothing
+        motion.setSmoothingPercent(saved.smoothing)
+        showMeasurements = saved.measured
+        val now = SystemClock.elapsedRealtime()
+        speedRamp.setManual(saved.speed, now)
+        motion.setLoopSpeedPercent(speedRamp.setEnabled(saved.auto, now))
         loopStore = LoopStore(File(getFilesDir(), "loops.dat").toPath())
         try {
             loops = STORAGE_WORKER.submit<LoopLibrary> { loopStore.load() }.get()
@@ -241,6 +248,7 @@ class ControlService : Service() {
 
     fun setOverlay(value: Boolean) {
         showMeasurements = value
+        preferences.edit().putBoolean("measured", value).apply()
         measurementFailed = false
         if (!value) {
             history.clearMeasurements()
@@ -289,7 +297,9 @@ class ControlService : Service() {
             } else {
                 jitterFilter = actual
             }
-            if (actual != enabled) {
+            if (actual == enabled) {
+                preferences.edit().putBoolean(if (script) "script" else "jitter", actual).apply()
+            } else {
                 optionError = "Device did not apply the requested setting."
             }
         } catch (error: Exception) {
@@ -321,7 +331,7 @@ class ControlService : Service() {
             throw IllegalArgumentException("Invalid Bluetooth interval")
         }
         bluetoothGap = ms
-        getSharedPreferences("playback", MODE_PRIVATE).edit().putInt("bluetoothGap", ms).apply()
+        preferences.edit().putInt("bluetoothGap", ms).apply()
     }
 
     fun minimumSpeed(): Int {
@@ -330,7 +340,7 @@ class ControlService : Service() {
 
     fun setMinimumSpeed(value: Int) {
         motion.setMinimumSpeed(value, strokeRange.percent())
-        getSharedPreferences("playback", MODE_PRIVATE).edit().putInt("minimumSpeed", value).apply()
+        preferences.edit().putInt("minimumSpeed", value).apply()
     }
 
     fun reduction(): Int {
@@ -339,10 +349,7 @@ class ControlService : Service() {
 
     fun setReduction(hundredths: Int) {
         motion.setReduction(hundredths)
-        getSharedPreferences("playback", MODE_PRIVATE)
-            .edit()
-            .putInt("reduction", hundredths)
-            .apply()
+        preferences.edit().putInt("reduction", hundredths).apply()
     }
 
     @Synchronized
@@ -360,11 +367,13 @@ class ControlService : Service() {
 
     fun setStrokeRangePercent(percent: Int) {
         strokeRange.setPercent(percent)
+        preferences.edit().putInt("strokeRange", percent).apply()
         motion.setMinimumSpeed(motion.minimumSpeed(), percent)
     }
 
     fun setStrokeRangeTop(top: Boolean) {
         strokeRange.setTop(top)
+        preferences.edit().putBoolean("strokeTop", top).apply()
     }
 
     @Synchronized
@@ -384,6 +393,7 @@ class ControlService : Service() {
             throw IllegalArgumentException("Smoothing strength must be 0% to 100%")
         }
         smoothingStrength = strength
+        preferences.edit().putInt("smoothing", strength).apply()
         motion.setSmoothingPercent(strength)
         if (strength == 0 && pendingRecording != null && armed && !stopping) {
             if (pendingRecording?.let { motion.startUnsmoothedIfPreparing(it) } == true) {
@@ -395,12 +405,18 @@ class ControlService : Service() {
     @Synchronized
     fun setLoopSpeedPercent(percent: Int) {
         motion.setLoopSpeedPercent(speedRamp.setManual(percent, SystemClock.elapsedRealtime()))
+        preferences.edit().putInt("loopSpeed", percent).apply()
         publish()
     }
 
     @Synchronized
     fun setSpeedRampEnabled(enabled: Boolean) {
         motion.setLoopSpeedPercent(speedRamp.setEnabled(enabled, SystemClock.elapsedRealtime()))
+        preferences
+            .edit()
+            .putBoolean("auto", enabled)
+            .putInt("loopSpeed", motion.loopSpeedPercent())
+            .apply()
         publish()
     }
 
@@ -689,20 +705,19 @@ class ControlService : Service() {
                     if (operation != generation.get()) {
                         return@prepare
                     }
-                    // HSP setup resets both toggles. Restore only confirmed session choices.
+                    // HSP setup resets both toggles. Only save changes the device confirms.
                     if (Rpc.supportsHspOptions(firmware)) {
-                        val restoreScript: Boolean = scriptSpeed
-                        val restoreJitter: Boolean = jitterFilter
+                        val saved = PlaybackSettings(preferences.all)
                         scriptSpeed = false
                         jitterFilter = false
                         optionError = ""
-                        if (restoreScript) {
+                        if (saved.script) {
                             applyOption(true, true)
                         }
                         if (operation != generation.get()) {
                             return@prepare
                         }
-                        if (restoreJitter) {
+                        if (saved.jitter) {
                             applyOption(false, true)
                         }
                         if (operation != generation.get()) {

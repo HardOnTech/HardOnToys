@@ -14,13 +14,17 @@ The Kotlin Android app stores up to ten loops locally. It communicates directly 
 
 ## Screenshots
 
-| Ready | Playing | Paused | Advanced |
-| --- | --- | --- | --- |
-| <img src="docs/images/looper-connected.png" width="215" alt="Ready with ten saved loops"> | <img src="docs/images/handy2-looper.png" width="215" alt="Loop 1 playing with blue targets and orange measurements"> | <img src="docs/images/looper-paused.png" width="215" alt="Paused with slot 1 highlighted in amber and Play enabled"> | <img src="docs/images/looper-advanced.png" width="215" alt="Advanced controls for smoothing, point reduction, timing and measured position"> |
+| Ready | Playing | Paused |
+| --- | --- | --- |
+| <img src="docs/images/looper-connected.png" width="260" alt="Ready with ten saved loops and the blue thumb at the right of the graph"> | <img src="docs/images/handy2-looper.png" width="260" alt="Slot 1 playing with blue targets and orange measurements"> | <img src="docs/images/looper-paused.png" width="260" alt="Paused with slot 1 highlighted in amber and Play enabled"> |
+
+| Settings | Advanced | Offline manual |
+| --- | --- | --- |
+| <img src="docs/images/looper-settings.png" width="260" alt="Highlighted settings button and stroke range controls above the fixed graph"> | <img src="docs/images/looper-advanced.png" width="260" alt="Expanded Advanced controls with the default values and a scrollbar"> | <img src="docs/images/looper-help.png" width="260" alt="Offline manual showing safety instructions and the close button"> |
 
 These screens come from Handy2 Looper 1.1 on a Samsung Galaxy S25 Ultra connected to a Handy2 Pro running firmware 4.4.0. Tap a numbered slot to play it. The active slot turns green. **Stop** pauses a saved loop and turns the slot amber. **Play** resumes it.
 
-In the playback screenshot, the blue dots show targets acknowledged by the device. The orange line connects sampled positions. Turn on **Measured position** under **Advanced** to compare the two. The [Bluetooth fault example](#bluetooth-fault) shows how the header changes when the phone cannot confirm a stop.
+In the playback screenshot, the blue dots show targets acknowledged by the device. The orange line connects sampled positions. Turn on **Measured position** under **Advanced** to compare the two. See [Bluetooth fault](#bluetooth-fault) if the phone cannot confirm a stop.
 
 ## Build and test
 
@@ -96,7 +100,10 @@ measured device feedback. A Stop sent while touching discards the unfinished
 recording. Resume is only available for the current app session; reconnecting or
 restarting the service never starts motion automatically.
 
-Open the hamburger menu beside Connect for motion, firmware and graph settings.
+Tap **☰** to expand settings. Both **☰** and **Advanced** turn blue while their sections are open. Swipe up in the controls or drag the scrollbar to reach the lower options.
+
+The app saves the manual speed, Auto, stroke settings and Advanced controls as you change them. Auto starts a fresh ramp from the saved speed on service startup. Playback never resumes automatically. New installs use 100% smoothing, 0.70% reduction and an 80 ms maximum interval. Minimum loop speed, Script speed, Jitter filter and Measured position start off.
+
 The range defaults to 100%; at 50%, input and loop positions are scaled into
 50–100% (top) or 0–50% (bottom). The **T/B** checkbox selects top when checked
 and bottom when unchecked. Changing either setting while playing applies after
@@ -105,7 +112,7 @@ may remain outside the newly selected range. It is an app-level setting, not a
 hardware-enforced safety limit. Orange readings show sampled device positions.
 The stroke surface shades the inactive area and confines the thumb track to the
 selected range. Touches outside the track clamp to the nearest end.
-The settings last while the service runs and reset to 100% and top on restart.
+Range and top/bottom selection are saved on this phone. New installs use 100% and top.
 Saved loops are unchanged.
 
 Playback prepares a smoothed copy of each recording, including detection of
@@ -113,10 +120,10 @@ approximately flat holds. The original slot is not changed. The smoothing
 slider adjusts strength from 0% (off, original) to 100% (the full prepared
 copy). Changes apply to the current loop without restarting its
 phase, after already queued Bluetooth motion and any current transition. The
-setting lasts while the service runs and defaults to 100% on restart.
+setting is saved locally and starts at 100% on a new install.
 
 Point reduction runs after smoothing. The slider allows up to 2% vertical
-error in steps of 0.01% and remembers its value across restarts (default 0.10%).
+error in steps of 0.01% and remembers its value across restarts (default 0.70%).
 At 0% every sample is retained. Playback interpolates between retained points
 at the usual 20 ms cadence. Saved recordings and loop duration stay unchanged.
 
@@ -146,8 +153,10 @@ the active slot does not interrupt the loop already playing; clearing the last
 slot also turns random selection off. Storage errors are displayed and block
 further slot changes to avoid overwriting the existing library.
 
-The stroke surface fills the space below the controls. On smaller screens the
-controls scroll to leave room for the stroke surface and both buttons. The graph
+The stroke surface keeps 40% of the space below the header and warning bar, with
+a minimum height for Play and Stop. Opening settings leaves the graph in place.
+Scroll above the graph to reach more controls. The blue circle on the right
+matches the slider thumbs and shows the graph position, not a sensor measurement. The graph
 shows the latest 2.4 seconds of scheduled motion. Each outlined blue dot
 marks one acknowledged Bluetooth target at its transmitted whole-percent
 position. Horizontal spacing follows target timestamps. The connecting line
@@ -161,7 +170,7 @@ uses the recorded playback queue even at short intervals, which can add
 about 200 ms to the time before a control change takes effect. A missing
 orange segment means there were no recent readings. It does not imply a stop.
 If an invalid position suspends the overlay, tap its checkbox to retry.
-Temperature or communication faults stop playback independently of the overlay.
+Temperature or communication faults trigger a Stop request independently of the overlay.
 
 Open the settings menu and expand **Advanced** to see firmware information, smoothing strength, point reduction, minimum loop speed, Bluetooth maximum interval and device options. On connection the app
 reads the active motion profile on supported firmware (RPC 2019). The label
@@ -169,16 +178,14 @@ includes unsaved tuning changes. The public protocol only exposes profile
 reads, so the app does not switch profiles or write motor settings. On FW4.4 and later
 in the FW4 family, change **Script speed** or **Jitter filter** while paused.
 Script speed uses the speed implied by consecutive targets. Jitter filtering
-can suppress slow, nearby targets. Both start off and are restored after
-HSP preparation within the same connection. Start with jitter filtering off
+can suppress slow, nearby targets. Both start off. The app saves changes confirmed by the device and restores them after
+HSP preparation on supported firmware. Start with jitter filtering off
 when comparing recorded loops. These controls affect the HSP session,
 including touch input. Startup reads the device's reported
 position. Transitions are speed/acceleration-limited; ordinary feasible live
 tracking becomes direct after settling. Recordings are limited to 60 seconds.
 
 ## Bluetooth fault
-
-<img src="docs/images/bluetooth-fault.png" width="250" alt="Handy2 Looper showing a Bluetooth disconnect and an unconfirmed Stop in the red warning banner">
 
 **Stop NOT confirmed** means the phone could not verify that the motor stopped. If there is any motion, use the physical Stop control immediately. Confirm that the device is stationary before troubleshooting.
 
@@ -204,7 +211,7 @@ so the device need not already be in HSP mode. On connection errors, the status
 includes the original cause as well as any unconfirmed-Stop warning.
 
 The app computes motion every 20 ms. **Bluetooth max interval** controls
-the gap between transmitted targets (20–2000 ms, default 100 ms, saved
+the gap between transmitted targets (20–2000 ms, default 80 ms, saved
 across restarts). Choose 20 ms to send every sample. The filter merges
 near-linear motion after stroke limiting and before rounding to whole
 percentages. It preserves turns and hold boundaries with a 0.05% tolerance
