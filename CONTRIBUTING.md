@@ -14,7 +14,7 @@ Keep feedback respectful and focused on the work. Respect people's privacy. Neve
 
 ## Make a change
 
-All changes go through a pull request, including documentation and maintainer changes. Never push directly to `main`.
+While the repository is private, maintainers can push directly to `main`. Once public, all changes go through a pull request, including documentation and maintainer changes. Follow the public workflow below after publication.
 
 1. Clone the repository if you have write access. Otherwise fork it and clone your fork. Start with an up-to-date copy of `main`.
 2. From the repository root, create a focused branch. For example, run `git switch -c docs/clarify-setup`.
