@@ -4,6 +4,14 @@ Independent apps for controlling connected devices. Each app has its own source,
 
 HardOnTech is an independent open-source project. It is not affiliated with, endorsed by, or sponsored by any device manufacturer. All trademarks and product names belong to their respective owners.
 
+## Want Handy2 Looper on your Android phone?
+
+**There’s no app download yet.** Handy2 Looper is still in testing. It isn’t on Google Play, and the ZIP files on GitHub contain source code that Android can’t install.
+
+[Follow the first release](https://github.com/HardOnTech/HardOnToys/issues/4) or bookmark [Downloads](https://github.com/HardOnTech/HardOnToys/releases). Once the Android installer is available, you’ll be able to install it on your phone without a computer.
+
+**Already have a test build?** [Connect and try your first loop](apps/handy2-looper/README.md#your-first-loop). You can skip the developer instructions.
+
 ## Available apps
 
 ### <img src="apps/handy2-looper/docs/images/looper-icon.png" width="38" alt="" align="absmiddle"> [Handy2 Looper](apps/handy2-looper/README.md) · Android · Experimental

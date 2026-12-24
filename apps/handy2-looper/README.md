@@ -12,6 +12,29 @@ The Kotlin Android app stores up to ten loops locally. It communicates directly 
 
 [Device requirements and firmware settings](docs/device-requirements.md) · [Motion Lab results](docs/motion-lab.md) · [Tracking issue](https://github.com/HardOnTech/HardOnToys/issues/1)
 
+## Install on your Android phone
+
+**No public installer is available yet.** Follow [release progress](https://github.com/HardOnTech/HardOnToys/issues/4) or bookmark the [official downloads page](https://github.com/HardOnTech/HardOnToys/releases). There is no Google Play listing yet.
+
+You’ll need Android 8 or later, Bluetooth Low Energy and a Handy2. We tested the Handy2 Pro with firmware 4.4.0. The original Handy is unsupported. You can leave the factory settings in place.
+
+### When the Android download is available
+
+1. Open [Downloads](https://github.com/HardOnTech/HardOnToys/releases) on your phone. Open the Handy2 Looper release and expand **Assets** if needed.
+2. Tap the file ending in **.apk**. That’s the Android installer. Skip the source code ZIP files.
+3. Open the downloaded file and tap **Install**. If Android asks for permission, check that you downloaded it from this project. Allow installation from that browser or file manager only for this install, then [turn the permission off again](https://support.google.com/pixelphone/answer/7391672?hl=en). Keep Play Protect enabled.
+4. Tap **Open**. If Android reports a conflict with an existing app, stop and check the release notes. Uninstalling can erase your saved loops.
+
+### Your first loop
+
+1. Read the [safety guide](docs/SAFETY.md). Secure the device, leave it unloaded, clear the full travel path and keep its physical Stop control within reach.
+2. Close other controller apps. Turn on Bluetooth on your phone. Wait for the Handy2 to finish starting up and select **BLE** or **Wi-Fi + BLE** on the device.
+3. Open Handy2 Looper, tap **Connect**, allow the requested permissions and choose your Handy2. Wait for **Ready**.
+4. Find **Stop** on the right above the graph. Leave **Auto** off. **Touching the graph can start movement immediately.** Drag your thumb up and down a short distance, then lift it to repeat the motion.
+5. Tap **Stop** and check that motion has ceased. If it continues or the app says **Stop NOT confirmed**, use the physical Stop immediately. Tap **Disconnect** when finished.
+
+Tap **?** for the [offline manual](docs/user-manual.md). Opening help leaves playback running.
+
 ## Screenshots
 
 | Ready | Settings | Advanced |
@@ -51,6 +74,8 @@ Gradle bundles [docs/user-manual.md](docs/user-manual.md) as the offline manual.
 The test script runs the local JVM tests without a phone. The build script runs the tests, Android lint and a debug APK build. Find the APK in `dist/handy2-looper.apk`. Both scripts use Bash and the bundled wrapper. The app code is under `src/main/kotlin` and the JUnit tests under `tests/kotlin`.
 
 ## Install and use
+
+These USB installation steps are for developers. For a phone-only installation, see [Install on your Android phone](#install-on-your-android-phone).
 
 Enable USB debugging, authorize your computer and check the connected device before installing.
 
