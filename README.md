@@ -2,6 +2,8 @@
 
 Independent apps for controlling connected devices. Each app has its own source, tests, build instructions and safety guide.
 
+HardOnTech is an independent open-source project. It is not affiliated with, endorsed by, or sponsored by any device manufacturer. All trademarks and product names belong to their respective owners.
+
 ## Available apps
 
 ### <img src="apps/handy2-looper/docs/images/looper-icon.png" width="38" alt="" align="absmiddle"> [Handy2 Looper](apps/handy2-looper/README.md) · Android · Experimental

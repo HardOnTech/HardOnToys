@@ -2,6 +2,8 @@
 
 **Experimental software for adults. Use at your own risk.** A connected device can move unexpectedly, travel farther than anticipated, overheat or continue moving after a connection fails. These failures can cause injury or property damage.
 
+HardOnTech is an independent open-source project. It is not affiliated with, endorsed by, or sponsored by any device manufacturer. All trademarks and product names belong to their respective owners.
+
 ## Before running a device
 
 - Follow the manufacturer's instructions and operating limits. Keep factory protections enabled. Research settings in this repository describe past experiments and are not operating recommendations.
