@@ -27,6 +27,8 @@ This app is designed for the Handy2 generation. We tested the Handy2 Pro with fi
 3. Lift your finger to loop the motion. If a slot is free, the app saves it to the first free number. A brief hold while the app prepares smoothing is normal.
 4. Tap **Stop** to pause. Tap **Play** to resume near the paused position. Stopping during a live touch discards that unfinished recording.
 
+The row above the graph keeps **Shuffle**, **Play** and **Stop** within reach as you scroll. **Stop** is the square button on the right. The entire graph below this row is touch-sensitive.
+
 ## Manage recordings
 
 **Numbered slots** start playback when tapped. Green marks the playing slot and amber marks a paused slot. An ellipsis means the loop is still being prepared. Touching the graph starts a new recording in place of current playback.
@@ -35,7 +37,7 @@ This app is designed for the Handy2 generation. We tested the Handy2 Pro with fi
 
 **All ten slots full?** A new recording can play without being saved. Clear a slot before recording anything you want to keep. Saved loops stay on this phone across restarts. Clearing app data or uninstalling can erase them.
 
-**Random** selects another prepared loop at each cycle boundary. With one available loop it repeats that loop. Tap Random again to turn it off, or tap a numbered slot to choose a loop.
+**Shuffle** randomly selects another prepared loop at each cycle boundary. With one available loop it repeats that loop. Tap Shuffle again to turn it off, or tap a numbered slot to choose a loop.
 
 ## Change speed and travel
 

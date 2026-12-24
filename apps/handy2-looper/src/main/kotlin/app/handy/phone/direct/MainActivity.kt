@@ -200,7 +200,7 @@ class MainActivity : Activity() {
                         randomEnabled = randomOn
                         random.setSelected(randomOn)
                         random.setContentDescription(
-                            (if (randomOn) "Random, on" else "Random, off")
+                            (if (randomOn) "Shuffle, on" else "Shuffle, off")
                         )
                         random.setBackgroundTintList(
                             ColorStateList.valueOf(
@@ -259,9 +259,7 @@ class MainActivity : Activity() {
         root.setOrientation(LinearLayout.VERTICAL)
         root.setPadding(16, 16, 16, 32)
         root.setBackgroundColor(LooperColors.background)
-        val stopSize: Int = ((64 * getResources().getDisplayMetrics().density + 0.5f)).toInt()
-        val stopMargin: Int = ((8 * getResources().getDisplayMetrics().density + 0.5f)).toInt()
-        val minStrokeHeight: Int = 2 * stopSize + 3 * stopMargin
+        val transportSize = dp(64)
         val settingsPanel = ExpandablePanel(this)
         val controls = LinearLayout(this)
         controls.orientation = LinearLayout.VERTICAL
@@ -274,13 +272,13 @@ class MainActivity : Activity() {
                 addView(controls)
             }
         // Keep 40% of the space below the header for thumb travel, regardless
-        // of the settings height. Allow room for Play and Stop on short screens.
+        // of the settings height. Reserve a fixed row for Shuffle, Play and Stop.
         val controlsArea =
             object : FrameLayout(this) {
                 override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
                     val available = MeasureSpec.getSize(heightMeasureSpec)
-                    val strokeHeight = maxOf(minStrokeHeight, available * 2 / 5)
-                    val viewport = (available - strokeHeight).coerceAtLeast(0)
+                    val strokeHeight = available * 2 / 5
+                    val viewport = (available - strokeHeight - transportSize).coerceAtLeast(0)
                     super.onMeasure(
                         widthMeasureSpec,
                         MeasureSpec.makeMeasureSpec(viewport, MeasureSpec.EXACTLY),
@@ -604,14 +602,14 @@ class MainActivity : Activity() {
                 )
             }
         }
-        val randomRow = LinearLayout(this)
-        controls.addView(randomRow, LinearLayout.LayoutParams(-1, -2, 0.65f))
-        random = button("Random", randomRow)
+        val playbackRow = LinearLayout(this)
+        root.addView(playbackRow, LinearLayout.LayoutParams(-1, transportSize))
+        random = button("Shuffle", playbackRow)
         random.setEnabled(false)
         random.setBackgroundTintList(ColorStateList.valueOf(LooperColors.button))
         random.setTextColor(Color.WHITE)
         random.setAlpha(0.5f)
-        random.setContentDescription("Random, off")
+        random.setContentDescription("Shuffle, off")
         random.setOnClickListener({ view ->
             try {
                 val service = control ?: error("Connect Bluetooth first")
@@ -629,30 +627,21 @@ class MainActivity : Activity() {
         play.setTextColor(Color.WHITE)
         play.setPadding(0, 0, 0, 0)
         setMotionButtonState(play, false, 0xff15803d.toInt())
-        val playLayout =
-            FrameLayout.LayoutParams(stopSize, stopSize, (Gravity.BOTTOM or Gravity.LEFT))
-        playLayout.leftMargin = stopMargin
-        playLayout.bottomMargin = 2 * stopMargin + stopSize
-        strokeArea.addView(play, playLayout)
+        playbackRow.addView(play, LinearLayout.LayoutParams(transportSize, transportSize))
         stop = Button(this)
         stop.setText("STOP")
         stop.setTextColor(Color.WHITE)
         stop.setTextSize(16f)
         stop.setPadding(0, 0, 0, 0)
         setMotionButtonState(stop, false, 0xffb91c1c.toInt())
-        val stopLayout =
-            FrameLayout.LayoutParams(stopSize, stopSize, (Gravity.BOTTOM or Gravity.LEFT))
-        stopLayout.leftMargin = stopMargin
-        stopLayout.bottomMargin = stopMargin
-        strokeArea.addView(stop, stopLayout)
-        // Keep the real Stop button and the status banner available while reading.
+        playbackRow.addView(stop, LinearLayout.LayoutParams(transportSize, transportSize))
+        // Show help above the same Stop button without exposing the motion controls.
         val manual by lazy {
             UserManual(this).also {
-                strokeArea.addView(
+                root.addView(
                     it,
-                    FrameLayout.LayoutParams(-1, -1).apply {
-                        bottomMargin = stopSize + 2 * stopMargin
-                    },
+                    root.indexOfChild(playbackRow),
+                    LinearLayout.LayoutParams(-1, 0, 1f),
                 )
             }
         }
@@ -663,8 +652,9 @@ class MainActivity : Activity() {
             }
             if (stroke.pointer != -1) return@setOnClickListener
             controlsArea.visibility = View.GONE
-            stroke.visibility = View.GONE
-            play.visibility = View.GONE
+            strokeArea.visibility = View.GONE
+            random.visibility = View.INVISIBLE
+            play.visibility = View.INVISIBLE
             settings.visibility = View.GONE
             manual.visibility = View.VISIBLE
             helpButton.text = "×"
@@ -672,7 +662,8 @@ class MainActivity : Activity() {
             closeHelp = {
                 manual.visibility = View.GONE
                 controlsArea.visibility = View.VISIBLE
-                stroke.visibility = View.VISIBLE
+                strokeArea.visibility = View.VISIBLE
+                random.visibility = View.VISIBLE
                 play.visibility = View.VISIBLE
                 settings.visibility = View.VISIBLE
                 helpButton.text = "?"

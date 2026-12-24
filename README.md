@@ -8,15 +8,15 @@ HardOnTech is an independent open-source project. It is not affiliated with, end
 
 ### <img src="apps/handy2-looper/docs/images/looper-icon.png" width="38" alt="" align="absmiddle"> [Handy2 Looper](apps/handy2-looper/README.md) · Android · Experimental
 
-<img align="right" width="210" src="apps/handy2-looper/docs/images/handy2-looper.png" alt="Handy2 Looper playing slot 1 with the blue targets and orange measured position visible on the graph">
+<img align="right" width="210" src="apps/handy2-looper/docs/images/looper-connected.png" alt="Handy2 Looper with Shuffle, Play and Stop above the graph">
 
 Handy2 Looper is designed for one-handed control with your **right thumb**. Drag up or down on the lower graph to guide the device, then lift your thumb to loop the motion. There is currently no left-handed layout. Handy2 Looper connects directly to the Handy2 over Bluetooth without a relay or cloud account.
 
-- Save up to ten patterns on the phone. Replay a slot or let Random choose a new one each cycle.
+- Save up to ten patterns on the phone. Replay a slot or let **Shuffle** pick the next loop at random.
 - Adjust playback speed and stroke range. Open **☰ → Advanced** to tune smoothing and point reduction. Settings are saved locally and scroll above the fixed thumb area.
 - Compare scheduled targets with measured positions on the graph. Check battery, motor temperature and playback state in the header.
 
-The screenshot shows **slot 1 playing at 1.00×**. Blue dots mark acknowledged targets. The orange line shows sampled slider positions. [See the controls and playback states](apps/handy2-looper/README.md#screenshots).
+The fixed row keeps **Shuffle**, **Play** and **Stop** above the graph as settings scroll. [See the controls and settings](apps/handy2-looper/README.md#screenshots).
 
 **Use at your own risk.** Read the [safety guide and disclaimer](apps/handy2-looper/docs/SAFETY.md) before connecting. Normal playback does not require overclocking.
 

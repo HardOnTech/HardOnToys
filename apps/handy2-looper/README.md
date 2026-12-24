@@ -14,17 +14,19 @@ The Kotlin Android app stores up to ten loops locally. It communicates directly 
 
 ## Screenshots
 
-| Ready | Playing | Paused |
+| Ready | Settings | Advanced |
 | --- | --- | --- |
-| <img src="docs/images/looper-connected.png" width="260" alt="Ready with ten saved loops and the blue thumb at the right of the graph"> | <img src="docs/images/handy2-looper.png" width="260" alt="Slot 1 playing with blue targets and orange measurements"> | <img src="docs/images/looper-paused.png" width="260" alt="Paused with slot 1 highlighted in amber and Play enabled"> |
+| <img src="docs/images/looper-connected.png" width="270" alt="Ten saved loops with Shuffle, Play and Stop above the graph"> | <img src="docs/images/looper-settings.png" width="270" alt="Blue settings button and stroke range controls"> | <img src="docs/images/looper-advanced.png" width="270" alt="Advanced highlighted with smoothing strength, point reduction, minimum speed and Bluetooth interval"> |
 
-| Settings | Advanced | Offline manual |
-| --- | --- | --- |
-| <img src="docs/images/looper-settings.png" width="260" alt="Highlighted settings button and stroke range controls above the fixed graph"> | <img src="docs/images/looper-advanced.png" width="260" alt="Expanded Advanced controls with the default values and a scrollbar"> | <img src="docs/images/looper-help.png" width="260" alt="Offline manual showing safety instructions and the close button"> |
+| Device options | Offline help |
+| --- | --- |
+| <img src="docs/images/looper-options.png" width="270" alt="Scrolled settings with firmware, Script speed, Jitter filter and Measured position"> | <img src="docs/images/looper-help.png" width="270" alt="Offline user manual with Stop at the bottom right"> |
 
-These screens come from Handy2 Looper 1.1 on a Samsung Galaxy S25 Ultra connected to a Handy2 Pro running firmware 4.4.0. Tap a numbered slot to play it. The active slot turns green. **Stop** pauses a saved loop and turns the slot amber. **Play** resumes it.
+These screenshots show Handy2 Looper 1.1 on a Samsung Galaxy S25 Ultra connected to a Handy2 Pro running firmware 4.4.0. They show a saved 0.25× speed and full stroke range. New installs start at 1.00× and full range.
 
-In the playback screenshot, the blue dots show targets acknowledged by the device. The orange line connects sampled positions. Turn on **Measured position** under **Advanced** to compare the two. See [Bluetooth fault](#bluetooth-fault) if the phone cannot confirm a stop.
+The wide **Shuffle** button picks a loop at random. Tap a numbered slot to play it directly. The active slot turns green. **Stop** pauses a saved loop and turns the slot amber. **Play** resumes it. The entire graph below the buttons is touch-sensitive, including the lower-left corner where older builds placed Stop.
+
+During playback, blue dots show targets acknowledged by the device. The orange line connects sampled positions. Turn on **Measured position** under **Advanced** to compare the two. See [Bluetooth fault](#bluetooth-fault) if the phone cannot confirm a stop.
 
 ## Build and test
 
@@ -70,7 +72,7 @@ The application ID remains `app.handy.phone.direct`. Use the same signing key as
 5. Touch the stroke area below the controls to record; lift to loop. Each
    recording fills the lowest empty slot, up to 10. A new touch replaces playback
    without restarting the device stream.
-6. Tap a slot to play it; hold a slot to clear it. Turn **Random** on to choose
+6. Tap a slot to play it; hold a slot to clear it. Turn **Shuffle** on to choose
    another saved loop after each cycle; the button is highlighted while on.
    Turn it off or tap a slot to stop random selection. Loop changes blend from
    the last scheduled motion. The loop-speed
@@ -84,8 +86,8 @@ The application ID remains `app.handy.phone.direct`. Use the same signing key as
 7. The red square **Stop** button sends a device Stop and pauses the loop.
    The app prepares the device again without starting motion. **Play**
    resumes the loop near its paused phase; touching the stroke area or tapping a
-   slot starts new playback. Square Play and Stop buttons overlay the
-   lower-left corner of the graph, with Play above Stop. Saved slots persist
+   slot starts new playback. The fixed row above the graph has a wide **Shuffle** button on the left,
+   followed by **Play** and **Stop** on the right. The whole graph is touch-sensitive. Saved slots persist
    across Stop, disconnect, and app restarts.
    **Disconnect** attempts Stop first. The header shows battery and thermometer
    icons with colour-coded values. Battery charge is amber at 10–20% and
@@ -142,7 +144,7 @@ near the last scheduled position while preparing, then blends into playback.
 Setting smoothing to 0% starts the original without waiting;
 the prepared copy becomes available in the background. Stop, a new touch, or
 selecting another loop prevents an old preparation from restarting playback.
-Random mode selects only prepared slots. Loop-to-loop blends adapt to position
+Shuffle selects only prepared slots. Loop-to-loop blends adapt to position
 and velocity differences and take 400–1000 ms, subject to motion bounds.
 Hold detection may flatten intentional slow movement; the preview has not yet
 been verified against physical device motion. Smoothing does not affect live touch.
@@ -154,7 +156,7 @@ slot also turns random selection off. Storage errors are displayed and block
 further slot changes to avoid overwriting the existing library.
 
 The stroke surface keeps 40% of the space below the header and warning bar, with
-a minimum height for Play and Stop. Opening settings leaves the graph in place.
+Shuffle, Play and Stop in a separate row above it. Opening settings leaves the graph in place.
 Scroll above the graph to reach more controls. The blue circle on the right
 matches the slider thumbs and shows the graph position, not a sensor measurement. The graph
 shows the latest 2.4 seconds of scheduled motion. Each outlined blue dot
@@ -247,7 +249,7 @@ The BLE service/TX/RX identifiers are also demonstrated by the
 The implementation here is independent; it does not embed third-party app code.
 
 Core tests cover RPC messages/errors, bounded transitions, looping beyond the
-touch timeout, Stop clearing, and stale touch detection. The Kotlin build passed all 12 JVM tests. On the test phone, an in-place upgrade preserved all ten recordings. A short playback of slot 1 verified the live graph and the transition to Paused. Background playback, timing accuracy and random slot transitions still need separate testing.
+touch timeout, Stop clearing, and stale touch detection. The Kotlin build passed all 21 JVM tests. On the test phone, an in-place upgrade preserved all ten recordings. A short playback of slot 1 verified the live graph and the transition to Paused. Background playback, timing accuracy and random slot transitions still need separate testing.
 
 ## License
 

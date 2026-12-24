@@ -975,7 +975,7 @@ class ControlService : Service() {
             throw IllegalStateException("Wait for the connected device to be ready")
         }
         if (enabled && motion.touching()) {
-            throw IllegalStateException("Release the touch before enabling random playback")
+            throw IllegalStateException("Lift your thumb before enabling Shuffle")
         }
         if (enabled) {
             val first: Int = randomPreparedNext(currentSlot)
@@ -1008,8 +1008,8 @@ class ControlService : Service() {
         }
         randomPlayback = enabled
         state(
-            (if (enabled) "Random playback on; selecting a new loop after each cycle."
-            else "Random playback off.")
+            (if (enabled) "Shuffle on. Choosing a loop after each cycle."
+            else "Shuffle off.")
         )
     }
 
