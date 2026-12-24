@@ -4,6 +4,8 @@ Follow [CONTRIBUTING.md](CONTRIBUTING.md) for testing, privacy and hardware safe
 
 - While the repository is private, work directly on main without opening new pull requests. Keep existing PRs open until explicitly asked to merge them.
 
+- For phone screenshots, exclude the Android status bar with the time and system icons. Keep the entire app header, including its sensor readings, visible. Verify the crop before sharing or committing.
+
 ## Once public
 
 - Start changes on a separate branch based on the latest `main`. Keep follow-up edits on the existing PR branch.
