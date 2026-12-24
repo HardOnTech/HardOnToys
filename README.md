@@ -61,6 +61,8 @@ cd apps/handy2-looper
 
 The APK is written to `dist/handy2-looper.apk` inside the app directory.
 
+[Privacy, permissions and security reporting](SECURITY.md)
+
 ## License
 
 HardOnToys is licensed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`).

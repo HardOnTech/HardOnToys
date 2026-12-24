@@ -46,3 +46,17 @@ For motion or Bluetooth changes, explain what happens on Stop, loss of connectio
 ## Licensing
 
 Only submit work you have permission to contribute under [GPL-3.0-only](LICENSE). Identify third-party material, its source and its licence in the PR.
+
+## Protecting main
+
+The [main ruleset](.github/rulesets/main.json) requires a pull request and resolved review conversations, and blocks force pushes and deletion. It allows a sole maintainer to merge their own PR without a second reviewer. The file alone does not enforce the rules.
+
+Once GitHub supports rulesets for the repository, a maintainer can apply it from the repository root. Check for an existing rule first to avoid duplicates.
+
+```bash
+gh api repos/HardOnTech/HardOnToys/rulesets
+gh api --method POST repos/HardOnTech/HardOnToys/rulesets --input .github/rulesets/main.json
+gh api repos/HardOnTech/HardOnToys/rules/branches/main
+```
+
+Confirm that the effective rules include `pull_request`, `deletion` and `non_fast_forward`. Enable private vulnerability reporting in GitHub security settings and verify the link in [SECURITY.md](SECURITY.md) before announcing the project.
