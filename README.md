@@ -6,7 +6,7 @@ Independent apps for controlling connected devices. Each app has its own source,
 
 ### [Handy2 Looper](apps/handy2-looper/README.md) · Android · Experimental
 
-<img align="right" width="210" src="apps/handy2-looper/docs/images/handy2-looper.png" alt="Earlier Android build connected to a device, showing loop speed, ten slots, Random, the motion graph, Play and Stop">
+<img align="right" width="210" src="apps/handy2-looper/docs/images/handy2-looper.png" alt="Handy2 Looper playing slot 1 with the blue targets and orange measured position visible on the graph">
 
 Draw a motion on the phone and lift your finger to loop it. Handy2 Looper connects directly to the Handy2 over Bluetooth without a relay or cloud account.
 
@@ -14,7 +14,7 @@ Draw a motion on the phone and lift your finger to loop it. Handy2 Looper connec
 - Adjust playback speed and stroke range. Tune smoothing and point reduction under **Advanced**.
 - Compare scheduled targets with measured positions on the graph. Check battery, motor temperature and playback state in the header.
 
-The screenshot shows the connected **Ready** screen from the earlier Android build. The Kotlin version reserves space for warnings below the header.
+The screenshot shows **slot 1 playing at 1.00×**. Blue dots mark acknowledged targets. The orange line shows sampled slider positions. [See the controls and playback states](apps/handy2-looper/README.md#screenshots).
 
 **Use at your own risk.** Read the [safety guide and disclaimer](apps/handy2-looper/docs/SAFETY.md) before connecting. Normal playback does not require overclocking.
 

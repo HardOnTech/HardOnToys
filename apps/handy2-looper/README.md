@@ -6,6 +6,16 @@ Record a motion by touch and replay it over Bluetooth. The Kotlin Android app st
 
 [Device requirements and firmware settings](docs/device-requirements.md) · [Motion Lab results](docs/motion-lab.md) · [Tracking issue](https://github.com/HardOnTech/HardOnToys/issues/1)
 
+## Screenshots
+
+| Ready | Playing | Paused | Advanced |
+| --- | --- | --- | --- |
+| <img src="docs/images/looper-connected.png" width="215" alt="Ready with ten saved loops"> | <img src="docs/images/handy2-looper.png" width="215" alt="Loop 1 playing with blue targets and orange measurements"> | <img src="docs/images/looper-paused.png" width="215" alt="Paused with slot 1 highlighted in amber and Play enabled"> | <img src="docs/images/looper-advanced.png" width="215" alt="Advanced controls for smoothing, point reduction, timing and measured position"> |
+
+These screens come from Handy2 Looper 1.1 on a Samsung Galaxy S25 Ultra connected to a Handy2 Pro running firmware 4.4.0. Tap a numbered slot to play it. The active slot turns green. **Stop** pauses a saved loop and turns the slot amber. **Play** resumes it.
+
+In the playback screenshot, the blue dots show targets acknowledged by the device. The orange line connects sampled positions. Turn on **Measured position** under **Advanced** to compare the two. The [Bluetooth fault example](#bluetooth-fault) shows how the header changes when the phone cannot confirm a stop.
+
 ## Build and test
 
 Open this directory in Android Studio or use the commands below from `apps/handy2-looper`.
@@ -160,6 +170,14 @@ including touch input. Startup reads the device's reported
 position. Transitions are speed/acceleration-limited; ordinary feasible live
 tracking becomes direct after settling. Recordings are limited to 60 seconds.
 
+## Bluetooth fault
+
+<img src="docs/images/bluetooth-fault.png" width="250" alt="Handy2 Looper showing a Bluetooth disconnect and an unconfirmed Stop in the red warning banner">
+
+**Stop NOT confirmed** means the phone could not verify that the motor stopped. If there is any motion, use the physical Stop control immediately. Confirm that the device is stationary before troubleshooting.
+
+A failed connection can also trigger this warning before playback starts. Check that the device is powered on in FW4 BLE mode, close other controllers and tap **Connect**. The banner below the header reserves two lines so warnings do not move the playback buttons.
+
 ## Background and safety
 
 Playback runs in a native connected-device foreground service, not WebView
@@ -216,7 +234,4 @@ The BLE service/TX/RX identifiers are also demonstrated by the
 The implementation here is independent; it does not embed third-party app code.
 
 Core tests cover RPC messages/errors, bounded transitions, looping beyond the
-touch timeout, Stop clearing, and stale touch detection. The Kotlin APK builds and
-passes Android lint. **Physical Bluetooth interoperability, actual latency,
-and background playback on your phone have not yet been validated.**
-First test without contact: the app intentionally uses the full stroke range.
+touch timeout, Stop clearing, and stale touch detection. The Kotlin build passed all 12 JVM tests. On the test phone, an in-place upgrade preserved all ten recordings. A short playback of slot 1 verified the live graph and the transition to Paused. Background playback, timing accuracy and random slot transitions still need separate testing.
