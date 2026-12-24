@@ -75,7 +75,7 @@ New installations start at 1.00× speed, full travel, top selected and Auto off.
 
 New installations use 100% smoothing, 0.70% point reduction and an 80 ms Bluetooth maximum interval. Minimum loop speed, Script speed, Jitter filter and Measured position start off. The app saves Script speed and Jitter filter only after the device confirms the change and reapplies them on supported firmware.
 
-Open **☰ → Advanced**. Change one setting at a time so you can compare the same loop. These adjustments leave saved samples intact.
+Open **☰ → Advanced**. Look below the firmware information for **App version** and the build number. Include both when reporting a bug. Change one setting at a time so you can compare the same loop. These adjustments leave saved samples intact.
 
 **Smoothing strength** blends the original motion at 0% with the prepared smooth curve at 100%. Reduce it if a deliberate detail disappears.
 

@@ -547,6 +547,9 @@ class MainActivity : Activity() {
         }
         firmwareLabel = TextView(this)
         advanced.addView(firmwareLabel)
+        val appVersion = TextView(this)
+        appVersion.text = "App version: ${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})"
+        advanced.addView(appVersion)
         val options = LinearLayout(this)
         advanced.addView(options)
         scriptSpeed = CheckBox(this)

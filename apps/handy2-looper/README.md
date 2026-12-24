@@ -16,14 +16,14 @@ The Kotlin Android app stores up to ten loops locally. It communicates directly 
 
 You’ll need Android 8 or later, Bluetooth Low Energy and a Handy2. We tested the Handy2 Pro with firmware 4.4.0. The original Handy is unsupported. You can leave the factory settings in place.
 
-**This is an experimental debug build.** Each build can have a different signing key. If Android reports a conflict with an installed copy, stop. Uninstalling it can erase your saved loops and settings.
+**The first signed preview is in preparation.** [Read the preview notes](docs/releases/1.2.0-beta.1.md) or [follow progress](https://github.com/HardOnTech/HardOnToys/issues/4). If there’s no APK under Releases, there’s nothing to install yet.
 
-1. In your phone’s browser, sign in to a free GitHub account and open [successful Handy2 Looper builds from main](https://github.com/HardOnTech/HardOnToys/actions/workflows/looper.yml?query=branch%3Amain+event%3Apush+is%3Asuccess).
-2. Open the newest run with a green check. On its **Summary** page, scroll to **Artifacts** and tap **handy2-looper.apk**. This is the installer. The **Code → Download ZIP** button only downloads source code.
-3. Open **Downloads** on your phone, tap **handy2-looper.apk** and choose **Install**. If prompted, check that the file came from this repository before allowing installation from your browser or file manager. [Turn that permission off again](https://support.google.com/pixelphone/answer/7391672?hl=en) afterward. Keep Play Protect enabled.
+1. Open [HardOnToys Releases](https://github.com/HardOnTech/HardOnToys/releases) in your phone’s browser. Choose the newest **Handy2 Looper** entry. **Pre-release** means a test version. Read its known issues first.
+2. Expand **Assets** and tap the file ending in **.apk**. Skip the source code and checksum files.
+3. Open **Downloads** on your phone, tap the APK and choose **Install**. If prompted, check that the file came from this repository before allowing installation from your browser or file manager. [Turn that permission off again](https://support.google.com/pixelphone/answer/7391672?hl=en) afterward. Keep Play Protect enabled.
 4. Tap **Open** and follow the steps below before touching the graph.
 
-**Can’t find the APK?** Check that you’re signed in. Older builds may have expired or predate APK downloads. If none are available, [ask for a fresh build](https://github.com/HardOnTech/HardOnToys/issues/4).
+**Updating?** Download the newer APK and choose **Update**. If Android reports a conflict, stop. A locally built copy may have a different signature. Uninstalling can erase your saved loops and settings.
 
 ### Your first loop
 
@@ -204,7 +204,7 @@ orange segment means there were no recent readings. It does not imply a stop.
 If an invalid position suspends the overlay, tap its checkbox to retry.
 Temperature or communication faults trigger a Stop request independently of the overlay.
 
-Open the settings menu and expand **Advanced** to see firmware information, smoothing strength, point reduction, minimum loop speed, Bluetooth maximum interval and device options. On connection the app
+Open the settings menu and expand **Advanced** to see the app version and build number, firmware information, smoothing strength, point reduction, minimum loop speed, Bluetooth maximum interval and device options. On connection the app
 reads the active motion profile on supported firmware (RPC 2019). The label
 includes unsaved tuning changes. The public protocol only exposes profile
 reads, so the app does not switch profiles or write motor settings. On FW4.4 and later
