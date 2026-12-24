@@ -78,3 +78,5 @@ Open **☰ → Advanced**. Change one setting at a time so you can compare the s
 ## Safety and responsibility
 
 This experimental app is for adults. Unexpected motion or loss of control can cause injury or damage. Follow the manufacturer's instructions. Use at your own risk. To the fullest extent allowed by law, the authors and maintainers accept no liability for injury or damage and do not provide hardware repair or replacement.
+
+HardOnTech is an independent open-source project. It is not affiliated with, endorsed by, or sponsored by any device manufacturer. All trademarks and product names belong to their respective owners.
