@@ -221,6 +221,8 @@ object Rpc {
         }
     }
 
+    class InvalidSliderPosition : IllegalArgumentException("Invalid slider position")
+
     fun sliderPosition(response: ByteArray): Double {
         val state: ByteArray = body(response, 842)
         if (state.size == 0) {
@@ -229,7 +231,7 @@ object Rpc {
         // FW4 returns slider position as a fraction. Only HSP target commands use integer percent.
         val position: Double = (Float.fromBits((value(state, 1)).toInt())).toDouble()
         if (!(position).isFinite() || position < 0 || position > 1) {
-            throw IllegalArgumentException("Invalid slider position")
+            throw InvalidSliderPosition()
         }
         return position
     }

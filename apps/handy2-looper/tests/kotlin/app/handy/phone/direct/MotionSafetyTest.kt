@@ -1,0 +1,100 @@
+package app.handy.phone.direct
+
+import java.io.IOException
+import org.junit.Assert.*
+import org.junit.Test
+
+class MotionSafetyTest {
+    private val safety = MotionSafety()
+
+    private fun sample(position: Float, temp: Float = 25f) =
+        Rpc.message(842, Rpc.join(Rpc.decimal(1, position), Rpc.decimal(3, temp)))
+
+    @Test
+    fun temperatureLimits() {
+        safety.requireCoolMotor(59.99, 2999)
+        assertFalse(safety.requiresReconnect)
+        for ((temp, age) in listOf(60.0 to 0L, 28.0 to 3000L, Double.NaN to 0L, 22.0 to -1L)) {
+            safety.beginConnection(false)
+            assertThrows(IllegalStateException::class.java) { safety.requireCoolMotor(temp, age) }
+            assertTrue(safety.requiresReconnect)
+        }
+    }
+
+    @Test
+    fun coolingAndConfirmedStopDoNotClearFault() {
+        assertThrows(IllegalStateException::class.java) { safety.requireCoolMotor(65.0) }
+        var stops = 0
+        safety.requestStop(true) { stops++ }
+        assertEquals(1, stops)
+        safety.requireCoolMotor(25.0)
+        assertThrows(IllegalStateException::class.java) { safety.beginConnection(true) }
+        assertTrue(safety.requiresReconnect)
+        safety.beginConnection(false)
+        assertFalse(safety.requiresReconnect)
+    }
+
+    @Test
+    fun missingBluetoothAndUnconfirmedStopBlockRecovery() {
+        safety.requestStop(true) {}
+        assertFalse(safety.requiresReconnect)
+        assertThrows(IllegalStateException::class.java) {
+            safety.requestStop(false) { fail("Transport unavailable") }
+        }
+        assertTrue(safety.requiresReconnect)
+        safety.beginConnection(false)
+        assertThrows(IOException::class.java) {
+            safety.requestStop(true) { throw IOException("No acknowledgement") }
+        }
+        safety.requestStop(true) {}
+        assertTrue(safety.requiresReconnect)
+    }
+
+    @Test
+    fun homingCanSettleAtEitherEndpoint() {
+        for (endpoint in listOf(0f, 1f)) {
+            val readings = listOf(Float.NaN, -0.01f, 1.01f, endpoint).iterator()
+            var waits = 0
+            val result = safety.initialPosition({ sample(readings.next()) }, { false }) { waits++ }
+            assertEquals(endpoint.toDouble(), result)
+            assertEquals(3, waits)
+        }
+    }
+
+    @Test
+    fun startupDoesNotRetryTransportFailureOrMissingTemperature() {
+        assertThrows(IOException::class.java) {
+            safety.initialPosition({ throw IOException("Disconnected") }, { false }) { fail() }
+        }
+        val missing = Rpc.message(842, Rpc.decimal(1, 1f))
+        assertThrows(IllegalStateException::class.java) {
+            safety.initialPosition({ missing }, { false }) { fail() }
+        }
+        assertTrue(safety.requiresReconnect)
+    }
+
+    @Test
+    fun permanentInvalidPositionIsNeverClamped() {
+        var reads = 0
+        assertThrows(IllegalStateException::class.java) {
+            safety.initialPosition(
+                {
+                    reads++
+                    sample(1.02f)
+                },
+                { false },
+            ) {}
+        }
+        assertEquals(11, reads)
+    }
+
+    @Test
+    fun stopCancelsStartupAndTemperatureFaultNeverRetries() {
+        var cancelled = false
+        assertNull(safety.initialPosition({ sample(-1f) }, { cancelled }) { cancelled = true })
+        assertThrows(IllegalStateException::class.java) {
+            safety.initialPosition({ sample(1.01f, 60f) }, { false }) { fail("Unsafe retry") }
+        }
+        assertTrue(safety.requiresReconnect)
+    }
+}

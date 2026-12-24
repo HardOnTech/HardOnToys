@@ -108,8 +108,7 @@ class ControlService : Service() {
     @Volatile private var busy: Boolean = false
     @Volatile private var autoPrepare: Boolean = false
     @Volatile private var disconnecting: Boolean = false
-    @Volatile private var stopUnconfirmed: Boolean = false
-    @Volatile private var faulted: Boolean = false
+    private val safety = MotionSafety()
     @Volatile private var faultReason: String = ""
     private val generation: AtomicInteger = AtomicInteger()
     @Volatile private var status: String = "Connect a FW4 Handy2"
@@ -374,7 +373,7 @@ class ControlService : Service() {
             armed &&
             !stopping &&
             !busy &&
-            !stopUnconfirmed &&
+            !safety.requiresReconnect &&
             !motion.active() &&
             pausedLoop != null
     }
@@ -459,7 +458,7 @@ class ControlService : Service() {
     }
 
     private fun phase(activePlayback: Boolean): Phase {
-        if (faulted || stopUnconfirmed) {
+        if (safety.requiresReconnect) {
             return Phase.Fault
         }
         if (stopping || disconnecting) {
@@ -553,17 +552,18 @@ class ControlService : Service() {
         if (connected || armed || busy || stopping || disconnecting) {
             return false
         }
-        connect(address)
+        if (safety.requiresReconnect) return false
+        connect(address, automatic = true)
         return true
     }
 
     @Synchronized
-    fun connect(address: String) {
+    fun connect(address: String, automatic: Boolean = false) {
         if (connected || armed || busy || stopping || disconnecting) {
             throw IllegalStateException("Wait for the current connection operation")
         }
+        safety.beginConnection(automatic)
         busy = true
-        faulted = false
         faultReason = ""
         disconnecting = false
         firmware = ""
@@ -637,14 +637,13 @@ class ControlService : Service() {
                 }
                 connected = true
                 stopping = false
-                stopUnconfirmed = false
                 pausedLoop = null
                 pausedRandom = false
                 currentSlot = -1
                 autoPrepare = true
                 state("Bluetooth connected. Preparing full-range control...")
             } catch (error: Exception) {
-                if (!faulted) {
+                if (!safety.requiresReconnect) {
                     fault(error)
                 }
                 if (ble != null) {
@@ -659,7 +658,7 @@ class ControlService : Service() {
     }
 
     fun arm() {
-        if (!connected || stopping || armed || busy || stopUnconfirmed) {
+        if (!connected || stopping || armed || busy || safety.requiresReconnect) {
             throw IllegalStateException(
                 "Wait for Bluetooth and a confirmed Stop; reconnect if Stop failed"
             )
@@ -667,8 +666,6 @@ class ControlService : Service() {
         val min = 0
         val max = 100
         busy = true
-        faulted = false
-        faultReason = ""
         val operation: Int = generation.get()
         state("Preparing HSP...")
         worker.execute(
@@ -712,8 +709,12 @@ class ControlService : Service() {
                             return@prepare
                         }
                     }
-                    val physical: Double = Rpc.sliderPosition(readSlider())
-                    Rpc.requireCoolMotor(motorC)
+                    val physical =
+                        safety.initialPosition(
+                            read = ::readSlider,
+                            cancelled = { operation != generation.get() },
+                            waitForSample = { Thread.sleep(150) },
+                        ) ?: return@prepare
                     strokeRange.reset(physical)
                     motion.reset(strokeRange.logicalPosition(physical))
                     playing = false
@@ -1011,9 +1012,9 @@ class ControlService : Service() {
         if (!connected) {
             throw IllegalStateException("Connect Bluetooth first")
         }
-        if (stopUnconfirmed) {
+        if (safety.requiresReconnect) {
             throw IllegalStateException(
-                "Stop was not confirmed. Use the device button and reconnect."
+                "Control fault. Check the device has stopped and reconnect."
             )
         }
         if (!armed) {
@@ -1071,26 +1072,21 @@ class ControlService : Service() {
             currentSlot = -1
         }
         stopping = true
-        faulted = false
-        faultReason = ""
-        state("Stopping... use the device button if Bluetooth is unavailable.")
+        if (!safety.requiresReconnect) {
+            state("Stopping... use the device button if Bluetooth is unavailable.")
+        }
     }
 
     private fun tick() {
         try {
             if (stopping) {
                 try {
-                    if (ble?.ready() != true) {
-                        throw IllegalStateException("Bluetooth is unavailable")
-                    }
-                    transport.call(715, ByteArray(0))
-                    stopUnconfirmed = false
-                    if (!faulted) {
+                    safety.requestStop(ble?.ready() == true) { transport.call(715, ByteArray(0)) }
+                    if (!safety.requiresReconnect) {
                         state("Paused. Preparing the device...")
                     }
                 } catch (error: Exception) {
                     Log.e("HandyDirect", "Device Stop could not be confirmed", error)
-                    stopUnconfirmed = true
                     state(
                         ((if (faultReason.isEmpty()) "" else "Cause: " + faultReason + ". ")) +
                             "Stop NOT confirmed. Use the device button. " +
@@ -1103,19 +1099,26 @@ class ControlService : Service() {
                         wakeLock.release()
                     }
                     stopping = false
-                    if (!faulted && !disconnecting && connected && !stopUnconfirmed) {
+                    if (!safety.requiresReconnect && !disconnecting && connected) {
                         autoPrepare = true
                     }
                 }
                 return
             }
             advanceSpeedRamp()
-            if (connected && autoPrepare && !armed && !busy && !stopUnconfirmed && !disconnecting) {
+            if (
+                connected &&
+                    autoPrepare &&
+                    !armed &&
+                    !busy &&
+                    !safety.requiresReconnect &&
+                    !disconnecting
+            ) {
                 autoPrepare = false
                 arm()
                 return
             }
-            if (!connected || disconnecting || busy || stopUnconfirmed) {
+            if (!connected || disconnecting || busy || safety.requiresReconnect) {
                 return
             }
             if (!armed || !motion.active()) {
@@ -1123,7 +1126,7 @@ class ControlService : Service() {
                     try {
                         readSlider()
                         if (armed) {
-                            Rpc.requireCoolMotor(motorC)
+                            safety.requireCoolMotor(motorC)
                         }
                     } catch (e: Exception) {
                         if (armed) {
@@ -1137,7 +1140,7 @@ class ControlService : Service() {
             if (!playing) {
                 readSlider()
             }
-            Rpc.requireCoolMotor(currentTemperature())
+            safety.requireCoolMotor(motorC, SystemClock.elapsedRealtime() - lastTemperature)
             if (!wakeLock.isHeld()) {
                 wakeLock.acquire(10 * 60 * 1000L)
             }
@@ -1227,7 +1230,7 @@ class ControlService : Service() {
                 samplePosition()
             }
             if (!playing && armed && !stopping) {
-                Rpc.requireCoolMotor(currentTemperature())
+                safety.requireCoolMotor(motorC, SystemClock.elapsedRealtime() - lastTemperature)
                 val playRequestedAt: Long = SystemClock.elapsedRealtime()
                 transport.call(863, Rpc.join(Rpc.integer(1, 0L), Rpc.decimal(3, 1f)))
                 // Playback can start before its acknowledgement arrives.
@@ -1244,7 +1247,7 @@ class ControlService : Service() {
     }
 
     private fun currentTemperature(): Double {
-        return (if (SystemClock.elapsedRealtime() - lastTemperature < 3000) motorC else Double.NaN)
+        return safety.temperature(motorC, SystemClock.elapsedRealtime() - lastTemperature)
     }
 
     private fun readSlider(): ByteArray {
@@ -1276,7 +1279,7 @@ class ControlService : Service() {
             return
         }
         val response: ByteArray = readSlider()
-        Rpc.requireCoolMotor(motorC)
+        safety.requireCoolMotor(motorC)
         var end: Long = SystemClock.elapsedRealtime()
         nextMeasurement = end + ((if (end - start > 65) 200 else 0))
         if (!graph || !armed || stopping) {
@@ -1342,7 +1345,7 @@ class ControlService : Service() {
             currentSlot = -1
         }
         stopping = true
-        faulted = true
+        safety.fault()
         var cause: Throwable = error
         while (cause is java.util.concurrent.ExecutionException && cause.cause != null) {
             cause = cause.cause ?: break
@@ -1364,7 +1367,7 @@ class ControlService : Service() {
                 }
             } catch (error: Exception) {
                 Log.e("HandyDirect", "Stop before disconnect failed", error)
-                stopUnconfirmed = true
+                safety.fault()
                 state("Stop NOT confirmed; use the device button.")
             } finally {
                 if (ble != null) {
