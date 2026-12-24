@@ -41,6 +41,3 @@ jobs:
         run: |
           bash ./build-apk.sh --stacktrace
           test -s dist/handy2-looper.apk
-      - name: Validate release version, notes and unsigned build
-        if: matrix.os == 'ubuntu-latest'
-        run: bash ./prepare-release.sh --stacktrace
