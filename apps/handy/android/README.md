@@ -1,5 +1,9 @@
 # Handy Phone Direct (experimental Android app)
 
+> **Experimental software. Use at your own risk.** Connected devices can move unexpectedly or fail to stop. To the fullest extent permitted by law, the authors, contributors and maintainers accept no liability for injury or damage. Read the [safety guidance and full disclaimer](../../../SAFETY.md) before use.
+
+[Motion Lab research](../../../docs/research/handy/motion-lab.md) · [Scope and open tests](https://github.com/HardOnTech/HardOnToys/issues/1)
+
 Native Android 8+ touch control over **FW4 Bluetooth HSP**, without the Handy
 cloud, a phone browser, or a relay.
 
