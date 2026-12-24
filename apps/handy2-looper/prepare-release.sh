@@ -15,6 +15,12 @@ if ! tr -d '\r' < "$notes" | grep -Fx "# Handy2 Looper $version" > /dev/null; th
     echo "Missing or mismatched release notes in $notes" >&2
     exit 1
 fi
+for section in 'TL;DR' 'Features' 'Fixes' 'Included pull requests'; do
+    if ! tr -d '\r' < "$notes" | grep -Fx "## $section" > /dev/null; then
+        echo "Missing $section in $notes" >&2
+        exit 1
+    fi
+done
 echo "Handy2 Looper $version (Android version code $code)"
 if [[ ${1:-} == --check ]]; then
     exit 0
