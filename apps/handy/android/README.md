@@ -2,7 +2,7 @@
 
 Native Android 8+ touch control over **FW4 Bluetooth HSP**, without the Handy
 cloud, a phone browser, or the existing desktop controller. The original
-`../handy-phone/` app is unchanged.
+[phone relay](../../handy-relay/android/README.md) is unchanged.
 
 ## Build
 
@@ -21,7 +21,7 @@ Build output, local SDK configuration, and Gradle caches are gitignored.
 
 ## Install and use
 
-Use [Handy Phone Installer](../handy-phone-installer/README.md) on the PC to show
+Use [Handy Phone Installer](../../handy-relay/installer/README.md) on the PC to show
 an installation QR code. Android still requires its normal installation and
 permission confirmations; no certificate installation is needed.
 
