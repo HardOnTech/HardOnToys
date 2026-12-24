@@ -2,7 +2,7 @@
 
 **Finding:** A straight command can still produce an early stop. In all six captures the regulator cut drive before the scheduled reversal or end of the run. The lowest repeatable smooth speed remains unknown.
 
-[Device requirements](device-requirements.md) · [Safety and disclaimer](SAFETY.md) · [Android controls](../README.md) · [Tracking issue](https://github.com/HardOnTech/HardOnToys/issues/1)
+[Device requirements](device-requirements.md) · [Six recorded graphs](#recorded-graphs) · [Safety and disclaimer](SAFETY.md) · [Android controls](../README.md) · [Tracking issue](https://github.com/HardOnTech/HardOnToys/issues/1)
 
 ## Read the graph before changing a setting
 
@@ -42,10 +42,36 @@ At the same requested 25 mm/s, the run with a drive floor of 40 cut drive later 
 
 In later experiments Companion on FW 4.4.0 accepted a 15 mm/s minimum and warned of sparse position updates below roughly 20 mm/s. Its 0% test displayed 84 mm and 0 mm/s throughout. We could not verify sustained travel at 15 mm/s. The later 10 mm/s setting and drive floor of 30 have no matching captures in this series. The [firmware jitter filter notes](https://gitlab.com/sweettechas/public/handy-public-rpc/-/blob/e15b4cdbd373abaefe35bdd196c0a68b3567ca11/public/proto/messages.proto#L869-885) describe a filtering threshold, which cannot establish the motor's physical minimum.
 
-## Review the evidence offline
+## Recorded graphs
 
-The [six captures](https://github.com/HardOnTech/linqpad/tree/3963fe8612fe99aa64b2add1ddddb79c435782c7/apps/handy-phone/desktop/public/diagnostics) and [decoder](https://github.com/HardOnTech/linqpad/blob/3963fe8612fe99aa64b2add1ddddb79c435782c7/apps/handy-phone/desktop/regulator.ts) require access to the original repository. The decoder verifies the last record against the firmware snapshot, subtracts the approach time and finds the two phase 7 events.
+These are static exports from the Motion Lab stroke analysis view. Each chart spans one cycle. The horizontal axis is time in seconds and the upper plot shows position as a percentage of travel. **Blue** follows the requested ramp. **Orange** connects Bluetooth position samples timestamped at the midpoint of each read. **Green shading** starts at the firmware end guard. The separate **purple** trace shows the regulator's target speed, with values in the table above.
 
-To inspect the plots, open the original checkout at that revision, use Node 22.16+ in `apps/handy-phone/desktop`, run `npm ci` and `npm run dev`, then open `/diagnostics.html` on the local server. No Bluetooth connection is needed.
+### Factory settings at three speeds
+
+At 0.10 Hz the slider arrived early and stayed near each endpoint. At 0.13 Hz the flat portions were shorter. At 0.15 Hz the target tracked the request much more closely, although the end guard still cut drive before the scheduled endpoints.
+
+![0.10 Hz at factory settings. Drive cut 1598 ms before reversal and 1765 ms before cycle end.](images/reg-0.1.png)
+
+![0.13 Hz at factory settings. Drive cut 385 ms before reversal and 603 ms before cycle end.](images/reg-0.13.png)
+
+![0.15 Hz at factory settings. Drive cut 37 ms before reversal and 234 ms before cycle end.](images/reg-0.15.png)
+
+### Lower slider minimum at 0.10 Hz
+
+Compare this trace with the first graph. Lowering the slider minimum from 32 to 25 mm/s reduced the early cutoff by 271 ms on the way up and 206 ms on the way down. There was still a long wait at each end.
+
+![0.10 Hz with a 25 mm/s slider minimum. Drive cut 1327 ms before reversal and 1559 ms before cycle end.](images/limit25-0.1.png)
+
+### Same requested speed, different drive floors
+
+Both runs requested 25 mm/s over 118.66 mm with a 25 mm/s slider minimum. At drive floor 40, the end guard cut drive 451 ms later going up and 1022 ms later going down than in the run at 45. The two directions responded differently. We need repeated trials to estimate how much of that difference is reproducible.
+
+![Drive floor 45 at 0.10535 Hz. Drive cut 1039 ms before reversal and 1259 ms before cycle end.](images/limit25-0.10535.png)
+
+![Drive floor 40 at 0.10535 Hz. Drive cut 588 ms before reversal and 237 ms before cycle end.](images/motor40-0.10535.png)
+
+## How to interpret the captures
+
+The original Motion Lab data and interactive decoder are in a separate private project. The six graphs above include all the runs in the table. The decoder verified each final record against a firmware snapshot, excluded the initial approach and located both phase 7 events on the recorder's playback clock. Bluetooth timing is approximate. A single measured sample cannot establish exactly when the motor stopped.
 
 For future comparisons, record firmware, controller, profile, travel, load, direction, temperature and target speed. Repeat each condition and report speed variation mid-stroke separately from endpoint dwell. Keep the hardware protections enabled.
