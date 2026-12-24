@@ -4,6 +4,10 @@
 
 [Device requirements](device-requirements.md) · [Six recorded graphs](#recorded-graphs) · [Safety and disclaimer](SAFETY.md) · [Android controls](../README.md) · [Tracking issue](https://github.com/HardOnTech/HardOnToys/issues/1)
 
+## Compare the Android graph with the captures
+
+Open **☰ → Advanced** and enable **Measured position** to see the orange trace. It starts off on new installs. For comparisons, record the saved speed, stroke range, smoothing, point reduction, minimum loop speed and Bluetooth interval. Turn off Auto and Shuffle so the speed and selected loop stay consistent. The six graphs below are historical Motion Lab captures. The Android defaults in the [user manual](user-manual.md#advanced-settings) describe the current app.
+
 ## Read the graph before changing a setting
 
 | Signal | What it tells you | What it cannot establish |

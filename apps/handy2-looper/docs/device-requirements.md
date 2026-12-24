@@ -11,6 +11,10 @@
 
 The manufacturer markets the device as **The Handy 2**. Check the [model comparison](https://www.thehandy.com/store/the-handy-2-us/) before assuming a setting is available. Overclocking is a Pro feature. See the [app guide](../README.md) for setup.
 
+## Check the connected device
+
+Wait for startup travel to finish before connecting. Once connected, open **☰ → Advanced** and scroll above the playback buttons to check the firmware version and reported motion profile. A missing profile does not establish which settings the device uses. Script speed and Jitter filter can be changed while paused on compatible firmware. The app remembers confirmed choices locally. It does not write motor limits.
+
 ## What we changed during Motion Lab research
 
 > **At your own risk.** [Handy's official overclocking guide and disclaimer](https://intercom.help/ohdoki/en/articles/12084133-how-to-overclock-your-handy-2) warns of higher failure risk and says enabling overclocking voids the warranty. The warning may appear only once. Check any special purchase terms directly with Handy before relying on coverage.

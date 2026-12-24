@@ -16,7 +16,7 @@ Handy2 Looper is designed for one-handed control with your **right thumb**. Drag
 - Adjust playback speed and stroke range. Open **☰ → Advanced** to tune smoothing and point reduction. Settings are saved locally and scroll above the fixed thumb area.
 - Compare scheduled targets with measured positions on the graph. Check battery, motor temperature and playback state in the header.
 
-The fixed row keeps **Shuffle**, **Play** and **Stop** above the graph as settings scroll. [See the controls and settings](apps/handy2-looper/README.md#screenshots).
+Find **Stop** at the right of the fixed row above the graph. The entire graph responds to touch. **Shuffle** can start playback immediately. Tap **?** for the offline user manual. [See the controls and settings](apps/handy2-looper/README.md#screenshots).
 
 **Use at your own risk.** Read the [safety guide and disclaimer](apps/handy2-looper/docs/SAFETY.md) before connecting. Normal playback does not require overclocking.
 
@@ -39,7 +39,7 @@ apps/
     ├── src/main/              Kotlin source, Android manifest and resources
     ├── tests/kotlin/          JVM regression tests
     ├── docs/                  Device requirements, safety and research
-    │   └── images/            App screenshots
+    │   └── images/            App screenshots and Motion Lab graphs
     ├── gradle/wrapper/        Pinned Gradle distribution configuration
     ├── build.gradle.kts       Android build and dependencies
     ├── settings.gradle.kts    Project and repository configuration

@@ -24,7 +24,7 @@ The Kotlin Android app stores up to ten loops locally. It communicates directly 
 
 These screenshots show Handy2 Looper 1.1 on a Samsung Galaxy S25 Ultra connected to a Handy2 Pro running firmware 4.4.0. They show a saved 0.25× speed and full stroke range. New installs start at 1.00× and full range.
 
-The wide **Shuffle** button picks a loop at random. Tap a numbered slot to play it directly. The active slot turns green. **Stop** pauses a saved loop and turns the slot amber. **Play** resumes it. The entire graph below the buttons is touch-sensitive, including the lower-left corner where older builds placed Stop.
+The wide **Shuffle** button can start a prepared loop immediately. Turning Shuffle off leaves the current loop playing. Tap **Stop** to pause. Tap a numbered slot to play it directly. The active slot turns green. **Stop** pauses a saved loop and turns the slot amber. **Play** resumes it. The entire graph below the buttons is touch-sensitive, including the lower-left corner where older builds placed Stop.
 
 During playback, blue dots show targets acknowledged by the device. The orange line connects sampled positions. Turn on **Measured position** under **Advanced** to compare the two. See [Bluetooth fault](#bluetooth-fault) if the phone cannot confirm a stop.
 
@@ -46,6 +46,8 @@ On Windows, use Windows paths with forward slashes in Git Bash, for example `exp
 ./build-apk.sh
 ```
 
+Gradle bundles [docs/user-manual.md](docs/user-manual.md) as the offline manual. After editing it, rebuild and reinstall the APK to update **?** on the phone. The repository and app share one source file.
+
 The test script runs the local JVM tests without a phone. The build script runs the tests, Android lint and a debug APK build. Find the APK in `dist/handy2-looper.apk`. Both scripts use Bash and the bundled wrapper. The app code is under `src/main/kotlin` and the JUnit tests under `tests/kotlin`.
 
 ## Install and use
@@ -66,8 +68,7 @@ The application ID remains `app.handy.phone.direct`. Use the same signing key as
    enabled) for BLE scanning.
 4. **Connect** and select the device. After a successful connection,
    the app remembers it and attempts to reconnect on a later app launch.
-   If Bluetooth
-   or permissions are unavailable, enable them and connect manually. The device
+   If Bluetooth or permissions are unavailable, enable them and connect manually. The device
    is prepared automatically. Connecting does not start motion.
 5. Touch the stroke area below the controls to record; lift to loop. Each
    recording fills the lowest empty slot, up to 10. A new touch replaces playback
@@ -206,7 +207,7 @@ resume motion automatically.
 Android/vendor power management, force-stop, process termination, radio loss,
 and device firmware can still interrupt the service or connection. If Stop
 cannot be acknowledged, the app says **Stop NOT confirmed** and blocks playback
-until a successful Stop/reconnection. Always keep the device button accessible.
+until you resolve the fault and reconnect manually. A later successful Stop does not clear the fault. Always keep the device button accessible.
 Do not treat a notification or Bluetooth write as proof of physical stopping.
 The app uses the FW4.0.13+ mode-independent Stop when connecting and stopping,
 so the device need not already be in HSP mode. On connection errors, the status
@@ -249,7 +250,7 @@ The BLE service/TX/RX identifiers are also demonstrated by the
 The implementation here is independent; it does not embed third-party app code.
 
 Core tests cover RPC messages/errors, bounded transitions, looping beyond the
-touch timeout, Stop clearing, and stale touch detection. The Kotlin build passed all 21 JVM tests. On the test phone, an in-place upgrade preserved all ten recordings. A short playback of slot 1 verified the live graph and the transition to Paused. Background playback, timing accuracy and random slot transitions still need separate testing.
+touch timeout, Stop clearing, and stale touch detection. The Kotlin build passed all 21 JVM tests. On the test phone, an in-place upgrade preserved all ten recordings. A short slot 1 run verified the graph and pause transition before the playback buttons moved. The current row and offline help were checked while idle. Live Stop from the new row and help, background playback, timing accuracy and Shuffle transitions still need hardware testing.
 
 ## License
 

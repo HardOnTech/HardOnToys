@@ -4,6 +4,12 @@
 
 HardOnTech is an independent open-source project. It is not affiliated with, endorsed by, or sponsored by any device manufacturer. All trademarks and product names belong to their respective owners.
 
+## Locate Stop before starting
+
+**Stop** is the rightmost button above the graph. While reading **?** help, it remains at the bottom right. The entire graph is touch-sensitive, including the former Stop location. A numbered slot or **Shuffle** can start playback immediately. Turning Shuffle off does not pause motion.
+
+Check the saved speed, Auto and stroke range before each use. Auto can increase the speed while playback is paused. Opening settings or help does not stop a loop.
+
 ## Before running a device
 
 - Follow the manufacturer's instructions and operating limits. Keep factory protections enabled. Research settings in this repository describe past experiments and are not operating recommendations.

@@ -2,11 +2,13 @@
 
 ## Before you start
 
-**Touching the graph can start movement immediately.** For your first test, secure the device, leave it unloaded and clear the full travel path. Keep the physical Stop control within reach. Use factory settings. You do not need to enable overclocking.
+**Stop is now on the right above the graph.** Touching any part of the graph can start movement immediately, including the lower-left corner where Stop used to be.
+
+For your first test, secure the device, leave it unloaded and clear the full travel path. Keep the physical Stop control within reach. Use factory settings. You do not need to enable overclocking.
 
 **Stop** requests a stop over Bluetooth. If the device keeps moving or you see **Stop NOT confirmed**, use the physical control immediately. Check that the device has stopped before troubleshooting.
 
-**Opening help does not pause a loop.** Tap × or use Android Back to return to the controls. Stop before leaving the phone unattended. A saved loop can continue playing in the background.
+**Opening help does not pause a loop.** In help, Stop stays at the bottom right. Tap × or use Android Back to return to the controls. Stop before leaving the phone unattended. A saved loop can continue playing in the background.
 
 ## Using your right thumb
 
@@ -14,11 +16,21 @@ The layout is designed for one-handed control with your right thumb. Hold the ph
 
 ## Connect your device
 
-This app is designed for the Handy2 generation. We tested the Handy2 Pro with firmware 4.4.0. Use a phone with Android 8 or later and Bluetooth Low Energy.
+We tested the Handy2 Pro with firmware 4.4.0. The standard Handy2 is unverified. The first-generation Handy is unsupported. Use a phone with Android 8 or later and Bluetooth Low Energy.
 
-1. Close other controllers. Turn on Bluetooth and put the Handy2 in FW4 BLE or Wi-Fi + BLE mode. Legacy BLE will not work.
+1. Wait for startup travel to finish. Close other controllers. Turn on Bluetooth and put the Handy2 in FW4 BLE or Wi-Fi + BLE mode. Legacy BLE will not work.
 2. Tap **Connect**. Grant the requested Bluetooth and notification permissions. On Android 8–11, scanning may also require location permission and Location switched on.
 3. Select your device. Wait for **Ready**. Connecting prepares the controller without starting playback. On later launches the app tries to reconnect to the last device. After a control fault, reconnect manually.
+
+## Playback controls
+
+The row above the graph stays in place while you scroll through settings.
+
+**Shuffle** on the left can start playback immediately. It picks a prepared loop at random. During playback it chooses the next loop at each cycle boundary. With one available loop, it repeats that loop. The button turns blue while Shuffle is on. Tap it again to keep repeating the current loop. Use Stop to pause motion.
+
+**Play** in the middle resumes a paused loop near its previous position. If you paused with Shuffle on, it can resume shuffling too. To start a particular loop, tap its numbered slot instead.
+
+**Stop** on the right requests a stop and pauses a saved loop. Stopping during a live touch discards that unfinished recording. Verify that the device has stopped. Reconnecting clears the paused position and leaves the saved slots intact.
 
 ## Record your first loop
 
@@ -27,17 +39,13 @@ This app is designed for the Handy2 generation. We tested the Handy2 Pro with fi
 3. Lift your finger to loop the motion. If a slot is free, the app saves it to the first free number. A brief hold while the app prepares smoothing is normal.
 4. Tap **Stop** to pause. Tap **Play** to resume near the paused position. Stopping during a live touch discards that unfinished recording.
 
-The row above the graph keeps **Shuffle**, **Play** and **Stop** within reach as you scroll. **Stop** is the square button on the right. The entire graph below this row is touch-sensitive.
-
 ## Manage recordings
 
 **Numbered slots** start playback when tapped. Green marks the playing slot and amber marks a paused slot. An ellipsis means the loop is still being prepared. Touching the graph starts a new recording in place of current playback.
 
 **Hold a slot to clear it.** This deletes the stored loop. Clearing the playing slot does not stop motion. Stop first if needed.
 
-**All ten slots full?** A new recording can play without being saved. Clear a slot before recording anything you want to keep. Saved loops stay on this phone across restarts. Clearing app data or uninstalling can erase them.
-
-**Shuffle** randomly selects another prepared loop at each cycle boundary. With one available loop it repeats that loop. Tap Shuffle again to turn it off, or tap a numbered slot to choose a loop.
+**All ten slots full?** A new recording can play without being saved. Clear a slot before recording anything you want to keep. Saved loops stay on this phone across restarts.
 
 ## Change speed and travel
 
@@ -49,7 +57,9 @@ The row above the graph keeps **Shuffle**, **Play** and **Stop** within reach as
 
 ## Read the graph and header
 
-**Blue dots** mark acknowledged Bluetooth targets. They may be ahead of the physical slider. Grey dots extend the last target during pauses. The graph shows about 2.4 seconds of scheduled motion.
+**The large blue circle** on the right shows the graph position. It matches the slider thumbs. Use the orange trace to see sensor readings.
+
+**Small blue dots** mark acknowledged Bluetooth targets. They may be ahead of the physical slider. Grey dots extend the last target during pauses. The graph shows about 2.4 seconds of scheduled motion.
 
 **Orange** shows measured positions when enabled. Gaps mean readings were unavailable. Do not rely on the graph to decide whether the device has stopped.
 
@@ -57,11 +67,9 @@ The row above the graph keeps **Shuffle**, **Play** and **Stop** within reach as
 
 ## Settings
 
-Tap **☰** to open or close settings. The button turns blue while open. Tap **Advanced** for more controls. Its button also turns blue when expanded. Swipe vertically inside the settings list or drag the scrollbar on the right. The lower graph stays the same size. Dragging on the graph controls motion.
+Tap **☰** to open or close settings. The button turns blue while open. Tap **Advanced** for more controls. Its button also turns blue when expanded. Swipe vertically inside the settings list or drag the scrollbar on the right. The lower graph keeps about 40% of the space below the header and warning bar. Dragging on the graph controls motion.
 
-The blue circle on the right of the graph marks the current graph position. It is not a sensor reading. Turn on **Measured position** to compare the orange trace.
-
-The app remembers your stroke range, top or bottom choice, manual loop speed, Auto and Advanced settings on this phone. Auto starts a new ramp from the saved speed when the service restarts. Restoring settings does not start playback.
+New installations start at 1.00× speed, full travel, top selected and Auto off. The app saves your stroke range, top or bottom choice, manual loop speed, Auto and Advanced settings on this phone. Auto starts a new ramp from the saved speed when the service restarts. Restoring settings does not start playback.
 
 ## Advanced settings
 
@@ -81,6 +89,12 @@ Open **☰ → Advanced**. Change one setting at a time so you can compare the s
 
 **Measured position** toggles the orange trace. Extra readings can increase latency. Motor temperature monitoring continues with the trace off.
 
+## Leaving the app
+
+A saved loop can continue with the screen off. The ongoing notification includes Stop if notifications are allowed. Leaving during a live touch cancels the recording. To finish, tap Stop, check that motion has ceased, then tap Disconnect.
+
+Recordings, settings and the last Bluetooth device address stay in private app storage. The manual works offline. Clearing app data or uninstalling can erase the saved library.
+
 ## Troubleshooting
 
 **Invalid slider position at startup?** Wait for the device to finish its startup travel. Once it is stationary, disconnect and reconnect. If the warning persists, stop using the app and check the device.
@@ -89,9 +103,7 @@ Open **☰ → Advanced**. Change one setting at a time so you can compare the s
 
 **Motion feels uneven?** Compare a saved loop at 1.00× with Auto off. Try a lower point reduction setting and compare the orange trace with the targets. Very slow travel can be uneven even on a straight ramp. Keep factory protections enabled.
 
-**Fault or warning?** Read the banner below the header. Scroll the message if it spans more than two lines. Confirm the device is stationary, resolve the cause and let it cool if necessary. Disconnect and reconnect before starting deliberately. Do not continue if a fault recurs.
-
-**Finished?** Tap Stop, verify that motion has ceased and tap Disconnect.
+**Fault or warning?** Read the banner below the header. Scroll the message if it spans more than two lines. Confirm the device is stationary, resolve the cause and let it cool if necessary. After a fault, disconnect and reconnect manually. A later successful Stop does not clear a fault. Do not continue if a fault recurs.
 
 ## Safety and responsibility
 

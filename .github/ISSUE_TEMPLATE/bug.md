@@ -18,4 +18,4 @@ title: "[Bug] "
 
 ## Steps or observations
 
-<!-- Include only steps that are safe to share. Redact logs and screenshots before attaching them. -->
+<!-- Include only steps that are safe to share. Redact logs and screenshots before attaching them. For Android screenshots, exclude the system clock and status icons but keep the app header visible. -->

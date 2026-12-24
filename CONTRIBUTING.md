@@ -25,7 +25,7 @@ While the repository is private, maintainers can push directly to `main`. Once p
 
 ## Check your work
 
-For documentation, preview the Markdown and check links, images and commands. For UI changes, include a screenshot with private details removed.
+For documentation, preview the Markdown and check links, images and commands. For UI changes, exclude the Android status bar, keep the full app header visible and remove personal details from screenshots. Update the app README and [offline manual](apps/handy2-looper/docs/user-manual.md) together when controls change. Check the installed manual with **?** and confirm Stop remains accessible.
 
 For Handy2 Looper code, follow the [build guide](apps/handy2-looper/README.md#build-and-test). Use Bash on Linux and macOS or Git Bash on Windows. From the repository root run
 
