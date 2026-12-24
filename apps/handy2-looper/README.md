@@ -235,3 +235,8 @@ The implementation here is independent; it does not embed third-party app code.
 
 Core tests cover RPC messages/errors, bounded transitions, looping beyond the
 touch timeout, Stop clearing, and stale touch detection. The Kotlin build passed all 12 JVM tests. On the test phone, an in-place upgrade preserved all ten recordings. A short playback of slot 1 verified the live graph and the transition to Paused. Background playback, timing accuracy and random slot transitions still need separate testing.
+
+## License
+
+Handy2 Looper is licensed under the [GNU General Public License, version 3 only](../../LICENSE) (`GPL-3.0-only`).
+Third-party components retain their respective licenses.
