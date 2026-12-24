@@ -4,11 +4,17 @@ Independent apps for controlling connected devices. Each app has its own source,
 
 HardOnTech is an independent open-source project. It is not affiliated with, endorsed by, or sponsored by any device manufacturer. All trademarks and product names belong to their respective owners.
 
+## Want Handy2 Looper on your Android phone?
+
+**[Check for an Android installer](https://github.com/HardOnTech/HardOnToys/releases)** on your phone. The first signed preview is still being tested. Once it’s published, open the newest Handy2 Looper entry, expand **Assets** and tap the **.apk** file. No computer or GitHub account needed.
+
+[Installation and updates](apps/handy2-looper/README.md#install-on-your-android-phone) · [Preview notes](apps/handy2-looper/docs/releases/1.2.0-beta.1.md) · [Try your first loop](apps/handy2-looper/README.md#your-first-loop)
+
 ## Available apps
 
 ### <img src="apps/handy2-looper/docs/images/looper-icon.png" width="38" alt="" align="absmiddle"> [Handy2 Looper](apps/handy2-looper/README.md) · Android · Experimental
 
-<img align="right" width="210" src="apps/handy2-looper/docs/images/looper-connected.png" alt="Handy2 Looper with Shuffle, Play and Stop above the graph">
+<img align="right" width="210" src="apps/handy2-looper/docs/images/handy2-looper.png" alt="Handy2 Looper playing loop 9 with the motion curve and sample points visible on the graph">
 
 Handy2 Looper is designed for one-handed control with your **right thumb**. Drag up or down on the lower graph to guide the device, then lift your thumb to loop the motion. There is currently no left-handed layout. Handy2 Looper connects directly to the Handy2 over Bluetooth without a relay or cloud account.
 

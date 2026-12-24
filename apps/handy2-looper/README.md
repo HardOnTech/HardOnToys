@@ -12,11 +12,38 @@ The Kotlin Android app stores up to ten loops locally. It communicates directly 
 
 [Device requirements and firmware settings](docs/device-requirements.md) · [Motion Lab results](docs/motion-lab.md) · [Tracking issue](https://github.com/HardOnTech/HardOnToys/issues/1)
 
+## Install on your Android phone
+
+You’ll need Android 8 or later, Bluetooth Low Energy and a Handy2. We tested the Handy2 Pro with firmware 4.4.0. The original Handy is unsupported. You can leave the factory settings in place.
+
+**The first signed preview is in preparation.** [Read the preview notes](docs/releases/1.2.0-beta.1.md) or [follow progress](https://github.com/HardOnTech/HardOnToys/issues/4). If there’s no APK under Releases, there’s nothing to install yet.
+
+1. Open [HardOnToys Releases](https://github.com/HardOnTech/HardOnToys/releases) in your phone’s browser. Choose the newest **Handy2 Looper** entry. **Pre-release** means a test version. Read its known issues first.
+2. Expand **Assets** and tap the file ending in **.apk**. Skip the source code and checksum files.
+3. Open **Downloads** on your phone, tap the APK and choose **Install**. If prompted, check that the file came from this repository before allowing installation from your browser or file manager. [Turn that permission off again](https://support.google.com/pixelphone/answer/7391672?hl=en) afterward. Keep Play Protect enabled.
+4. Tap **Open** and follow the steps below before touching the graph.
+
+**Updating?** Download the newer APK and choose **Update**. If Android reports a conflict, stop. A locally built copy may have a different signature. Uninstalling can erase your saved loops and settings.
+
+### Your first loop
+
+1. Read the [safety guide](docs/SAFETY.md). Secure the device, leave it unloaded, clear the full travel path and keep its physical Stop control within reach.
+2. Close other controller apps. Turn on Bluetooth on your phone. Wait for the Handy2 to finish starting up and select **BLE** or **Wi-Fi + BLE** on the device.
+3. Open Handy2 Looper, tap **Connect**, allow the requested permissions and choose your Handy2. Wait for **Ready**.
+4. Find **Stop** on the right above the graph. Leave **Auto** off. **Touching the graph can start movement immediately.** Drag your thumb up and down a short distance, then lift it to repeat the motion.
+5. Tap **Stop** and check that motion has ceased. If it continues or the app says **Stop NOT confirmed**, use the physical Stop immediately. Tap **Disconnect** when finished.
+
+Tap **?** for the [offline manual](docs/user-manual.md). Opening help leaves playback running.
+
 ## Screenshots
 
 | Ready | Settings | Advanced |
 | --- | --- | --- |
 | <img src="docs/images/looper-connected.png" width="270" alt="Ten saved loops with Shuffle, Play and Stop above the graph"> | <img src="docs/images/looper-settings.png" width="270" alt="Blue settings button and stroke range controls"> | <img src="docs/images/looper-advanced.png" width="270" alt="Advanced highlighted with smoothing strength, point reduction, minimum speed and Bluetooth interval"> |
+
+| Playing with Shuffle | Paused | Stop from help |
+| --- | --- | --- |
+| <img src="docs/images/handy2-looper.png" width="270" alt="Shuffle is blue and slot 9 is green while playing"> | <img src="docs/images/looper-paused.png" width="270" alt="Paused with slot 9 in amber and Play enabled"> | <img src="docs/images/looper-help-playing.png" width="270" alt="While reading help, the active Stop button stays red at the bottom right"> |
 
 | Device options | Offline help |
 | --- | --- |
@@ -51,6 +78,8 @@ Gradle bundles [docs/user-manual.md](docs/user-manual.md) as the offline manual.
 The test script runs the local JVM tests without a phone. The build script runs the tests, Android lint and a debug APK build. Find the APK in `dist/handy2-looper.apk`. Both scripts use Bash and the bundled wrapper. The app code is under `src/main/kotlin` and the JUnit tests under `tests/kotlin`.
 
 ## Install and use
+
+These USB installation steps are for developers. For a phone-only installation, see [Install on your Android phone](#install-on-your-android-phone).
 
 Enable USB debugging, authorize your computer and check the connected device before installing.
 
@@ -175,7 +204,7 @@ orange segment means there were no recent readings. It does not imply a stop.
 If an invalid position suspends the overlay, tap its checkbox to retry.
 Temperature or communication faults trigger a Stop request independently of the overlay.
 
-Open the settings menu and expand **Advanced** to see firmware information, smoothing strength, point reduction, minimum loop speed, Bluetooth maximum interval and device options. On connection the app
+Open the settings menu and expand **Advanced** to see the app version and build number, firmware information, smoothing strength, point reduction, minimum loop speed, Bluetooth maximum interval and device options. On connection the app
 reads the active motion profile on supported firmware (RPC 2019). The label
 includes unsaved tuning changes. The public protocol only exposes profile
 reads, so the app does not switch profiles or write motor settings. On FW4.4 and later
@@ -250,7 +279,7 @@ The BLE service/TX/RX identifiers are also demonstrated by the
 The implementation here is independent; it does not embed third-party app code.
 
 Core tests cover RPC messages/errors, bounded transitions, looping beyond the
-touch timeout, Stop clearing, and stale touch detection. The Kotlin build passed all 21 JVM tests. On the test phone, an in-place upgrade preserved all ten recordings. A short slot 1 run verified the graph and pause transition before the playback buttons moved. The current row and offline help were checked while idle. Live Stop from the new row and help, background playback, timing accuracy and Shuffle transitions still need hardware testing.
+touch timeout, Stop clearing, and stale touch detection. The Kotlin build passed all 21 JVM tests. On the test phone, an in-place upgrade preserved all ten recordings. On the test phone at 0.25× with Auto off, Shuffle switched from slot 2 to slot 9. Stop in the playback row and Stop in offline help each returned the app to Paused. These checks verified the app state. Background Stop, Bluetooth loss recovery and physical timing still need separate testing.
 
 ## License
 

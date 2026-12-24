@@ -11,6 +11,7 @@ val bundleManual by
     }
 
 android {
+    buildFeatures { buildConfig = true }
     sourceSets.named("main") { assets.srcDir(manualAssets) }
     namespace = "app.handy.phone.direct"
     compileSdk = 35
@@ -21,8 +22,8 @@ android {
         applicationId = "app.handy.phone.direct"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2.0-beta.1"
     }
 
     compileOptions {
