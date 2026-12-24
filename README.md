@@ -1,27 +1,56 @@
 # HardOnToys
 
-> **Experimental software. Use at your own risk.** Connected devices can move unexpectedly or fail to stop. To the fullest extent permitted by law, the authors, contributors and maintainers accept no liability for injury or damage. Read the [safety guidance and full disclaimer](SAFETY.md) before use.
+Independent apps for controlling connected devices. Each app has its own source, tests, build instructions and safety guide.
 
-[Motion Lab research](docs/research/handy/motion-lab.md) · [Scope and open tests](https://github.com/HardOnTech/HardOnToys/issues/1)
+## Available apps
 
-Applications for controlling connected devices. Each application lives under
-`apps/<vendor>/<platform>` and owns its build configuration.
+### [Handy2 Looper](apps/handy2-looper/README.md) · Android · Experimental
 
-## Handy Phone Direct
+<img align="right" width="210" src="apps/handy2-looper/docs/images/handy2-looper.png" alt="Earlier Android build connected to a device, showing loop speed, ten slots, Random, the motion graph, Play and Stop">
 
-[Android project and usage guide](apps/handy/android/README.md)
+Draw a motion on the phone and lift your finger to loop it. Handy2 Looper connects directly to the Handy2 over Bluetooth without a relay or cloud account.
 
-Record a motion by touch, save it to a loop slot and compare scheduled targets with measured positions. The Advanced panel groups smoothing, point reduction, timing and firmware session controls.
+- Save up to ten patterns on the phone. Replay a slot or let Random choose a new one each cycle.
+- Adjust playback speed and stroke range. Tune smoothing and point reduction under **Advanced**.
+- Compare scheduled targets with measured positions on the graph. Check battery, motor temperature and playback state in the header.
 
-Open `apps/handy/android` in Android Studio. This is the Gradle project root.
-The controller connects directly over Bluetooth to a Handy running FW4.
+The screenshot shows the connected **Ready** screen from the earlier Android build. The Kotlin version reserves space for warnings below the header.
 
-From PowerShell with JDK 17, Gradle 8.7 and Android SDK 35 configured:
+**Use at your own risk.** Read the [safety guide and disclaimer](apps/handy2-looper/docs/SAFETY.md) before connecting. Normal playback does not require overclocking.
 
-```powershell
-Set-Location apps/handy/android
-./test.ps1
-./build-apk.ps1
+[Device requirements](apps/handy2-looper/docs/device-requirements.md) · [Build and install](apps/handy2-looper/README.md#build-and-test) · [Motion Lab findings](apps/handy2-looper/docs/motion-lab.md) · [Tracking issue](https://github.com/HardOnTech/HardOnToys/issues/1)
+
+<br clear="right">
+
+## Folder structure
+
+```text
+apps/
+└── handy2-looper/             Android Studio and Gradle project root
+    ├── README.md              Setup, installation and controls
+    ├── src/main/              Kotlin source, Android manifest and resources
+    ├── tests/kotlin/          JVM regression tests
+    ├── docs/                  Device requirements, safety and research
+    │   └── images/            App screenshots
+    ├── gradle/wrapper/        Pinned Gradle distribution configuration
+    ├── build.gradle.kts       Android build and dependencies
+    ├── settings.gradle.kts    Project and repository configuration
+    ├── gradlew                Gradle wrapper launcher
+    ├── gradlew.bat            Windows Gradle launcher
+    ├── test.sh                Run the tests
+    └── build-apk.sh           Test, lint and build the debug APK
 ```
 
-Keep personal recordings, local SDK configuration and signing keys out of Git.
+Add each new app under `apps/<app-name>/`. Introduce a top-level `shared/` directory when two or more apps use the same code.
+
+## Developer quick start
+
+**Bash is required on Windows, Linux and macOS.** On Windows, run these commands in [Git Bash](https://gitforwindows.org/). Follow the app's [setup guide](apps/handy2-looper/README.md#build-and-test) for JDK 17 and Android SDK 35.
+
+```bash
+cd apps/handy2-looper
+./test.sh
+./build-apk.sh
+```
+
+The APK is written to `dist/handy2-looper.apk` inside the app directory.

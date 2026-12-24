@@ -6,3 +6,4 @@
 key.properties
 .env
 .env.local
+/.vscode/settings.json

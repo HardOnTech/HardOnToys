@@ -1,0 +1,1414 @@
+package app.handy.phone.direct
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.bluetooth.BluetoothManager
+import android.content.Intent
+import android.os.Binder
+import android.os.IBinder
+import android.os.PowerManager
+import android.os.SystemClock
+import android.util.Log
+import java.io.File
+import java.io.IOException
+import java.util.ArrayList
+import java.util.Random
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+
+class ControlService : Service() {
+    enum class Phase {
+        Offline,
+        Connecting,
+        Preparing,
+        Ready,
+        Recording,
+        Playing,
+        Stopping,
+        Paused,
+        Fault,
+    }
+
+    fun interface Listener {
+        fun update(
+            phase: Phase,
+            alert: String,
+            connected: Boolean,
+            armed: Boolean,
+            playbackActive: Boolean,
+            speedPercent: Int,
+            speedRamp: Boolean,
+            history: StrokeHistory,
+            battery: Rpc.Battery?,
+            motorC: Double,
+            slots: BooleanArray,
+            readySlots: BooleanArray,
+            random: Boolean,
+            currentSlot: Int,
+        )
+    }
+
+    inner class LocalBinder : Binder() {
+        fun service(): ControlService {
+            return this@ControlService
+        }
+    }
+
+    private val binder: LocalBinder = LocalBinder()
+    private val worker: ScheduledExecutorService = Executors.newSingleThreadScheduledExecutor()
+    private val smoothingWorker: ExecutorService = Executors.newSingleThreadExecutor()
+    private val motion: MotionEngine = MotionEngine()
+    private val strokeRange: StrokeRange = StrokeRange()
+    private val speedRamp: LoopSpeedRamp = LoopSpeedRamp(Random())
+    private var loops: LoopLibrary = LoopLibrary()
+    private val preparedLoops: MutableList<List<MotionEngine.Point>?> =
+        ArrayList(java.util.Collections.nCopies(LoopLibrary.CAPACITY, null))
+    private lateinit var loopStore: LoopStore
+    private val random: Random = Random()
+    @Volatile private var randomPlayback: Boolean = false
+    @Volatile private var currentSlot: Int = -1
+    private var pendingRecording: List<MotionEngine.Point>? = null
+    private var pausedLoop: MotionEngine.LoopSnapshot? = null
+    private var pausedRandom: Boolean = false
+    private var smoothingStrength: Int = 100
+    @Volatile private var destroyed: Boolean = false
+    private val reducer: BlePointReducer = BlePointReducer()
+    @Volatile private var bluetoothGap: Int = 100
+    private val timing: BleQueueTiming = BleQueueTiming()
+    @Volatile private var ble: BleTransport? = null
+    private val transport: BleTransport
+        get() = checkNotNull(ble) { "Bluetooth is not connected" }
+
+    private lateinit var wakeLock: PowerManager.WakeLock
+    @Volatile private var firmware: String = ""
+    @Volatile private var slideProfile: String = ""
+    @Volatile private var scriptSpeed: Boolean = false
+    @Volatile private var jitterFilter: Boolean = false
+    @Volatile private var updatingOptions: Boolean = false
+    @Volatile private var optionError: String = ""
+    @Volatile private var showMeasurements: Boolean = true
+    @Volatile private var visible: Boolean = false
+    @Volatile private var measurementFailed: Boolean = false
+    private var nextMeasurement: Long = 0L
+    private var measurementCount: Int = 0
+    @Volatile private var motorC: Double = Double.NaN
+    @Volatile private var lastTemperature: Long = 0L
+    private var clockOrigin: Long = 0L
+    @Volatile private var listener: Listener? = null
+    @Volatile private var armed: Boolean = false
+    @Volatile private var connected: Boolean = false
+    @Volatile private var stopping: Boolean = false
+    @Volatile private var busy: Boolean = false
+    @Volatile private var autoPrepare: Boolean = false
+    @Volatile private var disconnecting: Boolean = false
+    @Volatile private var stopUnconfirmed: Boolean = false
+    @Volatile private var faulted: Boolean = false
+    @Volatile private var faultReason: String = ""
+    private val generation: AtomicInteger = AtomicInteger()
+    @Volatile private var status: String = "Connect a FW4 Handy2"
+    @Volatile private var playing: Boolean = false
+    @Volatile private var playBase: Long = 0L
+    private val history: StrokeHistory = StrokeHistory()
+    @Volatile private var deviceStorageFailure: String = ""
+    private var lastSentTime: Int = 0
+    private var minimumLead: Int = Integer.MAX_VALUE
+    private var reportAt: Long = 0L
+    private var tail: Int = 0
+    private var index: Int = 0
+
+    override fun onCreate() {
+        super.onCreate()
+        bluetoothGap = getSharedPreferences("playback", MODE_PRIVATE).getInt("bluetoothGap", 100)
+        motion.setMinimumSpeed(
+            getSharedPreferences("playback", MODE_PRIVATE).getInt("minimumSpeed", 0),
+            strokeRange.percent(),
+        )
+        motion.setReduction(getSharedPreferences("playback", MODE_PRIVATE).getInt("reduction", 10))
+        loopStore = LoopStore(File(getFilesDir(), "loops.dat").toPath())
+        try {
+            loops = STORAGE_WORKER.submit<LoopLibrary> { loopStore.load() }.get()
+        } catch (error: InterruptedException) {
+            Thread.currentThread().interrupt()
+            storageFailure =
+                "Loop storage could not be loaded; existing data was preserved: " + error.message
+            Log.e("HandyDirect", "Loop storage load failed", error)
+        } catch (error: ExecutionException) {
+            val cause = error.cause ?: error
+            storageFailure =
+                "Loop storage could not be loaded; existing data was preserved: " + cause.message
+            Log.e("HandyDirect", "Loop storage load failed", cause)
+        }
+        var occupied: BooleanArray = loops.occupied()
+        for (slot in 0 until occupied.size) {
+            if (occupied[slot]) {
+                prepareLoop(slot, loops.get(slot), null)
+            }
+        }
+        val notifications: NotificationManager = getSystemService(NotificationManager::class.java)
+        notifications.createNotificationChannel(
+            NotificationChannel("control", "Bluetooth control", NotificationManager.IMPORTANCE_LOW)
+        )
+        wakeLock =
+            getSystemService(PowerManager::class.java)
+                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "HandyDirect:Playback")
+        wakeLock.setReferenceCounted(false)
+        worker.scheduleWithFixedDelay(this::tick, 20L, 20L, TimeUnit.MILLISECONDS)
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        startForeground(1, notification())
+        if (intent != null && "stop".equals(intent.getAction())) {
+            stopMotion()
+        }
+        return START_NOT_STICKY
+    }
+
+    override fun onBind(intent: Intent): IBinder {
+        return binder
+    }
+
+    private fun notification(): Notification {
+        val open: PendingIntent =
+            PendingIntent.getActivity(
+                this,
+                0,
+                Intent(this, MainActivity::class.java),
+                (PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT),
+            )
+        val stop: PendingIntent =
+            PendingIntent.getService(
+                this,
+                1,
+                Intent(this, ControlService::class.java).setAction("stop"),
+                (PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT),
+            )
+        return Notification.Builder(this, "control")
+            .setSmallIcon(android.R.drawable.ic_media_play)
+            .setContentTitle("Handy2 Looper")
+            .setContentText(displayStatus())
+            .setContentIntent(open)
+            .setOngoing(true)
+            .addAction(
+                Notification.Action.Builder(android.R.drawable.ic_media_pause, "Stop", stop).build()
+            )
+            .build()
+    }
+
+    fun listen(value: Listener?) {
+        listener = value
+        publish()
+    }
+
+    data class DeviceOptions(
+        val firmware: String,
+        val profile: String,
+        val script: Boolean,
+        val jitter: Boolean,
+        val editable: Boolean,
+        val error: String,
+        val overlay: Boolean,
+        val unavailable: Boolean,
+    )
+
+    fun deviceOptions(): DeviceOptions {
+        return DeviceOptions(
+            firmware,
+            slideProfile,
+            scriptSpeed,
+            jitterFilter,
+            connected &&
+                armed &&
+                !stopping &&
+                !updatingOptions &&
+                !playing &&
+                !motion.active() &&
+                Rpc.supportsHspOptions(firmware),
+            optionError,
+            showMeasurements,
+            measurementFailed,
+        )
+    }
+
+    fun setVisible(value: Boolean) {
+        visible = value
+    }
+
+    fun setOverlay(value: Boolean) {
+        showMeasurements = value
+        measurementFailed = false
+        if (!value) {
+            history.clearMeasurements()
+        }
+        publish()
+    }
+
+    // Only the serialized Bluetooth worker may write session settings.
+    @Synchronized
+    fun setHspOption(script: Boolean, enabled: Boolean) {
+        if (!deviceOptions().editable) {
+            publish()
+            return
+        }
+        updatingOptions = true
+        val operation: Int = generation.get()
+        worker.execute({
+            try {
+                if (
+                    operation == generation.get() &&
+                        armed &&
+                        !playing &&
+                        !motion.active() &&
+                        !stopping
+                ) {
+                    optionError = ""
+                    applyOption(script, enabled)
+                }
+            } finally {
+                updatingOptions = false
+                publish()
+            }
+        })
+    }
+
+    private fun applyOption(script: Boolean, enabled: Boolean) {
+        val method: Int = (if (script) 874 else 873)
+        try {
+            val actual: Boolean =
+                Rpc.optionEnabled(
+                    transport.call(method, Rpc.integer(1, ((if (enabled) 1 else 0)).toLong())),
+                    method,
+                )
+            if (script) {
+                scriptSpeed = actual
+            } else {
+                jitterFilter = actual
+            }
+            if (actual != enabled) {
+                optionError = "Device did not apply the requested setting."
+            }
+        } catch (error: Exception) {
+            optionError =
+                ((if (script) "Script speed" else "Jitter filter")) + " could not be confirmed."
+            Log.w("HandyDirect", optionError, error)
+        }
+    }
+
+    fun loopSpeedPercent(): Int {
+        return motion.loopSpeedPercent()
+    }
+
+    fun playbackActive(): Boolean {
+        return armed && !stopping && motion.active()
+    }
+
+    @Synchronized
+    fun speedRampEnabled(): Boolean {
+        return speedRamp.enabled()
+    }
+
+    fun bluetoothGap(): Int {
+        return bluetoothGap
+    }
+
+    fun setBluetoothGap(ms: Int) {
+        if (ms < 20 || ms > BlePointReducer.MAX_GAP_MS || ms % 20 != 0) {
+            throw IllegalArgumentException("Invalid Bluetooth interval")
+        }
+        bluetoothGap = ms
+        getSharedPreferences("playback", MODE_PRIVATE).edit().putInt("bluetoothGap", ms).apply()
+    }
+
+    fun minimumSpeed(): Int {
+        return motion.minimumSpeed()
+    }
+
+    fun setMinimumSpeed(value: Int) {
+        motion.setMinimumSpeed(value, strokeRange.percent())
+        getSharedPreferences("playback", MODE_PRIVATE).edit().putInt("minimumSpeed", value).apply()
+    }
+
+    fun reduction(): Int {
+        return motion.reduction()
+    }
+
+    fun setReduction(hundredths: Int) {
+        motion.setReduction(hundredths)
+        getSharedPreferences("playback", MODE_PRIVATE)
+            .edit()
+            .putInt("reduction", hundredths)
+            .apply()
+    }
+
+    @Synchronized
+    fun smoothingStrength(): Int {
+        return smoothingStrength
+    }
+
+    fun strokeRangePercent(): Int {
+        return strokeRange.percent()
+    }
+
+    fun strokeRangeTop(): Boolean {
+        return strokeRange.top()
+    }
+
+    fun setStrokeRangePercent(percent: Int) {
+        strokeRange.setPercent(percent)
+        motion.setMinimumSpeed(motion.minimumSpeed(), percent)
+    }
+
+    fun setStrokeRangeTop(top: Boolean) {
+        strokeRange.setTop(top)
+    }
+
+    @Synchronized
+    fun canPlay(): Boolean {
+        return connected &&
+            armed &&
+            !stopping &&
+            !busy &&
+            !stopUnconfirmed &&
+            !motion.active() &&
+            pausedLoop != null
+    }
+
+    @Synchronized
+    fun setSmoothingStrength(strength: Int) {
+        if (strength < 0 || strength > 100) {
+            throw IllegalArgumentException("Smoothing strength must be 0% to 100%")
+        }
+        smoothingStrength = strength
+        motion.setSmoothingPercent(strength)
+        if (strength == 0 && pendingRecording != null && armed && !stopping) {
+            if (pendingRecording?.let { motion.startUnsmoothedIfPreparing(it) } == true) {
+                state("Playing original loop; smoothing is being prepared.")
+            }
+        }
+    }
+
+    @Synchronized
+    fun setLoopSpeedPercent(percent: Int) {
+        motion.setLoopSpeedPercent(speedRamp.setManual(percent, SystemClock.elapsedRealtime()))
+        publish()
+    }
+
+    @Synchronized
+    fun setSpeedRampEnabled(enabled: Boolean) {
+        motion.setLoopSpeedPercent(speedRamp.setEnabled(enabled, SystemClock.elapsedRealtime()))
+        publish()
+    }
+
+    @Synchronized
+    fun beginSpeedAdjustment() {
+        motion.setLoopSpeedPercent(speedRamp.beginDrag(SystemClock.elapsedRealtime()))
+    }
+
+    @Synchronized
+    fun endSpeedAdjustment() {
+        motion.setLoopSpeedPercent(speedRamp.endDrag(SystemClock.elapsedRealtime()))
+        publish()
+    }
+
+    @Synchronized
+    private fun advanceSpeedRamp() {
+        val next: Int = speedRamp.advance(SystemClock.elapsedRealtime())
+        if (motion.loopSpeedPercent() != next) {
+            motion.setLoopSpeedPercent(next)
+            publish()
+        }
+    }
+
+    private fun publish() {
+        val activePlayback: Boolean = armed && motion.active()
+        history.update(motion.position(), activePlayback)
+        val current = listener
+        if (current != null) {
+            var occupied: BooleanArray
+            val ready = BooleanArray(LoopLibrary.CAPACITY)
+            synchronized(loops) {
+                occupied = loops.occupied()
+                for (i in 0 until ready.size) {
+                    ready[i] = occupied[i] && preparedLoops[i] != null
+                }
+            }
+            val phase: Phase = phase(activePlayback)
+            current.update(
+                phase,
+                alert(phase),
+                connected,
+                armed,
+                activePlayback,
+                motion.loopSpeedPercent(),
+                speedRampEnabled(),
+                history,
+                (if (connected) ble?.battery() else null),
+                currentTemperature(),
+                occupied,
+                ready,
+                randomPlayback,
+                currentSlot,
+            )
+        }
+    }
+
+    private fun phase(activePlayback: Boolean): Phase {
+        if (faulted || stopUnconfirmed) {
+            return Phase.Fault
+        }
+        if (stopping || disconnecting) {
+            return Phase.Stopping
+        }
+        if (!connected) {
+            return (if (busy) Phase.Connecting else Phase.Offline)
+        }
+        if (activePlayback && motion.touching()) {
+            return Phase.Recording
+        }
+        if (activePlayback && motion.preparingPlayback()) {
+            return Phase.Preparing
+        }
+        if (activePlayback) {
+            return Phase.Playing
+        }
+        if (pausedLoop != null) {
+            return Phase.Paused
+        }
+        return (if (armed) Phase.Ready else Phase.Preparing)
+    }
+
+    private fun alert(phase: Phase): String {
+        if (phase === Phase.Fault) {
+            return displayStatus()
+        }
+        val warning: String =
+            (if (
+                status.contains("not saved") ||
+                    status.contains("without saving") ||
+                    status.contains("smoothing failed")
+            )
+                status
+            else "")
+        return (warning + " " + storageFailure + " " + deviceStorageFailure).trim()
+    }
+
+    private fun displayStatus(): String {
+        return status +
+            ((if (storageFailure.isEmpty()) "" else " " + storageFailure)) +
+            ((if (deviceStorageFailure.isEmpty()) "" else " " + deviceStorageFailure))
+    }
+
+    private fun persistLoops() {
+        if (storageFailure.isNotEmpty()) {
+            throw IOException(storageFailure)
+        }
+        var snapshot: ByteArray
+        try {
+            snapshot = loops.encode()
+        } catch (error: IOException) {
+            storageFailure =
+                "Loop storage failed; changes may not survive restart: " + error.message
+            throw error
+        }
+        STORAGE_WORKER.execute(
+            save@{
+                if (storageFailure.isNotEmpty()) {
+                    return@save
+                }
+                try {
+                    loopStore.save(snapshot)
+                } catch (error: IOException) {
+                    storageFailure =
+                        "Loop storage failed; changes may not survive restart: " + error.message
+                    Log.e("HandyDirect", "Loop storage write failed", error)
+                    if (!destroyed) {
+                        state(status)
+                    }
+                } catch (error: SecurityException) {
+                    storageFailure =
+                        "Loop storage failed; changes may not survive restart: " + error.message
+                    Log.e("HandyDirect", "Loop storage write failed", error)
+                    if (!destroyed) {
+                        state(status)
+                    }
+                }
+            }
+        )
+    }
+
+    private fun state(value: String) {
+        status = value
+        getSystemService(NotificationManager::class.java).notify(1, notification())
+        publish()
+    }
+
+    @Synchronized
+    fun connectIfIdle(address: String): Boolean {
+        if (connected || armed || busy || stopping || disconnecting) {
+            return false
+        }
+        connect(address)
+        return true
+    }
+
+    @Synchronized
+    fun connect(address: String) {
+        if (connected || armed || busy || stopping || disconnecting) {
+            throw IllegalStateException("Wait for the current connection operation")
+        }
+        busy = true
+        faulted = false
+        faultReason = ""
+        disconnecting = false
+        firmware = ""
+        slideProfile = ""
+        scriptSpeed = false
+        jitterFilter = false
+        optionError = ""
+        measurementFailed = false
+        history.clearMeasurements()
+        motorC = Double.NaN
+        lastTemperature = 0L
+        state("Connecting...")
+        worker.execute({
+            try {
+                if (ble != null) {
+                    ble?.close()
+                }
+                ble =
+                    BleTransport(
+                        { reason ->
+                            connected = false
+                            fault(IllegalStateException(reason))
+                        },
+                        {
+                            if (!destroyed) {
+                                worker.execute(this::publish)
+                            }
+                        },
+                    )
+                transport.connect(
+                    this,
+                    getSystemService(BluetoothManager::class.java)
+                        .getAdapter()
+                        .getRemoteDevice(address),
+                )
+                val capabilities: ByteArray = Rpc.body(transport.call(713, ByteArray(0)), 713)
+                if (Rpc.value(capabilities, 3) == 0L) {
+                    throw IllegalStateException("Selected device is not a slider")
+                }
+                transport.call(715, ByteArray(0))
+                try {
+                    firmware = transport.readFirmware()
+                } catch (error: Exception) {
+                    Log.w("HandyDirect", "Firmware version unavailable", error)
+                }
+                if (Rpc.supportsHspOptions(firmware)) {
+                    try {
+                        slideProfile = Rpc.slideProfile(transport.call(2019, ByteArray(0)))
+                    } catch (error: Exception) {
+                        slideProfile = "Unavailable"
+                        Log.w("HandyDirect", "Motion profile unavailable", error)
+                    }
+                }
+                if (Rpc.value(capabilities, 2) != 0L) {
+                    try {
+                        transport.readBattery()
+                    } catch (error: Exception) {
+                        Log.w("HandyDirect", "Battery reading unavailable", error)
+                    }
+                }
+                if (
+                    !getSharedPreferences(DEVICE_PREFERENCES, MODE_PRIVATE)
+                        .edit()
+                        .putString(LAST_DEVICE, address)
+                        .commit()
+                ) {
+                    deviceStorageFailure = "Could not remember the Bluetooth device for next time."
+                    Log.e("HandyDirect", deviceStorageFailure)
+                } else {
+                    deviceStorageFailure = ""
+                }
+                connected = true
+                stopping = false
+                stopUnconfirmed = false
+                pausedLoop = null
+                pausedRandom = false
+                currentSlot = -1
+                autoPrepare = true
+                state("Bluetooth connected. Preparing full-range control...")
+            } catch (error: Exception) {
+                if (!faulted) {
+                    fault(error)
+                }
+                if (ble != null) {
+                    ble?.close()
+                }
+                connected = false
+                publish()
+            } finally {
+                busy = false
+            }
+        })
+    }
+
+    fun arm() {
+        if (!connected || stopping || armed || busy || stopUnconfirmed) {
+            throw IllegalStateException(
+                "Wait for Bluetooth and a confirmed Stop; reconnect if Stop failed"
+            )
+        }
+        val min = 0
+        val max = 100
+        busy = true
+        faulted = false
+        faultReason = ""
+        val operation: Int = generation.get()
+        state("Preparing HSP...")
+        worker.execute(
+            prepare@{
+                try {
+                    if (operation != generation.get()) {
+                        return@prepare
+                    }
+                    transport.call(701, Rpc.integer(1, 4L))
+                    if (operation != generation.get()) {
+                        return@prepare
+                    }
+                    transport.call(
+                        841,
+                        Rpc.join(Rpc.decimal(1, (min).toFloat()), Rpc.decimal(2, (max).toFloat())),
+                    )
+                    if (operation != generation.get()) {
+                        return@prepare
+                    }
+                    transport.call(860, Rpc.integer(1, (SystemClock.elapsedRealtime() and 65535)))
+                    if (operation != generation.get()) {
+                        return@prepare
+                    }
+                    // HSP setup resets both toggles. Restore only confirmed session choices.
+                    if (Rpc.supportsHspOptions(firmware)) {
+                        val restoreScript: Boolean = scriptSpeed
+                        val restoreJitter: Boolean = jitterFilter
+                        scriptSpeed = false
+                        jitterFilter = false
+                        optionError = ""
+                        if (restoreScript) {
+                            applyOption(true, true)
+                        }
+                        if (operation != generation.get()) {
+                            return@prepare
+                        }
+                        if (restoreJitter) {
+                            applyOption(false, true)
+                        }
+                        if (operation != generation.get()) {
+                            return@prepare
+                        }
+                    }
+                    val physical: Double = Rpc.sliderPosition(readSlider())
+                    Rpc.requireCoolMotor(motorC)
+                    strokeRange.reset(physical)
+                    motion.reset(strokeRange.logicalPosition(physical))
+                    playing = false
+                    reducer.reset()
+                    tail = -20
+                    lastSentTime = -1
+                    minimumLead = Integer.MAX_VALUE
+                    reportAt = 0L
+                    index = -1
+                    timing.reset()
+                    synchronized(this) {
+                        if (operation != generation.get()) {
+                            return@prepare
+                        }
+                        armed = true
+                    }
+                    state(
+                        (if (pausedLoop == null) "Ready"
+                        else
+                            String.format(
+                                java.util.Locale.ROOT,
+                                "Paused. Position report: %.3f, last scheduled: %.3f.",
+                                physical,
+                                history.position(),
+                            ))
+                    )
+                } catch (error: Exception) {
+                    fault(error)
+                } finally {
+                    busy = false
+                    publish()
+                }
+            }
+        )
+    }
+
+    @Synchronized
+    fun input(position: Double, time: Long) {
+        if (!armed || stopping) {
+            return
+        }
+        try {
+            if (!motion.touching()) {
+                currentSlot = -1
+                pendingRecording = null
+                pausedLoop = null
+                pausedRandom = false
+            }
+            motion.input(position, time)
+        } catch (error: RuntimeException) {
+            fault(error)
+        }
+    }
+
+    @Synchronized
+    fun release() {
+        if (!armed || stopping) {
+            return
+        }
+        try {
+            val recording: List<MotionEngine.Point> = motion.release(SystemClock.elapsedRealtime())
+            pendingRecording = recording
+            val holding: Boolean = smoothingStrength > 0
+            if (!holding) {
+                motion.startUnsmoothedIfPreparing(recording)
+            }
+            if (storageFailure.isNotEmpty()) {
+                currentSlot = -1
+                prepareLoop(-1, recording, recording)
+                state(
+                    ((if (holding) "Preparing playback" else "Playing original loop")) +
+                        "; this recording was not saved."
+                )
+                return
+            }
+            val slot: Int = loops.save(recording)
+            currentSlot = slot
+            if (slot < 0) {
+                prepareLoop(-1, recording, recording)
+                state(
+                    ((if (holding) "Preparing playback" else "Playing original loop")) +
+                        " without saving: all 10 slots are full."
+                )
+            } else {
+                prepareLoop(slot, loops.get(slot), recording)
+                persistLoops()
+                state(
+                    ((if (holding) "Preparing playback in slot "
+                    else "Playing original loop in slot ")) + (slot + 1) + "."
+                )
+            }
+        } catch (error: IOException) {
+            storageFailure =
+                "Loop storage failed; changes may not survive restart: " + error.message
+            state("Preparing playback, but this recording was not saved.")
+        } catch (error: RuntimeException) {
+            fault(error)
+        }
+    }
+
+    private fun prepareLoop(
+        slot: Int,
+        source: List<MotionEngine.Point>,
+        activeRecording: List<MotionEngine.Point>?,
+    ) {
+        smoothingWorker.execute({
+            try {
+                val prepared: List<MotionEngine.Point> = LoopSmoother.smooth(source)
+                if (slot >= 0) {
+                    synchronized(loops) {
+                        if (loops.occupied()[slot] && loops.get(slot) === source) {
+                            preparedLoops.set(slot, prepared)
+                        }
+                    }
+                }
+                synchronized(this) {
+                    if (
+                        !destroyed &&
+                            activeRecording != null &&
+                            pausedLoop?.source === activeRecording
+                    ) {
+                        pausedLoop = pausedLoop?.copy(smoothed = prepared)
+                        pendingRecording = null
+                        state("Paused loop smoothing ready.")
+                    } else if (!destroyed && activeRecording != null && armed && !stopping) {
+                        if (motion.replaceLoopIfCurrent(activeRecording, prepared)) {
+                            pendingRecording = null
+                            state("Loop smoothing ready.")
+                        }
+                    }
+                }
+                if (!destroyed) {
+                    publish()
+                }
+            } catch (error: RuntimeException) {
+                Log.e("HandyDirect", "Loop smoothing failed", error)
+                synchronized(this) {
+                    if (
+                        !destroyed &&
+                            activeRecording != null &&
+                            armed &&
+                            !stopping &&
+                            motion.preparing(activeRecording)
+                    ) {
+                        pendingRecording = null
+                        fault(
+                            IllegalStateException(
+                                "Loop preparation failed: " + error.message,
+                                error,
+                            )
+                        )
+                    } else if (!destroyed) {
+                        state(status + " Loop smoothing failed: " + error.message)
+                    }
+                }
+            }
+        })
+    }
+
+    private fun preparedLoop(slot: Int): List<MotionEngine.Point> {
+        synchronized(loops) {
+            loops.get(slot)
+            val prepared: List<MotionEngine.Point>? = preparedLoops[slot]
+            if (prepared == null) {
+                throw IllegalStateException(
+                    "Loop smoothing is still being prepared, or failed; check status."
+                )
+            }
+            return prepared
+        }
+    }
+
+    private fun randomPreparedNext(previous: Int): Int {
+        synchronized(loops) {
+            var occupied: BooleanArray = loops.occupied()
+            val choices: MutableList<Int> = ArrayList()
+            for (i in 0 until occupied.size) {
+                if (occupied[i] && preparedLoops[i] != null && i != previous) {
+                    choices.add(i)
+                }
+            }
+            if (choices.isNotEmpty()) {
+                return choices.get(random.nextInt(choices.size))
+            }
+            if (
+                previous >= 0 &&
+                    previous < occupied.size &&
+                    occupied[previous] &&
+                    preparedLoops[previous] != null
+            ) {
+                return previous
+            }
+            return -1
+        }
+    }
+
+    @Synchronized
+    fun selectLoop(slot: Int) {
+        if (!armed || stopping) {
+            throw IllegalStateException("Wait for the connected device to be ready")
+        }
+        val prepared: List<MotionEngine.Point> = preparedLoop(slot)
+        val original: List<MotionEngine.Point> = loops.get(slot)
+        motion.playLoop(original, prepared)
+        pendingRecording = null
+        pausedLoop = null
+        pausedRandom = false
+        currentSlot = slot
+        randomPlayback = false
+        motion.setRandomNext(null)
+        state("Playing slot " + (slot + 1) + ".")
+    }
+
+    @Synchronized
+    fun clearLoop(slot: Int) {
+        if (storageFailure.isNotEmpty()) {
+            throw IOException(storageFailure)
+        }
+        loops.get(slot)
+        synchronized(loops) {
+            loops.clear(slot)
+            preparedLoops.set(slot, null)
+        }
+        if (currentSlot == slot) {
+            currentSlot = -1
+        }
+        var any = false
+        for (occupied in loops.occupied()) {
+            any = any or occupied
+        }
+        if (!any) {
+            randomPlayback = false
+            pausedRandom = false
+            motion.setRandomNext(null)
+        }
+        persistLoops()
+        state("Slot " + (slot + 1) + " cleared. Current playback continues.")
+    }
+
+    @Synchronized
+    fun setRandomPlayback(enabled: Boolean) {
+        if (!armed || stopping) {
+            throw IllegalStateException("Wait for the connected device to be ready")
+        }
+        if (enabled && motion.touching()) {
+            throw IllegalStateException("Release the touch before enabling random playback")
+        }
+        if (enabled) {
+            val first: Int = randomPreparedNext(currentSlot)
+            if (first < 0) {
+                throw IllegalStateException(
+                    "No prepared loops available; record a loop or wait for smoothing."
+                )
+            }
+            if (!motion.active()) {
+                motion.playLoop(loops.get(first), preparedLoop(first))
+                currentSlot = first
+                pausedLoop = null
+                pausedRandom = false
+            }
+            motion.setRandomNext(
+                choose@{
+                    synchronized(loops) {
+                        val next: Int = randomPreparedNext(currentSlot)
+                        if (next < 0 || next == currentSlot) {
+                            return@choose null
+                        }
+                        val selected = preparedLoops[next] ?: return@choose null
+                        currentSlot = next
+                        return@choose MotionEngine.LoopChoice(loops.get(next), selected)
+                    }
+                }
+            )
+        } else {
+            motion.setRandomNext(null)
+        }
+        randomPlayback = enabled
+        state(
+            (if (enabled) "Random playback on; selecting a new loop after each cycle."
+            else "Random playback off.")
+        )
+    }
+
+    fun hidden() {
+        if (motion.touching()) {
+            stopMotion()
+        }
+    }
+
+    @Synchronized
+    fun play() {
+        if (stopping || busy) {
+            throw IllegalStateException("Wait for the device to finish preparing or pausing")
+        }
+        if (!connected) {
+            throw IllegalStateException("Connect Bluetooth first")
+        }
+        if (stopUnconfirmed) {
+            throw IllegalStateException(
+                "Stop was not confirmed. Use the device button and reconnect."
+            )
+        }
+        if (!armed) {
+            autoPrepare = true
+            state("Preparing the device. Press Play when ready.")
+            return
+        }
+        if (motion.active()) {
+            throw IllegalStateException("The device is already playing")
+        }
+        val paused = pausedLoop ?: error("Select a loop or touch the stroke area first")
+        if (paused.smoothed == null && smoothingStrength > 0) {
+            throw IllegalStateException("Loop smoothing is not ready; wait or set smoothing to 0%.")
+        }
+        motion.resumeLoop(paused)
+        pausedLoop = null
+        val restoreRandom: Boolean = pausedRandom
+        pausedRandom = false
+        if (restoreRandom && randomPreparedNext(currentSlot) >= 0) {
+            setRandomPlayback(true)
+        }
+        state("Resuming the paused loop.")
+    }
+
+    private fun savePausedLoop() {
+        if (!motion.active()) {
+            return
+        }
+        val elapsed: Int =
+            (if (playing)
+                (Math.max(
+                        0L,
+                        Math.min(
+                            (Integer.MAX_VALUE).toLong(),
+                            SystemClock.elapsedRealtime() - playBase,
+                        ),
+                    ))
+                    .toInt()
+            else 0)
+        pausedLoop = motion.snapshotAt(elapsed)
+        pausedRandom = pausedLoop != null && randomPlayback
+        if (pausedLoop?.source !== pendingRecording) {
+            pendingRecording = null
+        }
+    }
+
+    @Synchronized
+    fun stopMotion() {
+        savePausedLoop()
+        generation.incrementAndGet()
+        armed = false
+        autoPrepare = false
+        randomPlayback = false
+        if (pausedLoop == null) {
+            currentSlot = -1
+        }
+        stopping = true
+        faulted = false
+        faultReason = ""
+        state("Stopping... use the device button if Bluetooth is unavailable.")
+    }
+
+    private fun tick() {
+        try {
+            if (stopping) {
+                try {
+                    if (ble?.ready() != true) {
+                        throw IllegalStateException("Bluetooth is unavailable")
+                    }
+                    transport.call(715, ByteArray(0))
+                    stopUnconfirmed = false
+                    if (!faulted) {
+                        state("Paused. Preparing the device...")
+                    }
+                } catch (error: Exception) {
+                    Log.e("HandyDirect", "Device Stop could not be confirmed", error)
+                    stopUnconfirmed = true
+                    state(
+                        ((if (faultReason.isEmpty()) "" else "Cause: " + faultReason + ". ")) +
+                            "Stop NOT confirmed. Use the device button. " +
+                            error.message
+                    )
+                } finally {
+                    playing = false
+                    motion.reset(motion.position())
+                    if (wakeLock.isHeld()) {
+                        wakeLock.release()
+                    }
+                    stopping = false
+                    if (!faulted && !disconnecting && connected && !stopUnconfirmed) {
+                        autoPrepare = true
+                    }
+                }
+                return
+            }
+            advanceSpeedRamp()
+            if (connected && autoPrepare && !armed && !busy && !stopUnconfirmed && !disconnecting) {
+                autoPrepare = false
+                arm()
+                return
+            }
+            if (!connected || disconnecting || busy || stopUnconfirmed) {
+                return
+            }
+            if (!armed || !motion.active()) {
+                if (SystemClock.elapsedRealtime() - lastTemperature >= 1500) {
+                    try {
+                        readSlider()
+                        if (armed) {
+                            Rpc.requireCoolMotor(motorC)
+                        }
+                    } catch (e: Exception) {
+                        if (armed) {
+                            throw e
+                        }
+                    }
+                    publish()
+                }
+                return
+            }
+            if (!playing) {
+                readSlider()
+            }
+            Rpc.requireCoolMotor(currentTemperature())
+            if (!wakeLock.isHeld()) {
+                wakeLock.acquire(10 * 60 * 1000L)
+            }
+            val now: Long = SystemClock.elapsedRealtime()
+            motion.checkFresh(now)
+            if (!playing) {
+                playBase = now
+            }
+            val elapsed: Int = (if (playing) ((now - playBase)).toInt() else 0)
+            val ahead: Int = timing.lookAhead()
+            var end: Int = (if (playing) timing.end(elapsed, reducer.emittedTime()) else ahead)
+            val outgoing: MutableList<MotionEngine.Point> = ArrayList()
+            val gap: Int = bluetoothGap
+            // Budget space for a slider read even at short target intervals.
+            val sampling: Boolean = visible && showMeasurements && !measurementFailed
+            val reserve: Boolean = sampling || gap > BlePointReducer.SHORT_GAP_MS
+            val recordedGap: Int = (if (playing && reserve && motion.canExtendRamp()) gap else 0)
+            if (recordedGap > 0) {
+                end = timing.recordedEnd(elapsed, reducer.emittedTime(), recordedGap)
+            }
+            while (true) {
+                val t: Int = tail + 20
+                val extending: Boolean = t > end
+                if (
+                    extending &&
+                        (!timing.needsRefill(elapsed, reducer.emittedTime(), recordedGap) ||
+                            !reducer.extendingRamp(gap))
+                ) {
+                    break
+                }
+                // Only commit extra frames along a recorded ramp. Keep the touch clock
+                // on the normal queue and stop before a loop boundary or manual input.
+                val added =
+                    synchronized(motion) {
+                        val recorded: Boolean = motion.canExtendRamp()
+                        if (!recorded && (extending || t > elapsed + ahead)) {
+                            return@synchronized false
+                        }
+                        val source: Long =
+                            (if (t > elapsed + ahead) now
+                            else timing.sourceTime(playBase, t, ahead))
+                        val logical: MotionEngine.Point = motion.output(t, source)
+                        val point = MotionEngine.Point(t, strokeRange.output(logical.position))
+                        reducer.add(
+                            point,
+                            (if (recorded) gap else Math.min(gap, BlePointReducer.SHORT_GAP_MS)),
+                            outgoing,
+                        )
+                        true
+                    }
+                if (!added) break
+                tail = t
+                if (!armed || stopping) {
+                    return
+                }
+            }
+            // Never count unsent points towards the device queue.
+            if (
+                !playing ||
+                    gap == 20 ||
+                    timing.needsRefill(elapsed, reducer.emittedTime(), recordedGap)
+            ) {
+                reducer.flush(outgoing)
+            }
+            val batch: MutableList<MotionEngine.Point> = ArrayList()
+            for (point in outgoing) {
+                val candidate: MutableList<MotionEngine.Point> = ArrayList(batch)
+                candidate.add(point)
+                if (
+                    batch.isNotEmpty() &&
+                        Rpc.request(65535, 861, Rpc.add(candidate, index + candidate.size)).size >
+                            transport.maxPayload()
+                ) {
+                    send(batch)
+                    batch.clear()
+                }
+                batch.add(point)
+                if (!armed || stopping) {
+                    return
+                }
+            }
+            if (batch.isNotEmpty()) {
+                send(batch)
+            }
+            // A short queue has the most headroom immediately after an acknowledged write.
+            if (playing) {
+                samplePosition()
+            }
+            if (!playing && armed && !stopping) {
+                Rpc.requireCoolMotor(currentTemperature())
+                val playRequestedAt: Long = SystemClock.elapsedRealtime()
+                transport.call(863, Rpc.join(Rpc.integer(1, 0L), Rpc.decimal(3, 1f)))
+                // Playback can start before its acknowledgement arrives.
+                playBase = playRequestedAt
+                clockOrigin = playBase
+                nextMeasurement = playBase + 100
+                measurementCount = 0
+                playing = true
+            }
+            publish()
+        } catch (error: Exception) {
+            fault(error)
+        }
+    }
+
+    private fun currentTemperature(): Double {
+        return (if (SystemClock.elapsedRealtime() - lastTemperature < 3000) motorC else Double.NaN)
+    }
+
+    private fun readSlider(): ByteArray {
+        try {
+            val response: ByteArray = transport.sliderState()
+            motorC = Rpc.motorTemperature(response)
+            return response
+        } catch (error: Exception) {
+            motorC = Double.NaN
+            throw error
+        } finally {
+            lastTemperature = SystemClock.elapsedRealtime()
+        }
+    }
+
+    private fun samplePosition() {
+        val start: Long = SystemClock.elapsedRealtime()
+        if (!armed || stopping || disconnecting) {
+            return
+        }
+        val graph: Boolean = visible && showMeasurements && !measurementFailed && !motion.touching()
+        val due: Boolean = start - lastTemperature >= 500
+        val spare: Boolean = timing.canSample(((start - playBase)).toInt(), lastSentTime)
+        // Keep the temperature guard active during touch, hidden and background playback.
+        if (!due && (!graph || start < nextMeasurement || !spare)) {
+            return
+        }
+        if (!spare && lastSentTime - (start - playBase) < 120) {
+            return
+        }
+        val response: ByteArray = readSlider()
+        Rpc.requireCoolMotor(motorC)
+        var end: Long = SystemClock.elapsedRealtime()
+        nextMeasurement = end + ((if (end - start > 65) 200 else 0))
+        if (!graph || !armed || stopping) {
+            return
+        }
+        try {
+            val position: Double = Rpc.sliderPosition(response)
+            if (history.measure(((start + (end - start) / 2 - clockOrigin)).toInt(), position)) {
+                measurementCount++
+            }
+        } catch (error: IllegalArgumentException) {
+            measurementFailed = true
+            Log.w("HandyDirect", "Position overlay suspended", error)
+        }
+    }
+
+    private fun send(points: List<MotionEngine.Point>) {
+        if (!armed || stopping) {
+            return
+        }
+        val started: Long = SystemClock.elapsedRealtime()
+        val response: ByteArray = transport.call(861, Rpc.add(points, index + points.size))
+        val now: Long = SystemClock.elapsedRealtime()
+        timing.acknowledge(now - started)
+        // HspAdd replies include the device clock. Compare it with the PREVIOUS
+        // tail to detect a late refill without issuing another Bluetooth request.
+        if (playing && lastSentTime >= 0) {
+            val clock: Int = Rpc.playbackTime(response)
+            if (clock >= 0) {
+                clockOrigin = started + (now - started) / 2 - clock
+                minimumLead = Math.min(minimumLead, lastSentTime - clock)
+                if (now >= reportAt) {
+                    Log.i(
+                        "HandyDirect",
+                        "Minimum queue remaining at refill: " + minimumLead + " ms",
+                    )
+                    if (showMeasurements && visible) {
+                        Log.i(
+                            "HandyDirect",
+                            "Measured graph samples since last report: " + measurementCount,
+                        )
+                        measurementCount = 0
+                    }
+                    minimumLead = Integer.MAX_VALUE
+                    reportAt = now + 5000
+                }
+            }
+        }
+        lastSentTime = points[points.size - 1].t
+        index += points.size
+        history.acknowledged(points)
+    }
+
+    @Synchronized
+    private fun fault(error: Exception) {
+        savePausedLoop()
+        generation.incrementAndGet()
+        Log.e("HandyDirect", "Control failed", error)
+        armed = false
+        autoPrepare = false
+        randomPlayback = false
+        if (pausedLoop == null) {
+            currentSlot = -1
+        }
+        stopping = true
+        faulted = true
+        var cause: Throwable = error
+        while (cause is java.util.concurrent.ExecutionException && cause.cause != null) {
+            cause = cause.cause ?: break
+        }
+        faultReason = cause.message ?: cause.javaClass.simpleName
+        state("Paused: " + faultReason + ". If needed, use the device Stop button.")
+        if (::wakeLock.isInitialized && wakeLock.isHeld()) {
+            wakeLock.release()
+        }
+    }
+
+    fun disconnect() {
+        disconnecting = true
+        stopMotion()
+        worker.execute({
+            try {
+                if (ble?.ready() == true) {
+                    transport.call(715, ByteArray(0))
+                }
+            } catch (error: Exception) {
+                Log.e("HandyDirect", "Stop before disconnect failed", error)
+                stopUnconfirmed = true
+                state("Stop NOT confirmed; use the device button.")
+            } finally {
+                if (ble != null) {
+                    ble?.close()
+                }
+                connected = false
+                playing = false
+                stopping = false
+                autoPrepare = false
+                pausedLoop = null
+                pausedRandom = false
+                currentSlot = -1
+                motion.reset(motion.position())
+                if (wakeLock.isHeld()) {
+                    wakeLock.release()
+                }
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                stopSelf()
+                disconnecting = false
+                publish()
+            }
+        })
+    }
+
+    @Synchronized
+    override fun onDestroy() {
+        armed = false
+        pendingRecording = null
+        destroyed = true
+        smoothingWorker.shutdownNow()
+        worker.shutdownNow()
+        if (ble != null) {
+            ble?.close()
+        }
+        if (wakeLock.isHeld()) {
+            wakeLock.release()
+        }
+        super.onDestroy()
+    }
+
+    companion object {
+        const val DEVICE_PREFERENCES: String = "device"
+        const val LAST_DEVICE: String = "last_connected"
+        private val STORAGE_WORKER: ExecutorService = Executors.newSingleThreadExecutor()
+        @Volatile private var storageFailure: String = ""
+    }
+}
