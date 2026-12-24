@@ -270,8 +270,8 @@ public final class BleTransport {
         }
     }
 
-    double measuredPosition() throws Exception {
-        return Rpc.sliderPosition(call(842, new byte[0], 90));
+    byte[] sliderState() throws Exception {
+        return call(842, new byte[0], 300);
     }
 
     public byte[] call(int method, byte[] body) throws Exception {

@@ -247,6 +247,21 @@ public final class Rpc {
         return value(body(wrapper, 1), field) != 0;
     }
 
+    static final double MOTOR_STOP_C = 60;
+
+    static double motorTemperature(byte[] response) {
+        for (Field f : fields(body(response, 842))) {
+            if (f.number() == 3 && f.wire() == 5) return Float.intBitsToFloat((int) f.value());
+        }
+        return Double.NaN;
+    }
+
+    static void requireCoolMotor(double celsius) {
+        if (!Double.isFinite(celsius)) throw new IllegalStateException("Motor temperature unavailable");
+        if (celsius >= MOTOR_STOP_C) throw new IllegalStateException(
+            String.format(java.util.Locale.ROOT, "Motor auto-stop at %.1f C", celsius));
+    }
+
     static double sliderPosition(byte[] response) {
         byte[] state = body(response, 842);
         if (state.length == 0) throw new IllegalArgumentException("Empty slider state");

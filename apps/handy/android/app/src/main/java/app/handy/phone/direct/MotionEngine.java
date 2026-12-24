@@ -581,6 +581,7 @@ public final class MotionEngine {
     }
 
     public synchronized boolean active() { return touching || preparing || loop != null; }
+    public synchronized boolean preparingPlayback() { return preparing; }
     public synchronized boolean touching() { return touching; }
     public synchronized double position() { return position; }
 

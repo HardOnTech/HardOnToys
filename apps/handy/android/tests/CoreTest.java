@@ -17,6 +17,13 @@ public final class CoreTest {
     }
 
     public static void main(String[] args) throws Exception {
+        double temp = Rpc.motorTemperature(Rpc.message(842, Rpc.decimal(3, 59.5f)));
+        check(temp == 59.5, "Motor temperature in slider response");
+        Rpc.requireCoolMotor(temp);
+        expectFailure(() -> Rpc.requireCoolMotor(60));
+        expectFailure(() -> Rpc.requireCoolMotor(75));
+        expectFailure(() -> Rpc.requireCoolMotor(Rpc.motorTemperature(Rpc.message(842, Rpc.decimal(1, 0.1f)))));
+        expectFailure(() -> Rpc.requireCoolMotor(Double.NaN));
         var plateau = List.of(
             new MotionEngine.Point(0, 0), new MotionEngine.Point(20, 0.5),
             new MotionEngine.Point(40, 1), new MotionEngine.Point(60, 1),

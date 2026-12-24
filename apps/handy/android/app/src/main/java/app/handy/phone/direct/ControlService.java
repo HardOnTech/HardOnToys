@@ -29,9 +29,14 @@ public final class ControlService extends Service {
     static final String LAST_DEVICE = "last_connected";
 
 
+    public enum Phase {
+        Offline, Connecting, Preparing, Ready, Recording, Playing, Stopping, Paused, Fault
+    }
+
     public interface Listener {
         void update(
-            String status,
+            Phase phase,
+            String alert,
             boolean connected,
             boolean armed,
             boolean playbackActive,
@@ -39,6 +44,7 @@ public final class ControlService extends Service {
             boolean speedRamp,
             StrokeHistory history,
             Rpc.Battery battery,
+            double motorC,
             boolean[] slots,
             boolean[] readySlots,
             boolean random,
@@ -88,7 +94,8 @@ public final class ControlService extends Service {
     private volatile boolean measurementFailed;
     private long nextMeasurement;
     private int measurementCount;
-    private int invalidReadings;
+    private volatile double motorC = Double.NaN;
+    private volatile long lastTemperature;
     private long clockOrigin;
     private volatile Listener listener;
     private volatile boolean armed;
@@ -377,8 +384,10 @@ public final class ControlService extends Service {
                 occupied = loops.occupied();
                 for (int i = 0; i < ready.length; i++) ready[i] = occupied[i] && preparedLoops.get(i) != null;
             }
+            Phase phase = phase(activePlayback);
             current.update(
-                displayStatus(),
+                phase,
+                alert(phase),
                 connected,
                 armed,
                 activePlayback,
@@ -386,12 +395,31 @@ public final class ControlService extends Service {
                 speedRampEnabled(),
                 history,
                 connected && ble != null ? ble.battery() : null,
+                currentTemperature(),
                 occupied,
                 ready,
                 randomPlayback,
                 currentSlot
             );
         }
+    }
+
+    private Phase phase(boolean activePlayback) {
+        if (faulted || stopUnconfirmed) return Phase.Fault;
+        if (stopping || disconnecting) return Phase.Stopping;
+        if (!connected) return busy ? Phase.Connecting : Phase.Offline;
+        if (activePlayback && motion.touching()) return Phase.Recording;
+        if (activePlayback && motion.preparingPlayback()) return Phase.Preparing;
+        if (activePlayback) return Phase.Playing;
+        if (pausedLoop != null) return Phase.Paused;
+        return armed ? Phase.Ready : Phase.Preparing;
+    }
+
+    private String alert(Phase phase) {
+        if (phase == Phase.Fault) return displayStatus();
+        String warning = status.contains("not saved") || status.contains("without saving")
+            || status.contains("smoothing failed") ? status : "";
+        return (warning + " " + storageFailure + " " + deviceStorageFailure).trim();
     }
 
     private String displayStatus() {
@@ -452,6 +480,8 @@ public final class ControlService extends Service {
         optionError = "";
         measurementFailed = false;
         history.clearMeasurements();
+        motorC = Double.NaN;
+        lastTemperature = 0;
         state("Connecting...");
         worker.execute(() -> {
             try {
@@ -589,7 +619,8 @@ public final class ControlService extends Service {
                     if (restoreJitter) applyOption(false, true);
                     if (operation != generation.get()) return;
                 }
-                double physical = Rpc.sliderPosition(ble.call(842, new byte[0]));
+                double physical = Rpc.sliderPosition(readSlider());
+                Rpc.requireCoolMotor(motorC);
                 strokeRange.reset(physical);
                 motion.reset(strokeRange.logicalPosition(physical));
                 playing = false;
@@ -604,7 +635,7 @@ public final class ControlService extends Service {
                     if (operation != generation.get()) return;
                     armed = true;
                 }
-                state(pausedLoop == null ? "Ready. Touch records; lift loops." : String.format(
+                state(pausedLoop == null ? "Ready" : String.format(
                     java.util.Locale.ROOT,
                     "Paused. Position report: %.3f, last scheduled: %.3f.",
                     physical,
@@ -927,7 +958,21 @@ public final class ControlService extends Service {
                 arm();
                 return;
             }
-            if (!armed || !motion.active()) return;
+            if (!connected || disconnecting || busy || stopUnconfirmed) return;
+            if (!armed || !motion.active()) {
+                if (SystemClock.elapsedRealtime() - lastTemperature >= 1500) {
+                    try {
+                        readSlider();
+                        if (armed) Rpc.requireCoolMotor(motorC);
+                    } catch (Exception e) {
+                        if (armed) throw e;
+                    }
+                    publish();
+                }
+                return;
+            }
+            if (!playing) readSlider();
+            Rpc.requireCoolMotor(currentTemperature());
             if (!wakeLock.isHeld()) wakeLock.acquire(10 * 60 * 1000L);
             long now = SystemClock.elapsedRealtime();
             motion.checkFresh(now);
@@ -986,8 +1031,9 @@ public final class ControlService extends Service {
             }
             if (!batch.isEmpty()) send(batch);
             // A short queue has the most headroom immediately after an acknowledged write.
-            if (playing && !motion.touching()) samplePosition();
+            if (playing) samplePosition();
             if (!playing && armed && !stopping) {
+                Rpc.requireCoolMotor(currentTemperature());
                 long playRequestedAt = SystemClock.elapsedRealtime();
                 ble.call(
                     863,
@@ -1015,23 +1061,41 @@ public final class ControlService extends Service {
         }
     }
 
-    private void samplePosition() {
-        long start = SystemClock.elapsedRealtime();
-        if (!visible || !showMeasurements || measurementFailed || !armed || stopping || disconnecting
-            || start < nextMeasurement || !timing.canSample((int) (start - playBase), lastSentTime)) return;
-        nextMeasurement = start + 100;
+    private double currentTemperature() {
+        return SystemClock.elapsedRealtime() - lastTemperature < 3000 ? motorC : Double.NaN;
+    }
+
+    private byte[] readSlider() throws Exception {
         try {
-            double position = ble.measuredPosition();
-            invalidReadings = 0;
-            long end = SystemClock.elapsedRealtime();
-            if (showMeasurements && armed && !stopping) {
-                if (history.measure((int) (start + (end - start) / 2 - clockOrigin), position)) measurementCount++;
-            }
-            if (end - start > 65) nextMeasurement = end + 1000;
+            byte[] response = ble.sliderState();
+            motorC = Rpc.motorTemperature(response);
+            return response;
         } catch (Exception error) {
-            // Skip isolated invalid sensor samples without fabricating a position.
-            if (error instanceof IllegalArgumentException && ++invalidReadings < 3) return;
-            invalidReadings = 0;
+            motorC = Double.NaN;
+            throw error;
+        } finally {
+            lastTemperature = SystemClock.elapsedRealtime();
+        }
+    }
+
+    private void samplePosition() throws Exception {
+        long start = SystemClock.elapsedRealtime();
+        if (!armed || stopping || disconnecting) return;
+        boolean graph = visible && showMeasurements && !measurementFailed && !motion.touching();
+        boolean due = start - lastTemperature >= 500;
+        boolean spare = timing.canSample((int) (start - playBase), lastSentTime);
+        // Keep the temperature guard active during touch, hidden and background playback.
+        if (!due && (!graph || start < nextMeasurement || !spare)) return;
+        if (!spare && lastSentTime - (start - playBase) < 120) return;
+        byte[] response = readSlider();
+        Rpc.requireCoolMotor(motorC);
+        long end = SystemClock.elapsedRealtime();
+        nextMeasurement = end + (end - start > 65 ? 200 : 0);
+        if (!graph || !armed || stopping) return;
+        try {
+            double position = Rpc.sliderPosition(response);
+            if (history.measure((int) (start + (end - start) / 2 - clockOrigin), position)) measurementCount++;
+        } catch (IllegalArgumentException error) {
             measurementFailed = true;
             Log.w("HandyDirect", "Position overlay suspended", error);
         }
@@ -1110,6 +1174,7 @@ public final class ControlService extends Service {
                     "Stop before disconnect failed",
                     error
                 );
+                stopUnconfirmed = true;
                 state("Stop NOT confirmed; use the device button.");
             } finally {
                 if (ble != null) ble.close();

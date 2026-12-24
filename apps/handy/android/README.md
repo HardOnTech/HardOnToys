@@ -55,9 +55,13 @@ permission confirmations; no certificate installation is needed.
    slot starts new playback. Square Play and Stop buttons overlay the
    lower-left corner of the graph, with Play above Stop. Saved slots persist
    across Stop, disconnect, and app restarts.
-   **Disconnect** attempts Stop first. On battery-equipped devices the button
-   shows the Handy battery percentage and a lightning bolt while charging.
-   The app reads the level on connection and listens for battery changes.
+   **Disconnect** attempts Stop first. The header shows battery and thermometer
+   icons with colour-coded values. Battery charge is amber at 10–20% and
+   red below 10%. The motor reading is amber at 60 °C and red at 70 °C.
+   The service requests Stop at 60 °C or when motor temperature is missing
+   or stale. After a thermal fault, let the motor cool and reconnect before
+   resuming manually. This software check depends on Bluetooth and the
+   device sensor. Keep the hardware Stop accessible.
 
 The paused phase is estimated from the Bluetooth playback timeline, not
 measured device feedback. A Stop sent while touching discards the unfinished
@@ -122,13 +126,14 @@ position. Horizontal spacing follows target timestamps. The connecting line
 is a visual guide. Smaller gray dots extend the last target during pauses.
 Enable **Measured position** to compare orange slider readings with the blue
 targets during recorded playback. Readings are timestamped using the estimated
-device playback clock. The app attempts at most ten reads per second while
-visible, after motion writes and only with spare queue capacity. The overlay
+device playback clock. The app samples after motion writes when the
+queue permits. Temperature checks continue when the graph is off, during
+touch input and during background playback. The overlay
 uses the recorded playback queue even at short intervals, which can add
 about 200 ms to the time before a control change takes effect. A missing
 orange segment means there were no recent readings. It does not imply a stop.
-The app skips isolated invalid sensor readings. If the overlay suspends after
-repeated invalid readings or a Bluetooth error, tap the checkbox to retry.
+If an invalid position suspends the overlay, tap its checkbox to retry.
+Temperature or communication faults stop playback independently of the overlay.
 
 The dropdown shows the firmware revision if available. On connection the app
 reads the active motion profile on supported firmware (RPC 2019). The label

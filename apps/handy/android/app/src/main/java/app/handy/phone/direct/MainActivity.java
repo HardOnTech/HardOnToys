@@ -44,7 +44,10 @@ import java.util.Locale;
 public final class MainActivity extends Activity {
     private final Handler main = new Handler(Looper.getMainLooper());
     private ControlService control;
-    private TextView status;
+    private TextView status, title, charge, temperature;
+    private View sensorDivider, statusDivider;
+    private long localAlertUntil;
+    private boolean faultVisible;
     private TextView firmwareLabel;
     private CheckBox scriptSpeed;
     private CheckBox jitterFilter;
@@ -110,18 +113,16 @@ public final class MainActivity extends Activity {
             strokeRangeTop.setEnabled(true);
             strokeRange.setProgress(control.strokeRangePercent() - 50);
             strokeRange.setEnabled(true);
-            control.listen((message, ready, active, playbackActive, speedPercent, rampOn, history, battery, occupied, readySlots, randomOn, currentSlot) -> main.post(() -> {
-                status.setText(message);
+            control.listen((phase, alert, ready, active, playbackActive, speedPercent, rampOn, history, battery, motorC, occupied, readySlots, randomOn, currentSlot) -> main.post(() -> {
                 connected = ready;
+                showPhase(phase, alert);
                 armed = active;
                 if (!active) {
                     stroke.pointer = -1;
                     main.removeCallbacks(stroke.keepalive);
                 }
                 String caption = ready ? "Disconnect" : "Connect";
-                if (ready && battery != null) {
-                    caption += "\n" + (battery.charging() ? "\u26a1 " : "Battery ") + battery.level() + "%";
-                }
+                updateHealth(ready, battery, motorC);
                 if (!caption.contentEquals(connect.getText())) connect.setText(caption);
                 setMotionButtonState(play, control != null && control.canPlay(), 0xff15803d);
                 setMotionButtonState(stop, ready && (!active || playbackActive), 0xffb91c1c);
@@ -133,9 +134,19 @@ public final class MainActivity extends Activity {
                 for (int i = 0; i < slots.length; i++) {
                     int visibility = occupied[i] ? View.VISIBLE : View.GONE;
                     if (slots[i].getVisibility() != visibility) slots[i].setVisibility(visibility);
-                    String label = Integer.toString(i + 1) + (readySlots[i] ? "" : "...") + (i == currentSlot ? " *" : "");
-                    if (!slots[i].getText().toString().equals(label)) slots[i].setText(label);
-                    slots[i].setContentDescription("Slot " + (i + 1) + (readySlots[i] ? ", ready" : ", smoothing not ready"));
+                    boolean playing = i == currentSlot && phase == ControlService.Phase.Playing;
+                    boolean paused = i == currentSlot && phase == ControlService.Phase.Paused;
+                    String label = Integer.toString(i + 1) + (readySlots[i] ? "" : "…");
+                    if (!label.contentEquals(slots[i].getText())) slots[i].setText(label);
+                    int tint = playing ? 0xff15803d : paused ? 0xff92400e : 0xff4b5563;
+                    ColorStateList colors = slots[i].getBackgroundTintList();
+                    if (colors == null || colors.getDefaultColor() != tint) {
+                        slots[i].setBackgroundTintList(ColorStateList.valueOf(tint));
+                        slots[i].setTextColor(Color.WHITE);
+                    }
+                    slots[i].setSelected(playing);
+                    slots[i].setContentDescription("Slot " + (i + 1) + (playing ? ", playing"
+                        : paused ? ", paused" : readySlots[i] ? ", ready" : ", smoothing not ready"));
                 }
                 random.setEnabled(active);
                 randomEnabled = randomOn;
@@ -161,6 +172,7 @@ public final class MainActivity extends Activity {
             control = null;
             updateDeviceOptions(false);
             connect.setText("Connect");
+            updateHealth(false, null, Double.NaN);
             loopSpeed.setEnabled(false);
             speedRamp.setEnabled(false);
             smoothingStrength.setEnabled(false);
@@ -176,7 +188,7 @@ public final class MainActivity extends Activity {
             connected = false;
             stroke.history.update(stroke.history.position(), false);
             stroke.updateGraph(stroke.history);
-            status.setText("Control service stopped. Use the device button if motion continues.");
+            showPhase(ControlService.Phase.Fault, "Control service stopped. Use the device button if motion continues.");
         }
     };
 
@@ -264,11 +276,15 @@ public final class MainActivity extends Activity {
         controls.addOnLayoutChangeListener((view, left, topEdge, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> scrollThumb.invalidate());
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title = new TextView(this);
+        title = new TextView(this);
         title.setText("Handy Phone Direct");
         title.setTextSize(16);
         title.setSingleLine(true);
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        charge = indicator(header, R.drawable.ic_battery);
+        sensorDivider = addDivider(header);
+        temperature = indicator(header, R.drawable.ic_temperature);
+        statusDivider = addDivider(header);
         header.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
         connect = new Button(this);
         connect.setText("Connect");
@@ -285,6 +301,15 @@ public final class MainActivity extends Activity {
         settings.setContentDescription("Show settings");
         header.addView(settings, new LinearLayout.LayoutParams(dp(48), dp(48)));
         root.addView(header);
+        status = new TextView(this);
+        status.setVisibility(View.INVISIBLE);
+        status.setLines(2);
+        status.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        status.setPadding(dp(10), dp(3), dp(10), dp(3));
+        status.setMovementMethod(android.text.method.ScrollingMovementMethod.getInstance());
+        status.setVerticalScrollBarEnabled(true);
+        status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        root.addView(status, new LinearLayout.LayoutParams(-1, -2));
         root.addView(
             controlsArea,
             new LinearLayout.LayoutParams(
@@ -302,9 +327,6 @@ public final class MainActivity extends Activity {
             settings.setContentDescription(show ? "Hide settings" : "Show settings");
             if (show) top.post(() -> top.smoothScrollTo(0, 0));
         });
-        status = new TextView(this);
-        status.setText("Connect a Handy in FW4 BLE mode. Stop the desktop controller first.");
-        controls.addView(status);
         loopSpeedLabel = new TextView(this);
         controls.addView(loopSpeedLabel);
         LinearLayout speedRow = new LinearLayout(this);
@@ -356,14 +378,17 @@ public final class MainActivity extends Activity {
                 speedDragging = false;
             }
         });
+        LinearLayout advanced = new LinearLayout(this);
+        advanced.setOrientation(LinearLayout.VERTICAL);
+        advanced.setVisibility(View.GONE);
         smoothingLabel = new TextView(this);
-        settingsPanel.addView(smoothingLabel);
+        advanced.addView(smoothingLabel);
         smoothingStrength = new SeekBar(this);
         enlargeThumb(smoothingStrength);
         smoothingStrength.setMax(100);
         smoothingStrength.setProgress(100);
         smoothingStrength.setEnabled(false);
-        settingsPanel.addView(smoothingStrength);
+        advanced.addView(smoothingStrength);
         updateSmoothingLabel(100);
         smoothingStrength.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
@@ -383,13 +408,13 @@ public final class MainActivity extends Activity {
             public void onStopTrackingTouch(SeekBar seekBar) {}
         });
         reductionLabel = new TextView(this);
-        settingsPanel.addView(reductionLabel);
+        advanced.addView(reductionLabel);
         reduction = new SeekBar(this);
         enlargeThumb(reduction);
         reduction.setMax(200);
         reduction.setProgress(10);
         reduction.setEnabled(false);
-        settingsPanel.addView(reduction);
+        advanced.addView(reduction);
         updateReductionLabel(10);
         reduction.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
@@ -409,13 +434,13 @@ public final class MainActivity extends Activity {
             public void onStopTrackingTouch(SeekBar seekBar) {}
         });
         minimumSpeedLabel = new TextView(this);
-        settingsPanel.addView(minimumSpeedLabel);
+        advanced.addView(minimumSpeedLabel);
         minimumSpeed = new SeekBar(this);
         enlargeThumb(minimumSpeed);
         minimumSpeed.setMax(20);
         minimumSpeed.setProgress(0);
         minimumSpeed.setEnabled(false);
-        settingsPanel.addView(minimumSpeed);
+        advanced.addView(minimumSpeed);
         updateMinimumSpeedLabel(0);
         minimumSpeed.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
@@ -435,13 +460,13 @@ public final class MainActivity extends Activity {
             public void onStopTrackingTouch(SeekBar seekBar) {}
         });
         bluetoothGapLabel = new TextView(this);
-        settingsPanel.addView(bluetoothGapLabel);
+        advanced.addView(bluetoothGapLabel);
         bluetoothGap = new SeekBar(this);
         enlargeThumb(bluetoothGap);
         bluetoothGap.setMax(BlePointReducer.progressFor(BlePointReducer.MAX_GAP_MS));
         bluetoothGap.setProgress(BlePointReducer.progressFor(100));
         bluetoothGap.setEnabled(false);
-        settingsPanel.addView(bluetoothGap);
+        advanced.addView(bluetoothGap);
         updateBluetoothGapLabel(100);
         bluetoothGap.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
@@ -496,10 +521,26 @@ public final class MainActivity extends Activity {
             @Override
             public void onStopTrackingTouch(SeekBar seekBar) {}
         });
+        Button advancedToggle = new Button(this);
+        advancedToggle.setAllCaps(false);
+        advancedToggle.setText("▸ Advanced");
+        advancedToggle.setContentDescription("Expand advanced settings");
+        settingsPanel.addView(advancedToggle);
+        settingsPanel.addView(advanced);
+        advancedToggle.setOnClickListener(view -> {
+            boolean expand = advanced.getVisibility() != View.VISIBLE;
+            advanced.setVisibility(expand ? View.VISIBLE : View.GONE);
+            advancedToggle.setText(expand ? "▾ Advanced" : "▸ Advanced");
+            advancedToggle.setContentDescription(expand
+                ? "Collapse advanced settings" : "Expand advanced settings");
+            if (expand) top.post(() -> top.smoothScrollTo(0,
+                Math.min(settingsPanel.getTop() + advancedToggle.getTop(),
+                    Math.max(top.getScrollY(), settingsPanel.getBottom() - top.getHeight()))));
+        });
         firmwareLabel = new TextView(this);
-        settingsPanel.addView(firmwareLabel);
+        advanced.addView(firmwareLabel);
         LinearLayout options = new LinearLayout(this);
-        settingsPanel.addView(options);
+        advanced.addView(options);
         scriptSpeed = new CheckBox(this);
         scriptSpeed.setText("Script speed");
         scriptSpeed.setOnClickListener(v -> {
@@ -517,10 +558,10 @@ public final class MainActivity extends Activity {
         measuredPosition.setOnClickListener(v -> {
             if (control != null) control.setOverlay(measuredPosition.isChecked());
         });
-        settingsPanel.addView(measuredPosition);
+        advanced.addView(measuredPosition);
         updateDeviceOptions(false);
         TextView help = new TextView(this);
-        help.setText("Touch records; lift saves and loops. Tap a slot to play; hold to clear.");
+        help.setText("Tap a slot to play; hold to clear.");
         help.setPadding(
             0,
             8,
@@ -543,7 +584,7 @@ public final class MainActivity extends Activity {
                         if (control == null) throw new IllegalStateException("Connect Bluetooth first");
                         control.selectLoop(slot);
                     } catch (RuntimeException error) {
-                        status.setText(error.getMessage());
+                        showStatus("Error: " + error.getMessage());
                     }
                 });
                 slots[slot].setOnLongClickListener(view -> {
@@ -551,7 +592,7 @@ public final class MainActivity extends Activity {
                         if (control == null) throw new IllegalStateException("Control service is unavailable");
                         control.clearLoop(slot);
                     } catch (java.io.IOException | RuntimeException error) {
-                        status.setText(error.getMessage());
+                        showStatus("Error: " + error.getMessage());
                     }
                     return true;
                 });
@@ -573,7 +614,7 @@ public final class MainActivity extends Activity {
                 if (control == null) throw new IllegalStateException("Connect Bluetooth first");
                 control.setRandomPlayback(!randomEnabled);
             } catch (RuntimeException error) {
-                status.setText(error.getMessage());
+                showStatus("Error: " + error.getMessage());
             }
         });
         FrameLayout strokeArea = new FrameLayout(this);
@@ -672,7 +713,7 @@ public final class MainActivity extends Activity {
                 if (control == null) throw new IllegalStateException("Connect Bluetooth first");
                 control.play();
             } catch (RuntimeException error) {
-                status.setText(error.getMessage());
+                showStatus("Error: " + error.getMessage());
             }
         });
         stop.setOnClickListener(view -> {
@@ -701,8 +742,119 @@ public final class MainActivity extends Activity {
                 serviceConnection,
                 BIND_AUTO_CREATE
             );
-            if (!bound) status.setText("Control service is unavailable. Press Connect Bluetooth to try again.");
+            if (!bound) showStatus("Control service is unavailable. Press Connect Bluetooth to try again.");
         }
+    }
+
+    private TextView indicator(LinearLayout header, int icon) {
+        TextView view = new TextView(this);
+        view.setTextSize(14);
+        view.setGravity(Gravity.CENTER);
+        view.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0);
+        view.setCompoundDrawablePadding(0);
+        view.setVisibility(View.GONE);
+        header.addView(view, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(48)));
+        return view;
+    }
+
+    private static int indicatorColor(int level) {
+        return switch (level) {
+            case 0 -> 0xff75e8ae;
+            case 1 -> 0xffffd071;
+            case 2 -> 0xffff9797;
+            default -> 0xffbcc8d6;
+        };
+    }
+
+    private void reading(TextView view, String name, String value, int level) {
+        int color = indicatorColor(level);
+        if (view.getCurrentTextColor() != color) {
+            view.setTextColor(color);
+            view.setCompoundDrawableTintList(ColorStateList.valueOf(color));
+        }
+        if (!value.contentEquals(view.getText())) {
+            view.setText(value);
+            view.setContentDescription(name + " " + value + (level == 2 ? ", critical" : level == 1 ? ", warning" : ""));
+        }
+    }
+
+    private View addDivider(LinearLayout header) {
+        View divider = new View(this);
+        divider.setBackgroundColor(0xffbcc8d6);
+        divider.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        divider.setVisibility(View.GONE);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                dp(1), charge.getCompoundDrawablesRelative()[0].getIntrinsicHeight());
+        params.setMargins(dp(4), 0, dp(4), 0);
+        header.addView(divider, params);
+        return divider;
+    }
+
+    private void showPhase(ControlService.Phase phase, String alert) {
+        statusDivider.setVisibility(connected ? View.VISIBLE : View.GONE);
+        String caption = phase == ControlService.Phase.Offline ? "Handy Phone Direct" : phase.name();
+        if (!caption.contentEquals(title.getText())) title.setText(caption);
+        int color = switch (phase) {
+            case Ready, Playing -> indicatorColor(0);
+            case Paused, Stopping -> indicatorColor(1);
+            case Fault -> indicatorColor(2);
+            case Recording -> 0xffffb454;
+            case Connecting, Preparing -> 0xff91caff;
+            default -> indicatorColor(-1);
+        };
+        if (title.getCurrentTextColor() != color) title.setTextColor(color);
+        faultVisible = phase == ControlService.Phase.Fault;
+        if (!alert.isEmpty()) localAlertUntil = 0;
+        if (android.os.SystemClock.elapsedRealtime() >= localAlertUntil) {
+            showBanner(alert, faultVisible);
+        }
+    }
+
+    private void showStatus(String message) {
+        if (faultVisible) return;
+        localAlertUntil = android.os.SystemClock.elapsedRealtime() + 4000;
+        showBanner(message, message.startsWith("Error:") || message.startsWith("Control service")
+            || message.contains("failed") || message.contains("revoked"));
+        status.postDelayed(() -> {
+            if (localAlertUntil != 0 && android.os.SystemClock.elapsedRealtime() >= localAlertUntil) {
+                localAlertUntil = 0;
+                showBanner("", false);
+            }
+        }, 4000);
+    }
+
+    private void showBanner(String message, boolean fault) {
+        if (message.isEmpty()) {
+            status.setVisibility(View.INVISIBLE);
+            return;
+        }
+        int color = indicatorColor(fault ? 2 : 1);
+        if (status.getCurrentTextColor() != color) {
+            status.setTextColor(color);
+            status.setBackgroundColor(fault ? 0xff521c24 : 0xff49320f);
+        }
+        if (!message.contentEquals(status.getText()) || status.getVisibility() != View.VISIBLE) {
+            status.setText(message);
+            status.scrollTo(0, 0);
+        }
+        status.setVisibility(View.VISIBLE);
+    }
+
+    private void updateHealth(boolean ready, Rpc.Battery battery, double c) {
+
+        temperature.setVisibility(ready ? View.VISIBLE : View.GONE);
+        charge.setVisibility(ready && battery != null ? View.VISIBLE : View.GONE);
+        sensorDivider.setVisibility(charge.getVisibility());
+        if (!ready) return;
+        if (battery != null) {
+            int n = battery.level();
+            reading(charge, "Battery", (battery.charging() ? "\u26a1" : "") + n + "%",
+                n < 10 ? 2 : n <= 20 ? 1 : 0);
+        }
+        boolean valid = Double.isFinite(c);
+        reading(temperature, "Motor temperature", valid
+            ? String.format(java.util.Locale.ROOT, "%.1f\u00b0C", c) : "\u2014",
+            !valid ? -1 : c >= 70 ? 2 : c >= Rpc.MOTOR_STOP_C ? 1 : 0);
     }
 
     private int dp(int value) {
@@ -949,7 +1101,7 @@ public final class MainActivity extends Activity {
             ));
             control.connectIfIdle(address);
         } catch (RuntimeException error) {
-            main.post(() -> status.setText("Automatic connection failed: " + error.getMessage()));
+            main.post(() -> showStatus("Automatic connection failed: " + error.getMessage()));
         }
     }
 
@@ -975,26 +1127,26 @@ public final class MainActivity extends Activity {
                 BIND_AUTO_CREATE
             );
             else reconnectSavedDevice();
-            if (!bound) status.setText("Control service is unavailable. Press Connect Bluetooth to try again.");
+            if (!bound) showStatus("Control service is unavailable. Press Connect Bluetooth to try again.");
             return;
         }
         if (requestCode == 2) autoConnectAddress = null;
-        status.setText(hasPermissions() ? "Permissions granted. Press Connect Bluetooth." : "Bluetooth and notification permissions are needed for safe background control.");
+        showStatus(hasPermissions() ? "" : "Bluetooth and notification permissions are needed for safe background control.");
     }
 
     private void selectDevice() {
         if (Build.VERSION.SDK_INT >= 31 && (checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN) != PackageManager.PERMISSION_GRANTED
             || checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED)) {
-            status.setText("Bluetooth permissions were revoked. Grant them before connecting.");
+            showStatus("Bluetooth permissions were revoked. Grant them before connecting.");
             return;
         }
         if (Build.VERSION.SDK_INT < 31 && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-            status.setText("Location permission is needed for Bluetooth scanning on this Android version.");
+            showStatus("Location permission is needed for Bluetooth scanning on this Android version.");
             return;
         }
         android.bluetooth.BluetoothAdapter adapter = getSystemService(BluetoothManager.class).getAdapter();
         if (adapter == null || !adapter.isEnabled()) {
-            status.setText("Enable Bluetooth in phone Settings, then Connect again.");
+            showStatus("Enable Bluetooth in phone Settings, then Connect again.");
             return;
         }
         scanner = adapter.getBluetoothLeScanner();
@@ -1013,7 +1165,7 @@ public final class MainActivity extends Activity {
                 try {
                     control.connect(devices.get(which).getAddress());
                 } catch (RuntimeException error) {
-                    status.setText(error.getMessage());
+                    showStatus("Error: " + error.getMessage());
                 }
             }
                 ).setNegativeButton(
@@ -1031,7 +1183,7 @@ public final class MainActivity extends Activity {
             () -> {
             stopScan();
             if (deviceDialog != null && deviceDialog.isShowing() && devices.isEmpty()) {
-                status.setText("No Handy found. Use FW4 BLE (not Legacy BLE), and close other Bluetooth controllers.");
+                showStatus("No Handy found. Use FW4 BLE (not Legacy BLE), and close other Bluetooth controllers.");
                 deviceDialog.dismiss();
             }
         },
@@ -1047,7 +1199,7 @@ public final class MainActivity extends Activity {
         ) {
             BluetoothDevice device = result.getDevice();
             if (Build.VERSION.SDK_INT >= 31 && checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
-                status.setText("Bluetooth permission was revoked.");
+                showStatus("Bluetooth permission was revoked.");
                 stopScan();
                 return;
             }
@@ -1059,7 +1211,7 @@ public final class MainActivity extends Activity {
 
         @Override
         public void onScanFailed(int code) {
-            status.setText("Bluetooth scan failed (" + code + ")");
+            showStatus("Bluetooth scan failed (" + code + ")");
             if (deviceDialog != null) deviceDialog.dismiss();
         }
     };
@@ -1067,7 +1219,7 @@ public final class MainActivity extends Activity {
     private void stopScan() {
         if (scanner != null) {
             if (Build.VERSION.SDK_INT >= 31 && checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN) != PackageManager.PERMISSION_GRANTED) {
-                status.setText("Bluetooth scan permission was revoked.");
+                showStatus("Bluetooth scan permission was revoked.");
             } else {
                 scanner.stopScan(scanCallback);
             }
