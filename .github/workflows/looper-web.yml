@@ -28,6 +28,6 @@ jobs:
           node-version: '22.22.0'
       - run: npm ci
       - run: npm test
-      - run: node tests/browser.mjs
+      - run: node tests/browser.mjs && node tests/install.mjs
         env:
           CHANNEL: chrome

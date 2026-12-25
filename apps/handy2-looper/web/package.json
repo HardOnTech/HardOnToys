@@ -4,15 +4,15 @@
   "type": "module",
   "version": "0.1.0-beta.1",
   "scripts": {
-    "build": "tsc --noEmit && node build.mjs",
+    "build": "tsc --noEmit && tsc -p worker && node build.mjs",
     "test": "npm run build && node --test tests/*.test.mjs",
-    "format": "prettier --write src tests build.mjs package.json tsconfig.json"
+    "format": "prettier --write src worker tests build.mjs package.json tsconfig.json"
   },
   "devDependencies": {
-    "esbuild": "0.28.2",
-    "typescript": "5.9.3",
     "@types/web-bluetooth": "0.0.21",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.56.1",
     "prettier": "3.6.2",
-    "playwright-core": "1.56.1"
+    "typescript": "5.9.3"
   }
 }

@@ -41,3 +41,11 @@ Loops and preferences are local to the browser profile and origin. Pages on a sh
 The synthetic fixture in `tests/android.json` contains 20 ms samples and expected values from Android's LoopSmoother, MotionEngine.simplify at 0.70%, then LoopTiming.retime at 20%/s, 0.25× and 50% range. The tests compare smoothing to 1e-12 and exact retained timestamps. Edge on Windows was tested with mock FW4 responses only. Actual Bluetooth throughput and physical stopping need operator verification.
 
 [Preview notes](docs/releases/0.1.0-beta.1.md) · [Android app](../android/README.md) · [Motion Lab](../docs/motion-lab.md)
+
+## Install on Edge for Android
+
+Installation needs the hosted HTTPS page. It is not available from a downloaded HTML file. Once the site is published, open it in Edge, expand Settings and tap **Install app** if it appears. Otherwise look in the browser menu for an install or home-screen action. Availability and menu names vary. A shortcut may still open in a tab. Check Bluetooth separately in the installed app. Installation does not grant Bluetooth access. iOS browsers may offer a home-screen shortcut without Web Bluetooth support.
+
+Open online once to cache the interface. Stop and disconnect before closing all app windows for an update. Reopen online to update the cached version. Startup never restores a connection or starts playback. To remove the app, use your device’s app settings. Removing site data may also delete loops and preferences.
+
+The hosted bundle needs index.html, sw.js, manifest.webmanifest and both PNG icons in the same project folder. Use a dedicated app subdirectory. The worker caches only the shell within its scope. Local validation uses `node tests/install.mjs` to test a nested localhost deployment with a synthetic install event, offline reload and a waiting update. Physical Android installation remains unverified.
