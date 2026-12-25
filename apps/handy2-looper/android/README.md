@@ -1,0 +1,287 @@
+# <img src="docs/images/looper-icon.png" width="48" alt="" align="absmiddle"> Handy2 Looper
+
+HardOnTech is an independent open-source project. It is not affiliated with, endorsed by, or sponsored by any device manufacturer. All trademarks and product names belong to their respective owners.
+
+Handy2 Looper is designed to make it easy to control the device with the thumb of the hand holding your phone. **The current layout is right-handed only.** Hold the phone in your right hand, move your thumb up and down on the lower graph to record a motion, then lift your thumb to loop it. Touching the graph can start movement immediately.
+
+The Kotlin Android app stores up to ten loops locally. It communicates directly with the Handy2 over FW4 HSP.
+
+**[Read the user manual](docs/user-manual.md)** or tap **?** at the top right of the app for the same guide offline. Opening help leaves playback running and keeps Stop available. Tap **×** or Android Back to return.
+
+> **Use at your own risk.** Unexpected motion or loss of control can cause injury or damage. To the fullest extent allowed by law, the authors and maintainers accept no liability for injury or damage and do not provide hardware repair, replacement or reimbursement. Read the [safety disclaimer](../docs/SAFETY.md) and [Handy's overclocking warning](https://intercom.help/ohdoki/en/articles/12084133-how-to-overclock-your-handy-2) before experimenting.
+
+[Device requirements and firmware settings](../docs/device-requirements.md) · [Motion Lab results](../docs/motion-lab.md) · [Tracking issue](https://github.com/HardOnTech/HardOnToys/issues/1)
+
+## Install on your Android phone
+
+You’ll need Android 8 or later, Bluetooth Low Energy and a Handy2. We tested the Handy2 Pro with firmware 4.4.0. The original Handy is unsupported. You can leave the factory settings in place.
+
+**The first signed preview is in preparation.** [Read the preview notes](docs/releases/1.2.0-beta.1.md) or [follow progress](https://github.com/HardOnTech/HardOnToys/issues/4). If there’s no APK under Releases, there’s nothing to install yet.
+
+1. Open [HardOnToys Releases](https://github.com/HardOnTech/HardOnToys/releases) in your phone’s browser. Choose the newest **Handy2 Looper** entry. **Pre-release** means a test version. Read its known issues first.
+2. Expand **Assets** and tap the file ending in **.apk**. Skip the source code and checksum files.
+3. Open **Downloads** on your phone, tap the APK and choose **Install**. If prompted, check that the file came from this repository before allowing installation from your browser or file manager. [Turn that permission off again](https://support.google.com/pixelphone/answer/7391672?hl=en) afterward. Keep Play Protect enabled.
+4. Tap **Open** and follow the steps below before touching the graph.
+
+**Updating?** Download the newer APK and choose **Update**. If Android reports a conflict, stop. A locally built copy may have a different signature. Uninstalling can erase your saved loops and settings.
+
+### Your first loop
+
+1. Read the [safety guide](../docs/SAFETY.md). Secure the device, leave it unloaded, clear the full travel path and keep its physical Stop control within reach.
+2. Close other controller apps. Turn on Bluetooth on your phone. Wait for the Handy2 to finish starting up and select **BLE** or **Wi-Fi + BLE** on the device.
+3. Open Handy2 Looper, tap **Connect**, allow the requested permissions and choose your Handy2. Wait for **Ready**.
+4. Find **Stop** on the right above the graph. Leave **Auto** off. **Touching the graph can start movement immediately.** Drag your thumb up and down a short distance, then lift it to repeat the motion.
+5. Tap **Stop** and check that motion has ceased. If it continues or the app says **Stop NOT confirmed**, use the physical Stop immediately. Tap **Disconnect** when finished.
+
+Tap **?** for the [offline manual](docs/user-manual.md). Opening help leaves playback running.
+
+## Screenshots
+
+| Ready | Settings | Advanced |
+| --- | --- | --- |
+| <img src="docs/images/looper-connected.png" width="270" alt="Ten saved loops with Shuffle, Play and Stop above the graph"> | <img src="docs/images/looper-settings.png" width="270" alt="Blue settings button and stroke range controls"> | <img src="docs/images/looper-advanced.png" width="270" alt="Advanced highlighted with smoothing strength, point reduction, minimum speed and Bluetooth interval"> |
+
+| Playing with Shuffle | Paused | Stop from help |
+| --- | --- | --- |
+| <img src="docs/images/handy2-looper.png" width="270" alt="Shuffle is blue and slot 9 is green while playing"> | <img src="docs/images/looper-paused.png" width="270" alt="Paused with slot 9 in amber and Play enabled"> | <img src="docs/images/looper-help-playing.png" width="270" alt="While reading help, the active Stop button stays red at the bottom right"> |
+
+| Device options | Offline help |
+| --- | --- |
+| <img src="docs/images/looper-options.png" width="270" alt="Scrolled settings with firmware, Script speed, Jitter filter and Measured position"> | <img src="docs/images/looper-help.png" width="270" alt="Offline user manual with Stop at the bottom right"> |
+
+These screenshots show Handy2 Looper 1.1 on a Samsung Galaxy S25 Ultra connected to a Handy2 Pro running firmware 4.4.0. They show a saved 0.25× speed and full stroke range. New installs start at 1.00× and full range.
+
+The wide **Shuffle** button can start a prepared loop immediately. Turning Shuffle off leaves the current loop playing. Tap **Stop** to pause. Tap a numbered slot to play it directly. The active slot turns green. **Stop** pauses a saved loop and turns the slot amber. **Play** resumes it. The entire graph below the buttons is touch-sensitive, including the lower-left corner where older builds placed Stop.
+
+During playback, blue dots show targets acknowledged by the device. The orange line connects sampled positions. Turn on **Measured position** under **Advanced** to compare the two. See [Bluetooth fault](#bluetooth-fault) if the phone cannot confirm a stop.
+
+## Build and test
+
+Open this directory in Android Studio or use the commands below from `apps/handy2-looper/android`.
+
+| Requirement | Setup |
+| --- | --- |
+| Bash on all platforms | Linux and macOS can use Bash in a terminal. On Windows install [Git for Windows](https://gitforwindows.org/) and open **Git Bash**. |
+| JDK 17 | Set `JAVA_HOME` to the JDK directory. Check `java -version`. |
+| Android SDK | Install platform 35, build tools 35.0.0 and platform tools. Accept the SDK licences. Set `ANDROID_HOME` to the SDK directory or configure `sdk.dir` in a local `local.properties`. |
+| Gradle | The wrapper pins Gradle 8.7. The first run downloads Gradle and build dependencies. |
+
+On Windows, use Windows paths with forward slashes in Git Bash, for example `export ANDROID_HOME="C:/Users/your-name/AppData/Local/Android/Sdk"`. On Linux and macOS use native absolute paths. Add the SDK's `platform-tools` directory to your PATH to use `adb`.
+
+```bash
+./test.sh
+./build-apk.sh
+```
+
+Gradle bundles [docs/user-manual.md](docs/user-manual.md) as the offline manual. After editing it, rebuild and reinstall the APK to update **?** on the phone. The repository and app share one source file.
+
+The test script runs the local JVM tests without a phone. The build script runs the tests, Android lint and a debug APK build. Find the APK in `dist/handy2-looper.apk`. Both scripts use Bash and the bundled wrapper. The app code is under `src/main/kotlin` and the JUnit tests under `tests/kotlin`.
+
+## Install and use
+
+These USB installation steps are for developers. For a phone-only installation, see [Install on your Android phone](#install-on-your-android-phone).
+
+Enable USB debugging, authorize your computer and check the connected device before installing.
+
+```bash
+adb devices
+adb install -r dist/handy2-looper.apk
+```
+
+The application ID remains `app.handy.phone.direct`. Use the same signing key as the installed app to preserve recordings. If the signatures differ, stop and back up your data before considering an uninstall. Keep recordings, SDK paths and signing keys local.
+
+1. Stop the existing desktop/cloud controller and close other Bluetooth clients.
+2. Put the device in **FW4 BLE or Wi-Fi+BLE**, not Legacy BLE.
+3. Open Handy2 Looper and grant Nearby devices and notification permissions.
+   Android 8–11 also require location permission (and may require Location to be
+   enabled) for BLE scanning.
+4. **Connect** and select the device. After a successful connection,
+   the app remembers it and attempts to reconnect on a later app launch.
+   If Bluetooth or permissions are unavailable, enable them and connect manually. The device
+   is prepared automatically. Connecting does not start motion.
+5. Touch the stroke area below the controls to record; lift to loop. Each
+   recording fills the lowest empty slot, up to 10. A new touch replaces playback
+   without restarting the device stream.
+6. Tap a slot to play it; hold a slot to clear it. Turn **Shuffle** on to choose
+   another saved loop after each cycle; the button is highlighted while on.
+   Turn it off or tap a slot to stop random selection. Loop changes blend from
+   the last scheduled motion. The loop-speed
+   slider adjusts playback from 0.25x to 2.00x (default 1.00x), without changing
+   live touch input or the stored recording. Changes take effect after the
+   already queued Bluetooth motion. Check **Auto** to increase the speed
+   linearly to 2.00x over a random 5–12 minutes. Dragging pauses the increase;
+   releasing the slider starts a new random 5–12 minute ramp from that speed.
+   Auto stays checked at 2.00x until turned off. It continues while paused or
+   in the background for as long as the service remains running.
+7. The red square **Stop** button sends a device Stop and pauses the loop.
+   The app prepares the device again without starting motion. **Play**
+   resumes the loop near its paused phase; touching the stroke area or tapping a
+   slot starts new playback. The fixed row above the graph has a wide **Shuffle** button on the left,
+   followed by **Play** and **Stop** on the right. The whole graph is touch-sensitive. Saved slots persist
+   across Stop, disconnect, and app restarts.
+   **Disconnect** attempts Stop first. The header shows battery and thermometer
+   icons with colour-coded values. Battery charge is amber at 10–20% and
+   red below 10%. The motor reading is amber at 60 °C and red at 70 °C.
+   The service requests Stop at 60 °C or when motor temperature is missing
+   or stale. After a thermal fault, let the motor cool and reconnect before
+   resuming manually. This software check depends on Bluetooth and the
+   device sensor. Keep the hardware Stop accessible.
+
+The paused phase is estimated from the Bluetooth playback timeline, not
+measured device feedback. A Stop sent while touching discards the unfinished
+recording. Resume is only available for the current app session; reconnecting or
+restarting the service never starts motion automatically.
+
+Tap **☰** to expand settings. Both **☰** and **Advanced** turn blue while their sections are open. Swipe up in the controls or drag the scrollbar to reach the lower options.
+
+The app saves the manual speed, Auto, stroke settings and Advanced controls as you change them. Auto starts a fresh ramp from the saved speed on service startup. Playback never resumes automatically. New installs use 100% smoothing, 0.70% reduction and an 80 ms maximum interval. Minimum loop speed, Script speed, Jitter filter and Measured position start off.
+
+The range defaults to 100%; at 50%, input and loop positions are scaled into
+50–100% (top) or 0–50% (bottom). The **T/B** checkbox selects top when checked
+and bottom when unchecked. Changing either setting while playing applies after
+queued motion and transitions gradually. Until the transition completes, motion
+may remain outside the newly selected range. It is an app-level setting, not a
+hardware-enforced safety limit. Orange readings show sampled device positions.
+The stroke surface shades the inactive area and confines the thumb track to the
+selected range. Touches outside the track clamp to the nearest end.
+Range and top/bottom selection are saved on this phone. New installs use 100% and top.
+Saved loops are unchanged.
+
+Playback prepares a smoothed copy of each recording, including detection of
+approximately flat holds. The original slot is not changed. The smoothing
+slider adjusts strength from 0% (off, original) to 100% (the full prepared
+copy). Changes apply to the current loop without restarting its
+phase, after already queued Bluetooth motion and any current transition. The
+setting is saved locally and starts at 100% on a new install.
+
+Point reduction runs after smoothing. The slider allows up to 2% vertical
+error in steps of 0.01% and remembers its value across restarts (default 0.70%).
+At 0% every sample is retained. Playback interpolates between retained points
+at the usual 20 ms cadence. Saved recordings and loop duration stay unchanged.
+
+Minimum loop speed is an optional target of 0–20% of full travel per second.
+It starts off at 0 and saves changes across restarts. Try 12% for slow loops.
+After smoothing and reduction, the app shortens slow segments and gives
+that time to faster segments in the same direction. It accounts for playback
+speed and the selected stroke range. Turns, stationary holds and total duration
+stay fixed. A sweep with insufficient faster motion may stay below the target.
+This affects recorded playback only. Hardware limits and rounded Bluetooth
+positions can still affect physical movement.
+
+Preparation runs in the background; a slot marked `...` cannot be selected
+until it is ready. With smoothing enabled above 0%, a newly recorded loop holds
+near the last scheduled position while preparing, then blends into playback.
+Setting smoothing to 0% starts the original without waiting;
+the prepared copy becomes available in the background. Stop, a new touch, or
+selecting another loop prevents an old preparation from restarting playback.
+Shuffle selects only prepared slots. Loop-to-loop blends adapt to position
+and velocity differences and take 400–1000 ms, subject to motion bounds.
+Hold detection may flatten intentional slow movement; the preview has not yet
+been verified against physical device motion. Smoothing does not affect live touch.
+
+If all slots are full, a new recording plays without being saved. Clear a slot
+to make room. With only one saved loop, random playback repeats it. Clearing
+the active slot does not interrupt the loop already playing; clearing the last
+slot also turns random selection off. Storage errors are displayed and block
+further slot changes to avoid overwriting the existing library.
+
+The stroke surface keeps 40% of the space below the header and warning bar, with
+Shuffle, Play and Stop in a separate row above it. Opening settings leaves the graph in place.
+Scroll above the graph to reach more controls. The blue circle on the right
+matches the slider thumbs and shows the graph position, not a sensor measurement. The graph
+shows the latest 2.4 seconds of scheduled motion. Each outlined blue dot
+marks one acknowledged Bluetooth target at its transmitted whole-percent
+position. Horizontal spacing follows target timestamps. The connecting line
+is a visual guide. Smaller gray dots extend the last target during pauses.
+Enable **Measured position** to compare orange slider readings with the blue
+targets during recorded playback. Readings are timestamped using the estimated
+device playback clock. The app samples after motion writes when the
+queue permits. Temperature checks continue when the graph is off, during
+touch input and during background playback. The overlay
+uses the recorded playback queue even at short intervals, which can add
+about 200 ms to the time before a control change takes effect. A missing
+orange segment means there were no recent readings. It does not imply a stop.
+If an invalid position suspends the overlay, tap its checkbox to retry.
+Temperature or communication faults trigger a Stop request independently of the overlay.
+
+Open the settings menu and expand **Advanced** to see the app version and build number, firmware information, smoothing strength, point reduction, minimum loop speed, Bluetooth maximum interval and device options. On connection the app
+reads the active motion profile on supported firmware (RPC 2019). The label
+includes unsaved tuning changes. The public protocol only exposes profile
+reads, so the app does not switch profiles or write motor settings. On FW4.4 and later
+in the FW4 family, change **Script speed** or **Jitter filter** while paused.
+Script speed uses the speed implied by consecutive targets. Jitter filtering
+can suppress slow, nearby targets. Both start off. The app saves changes confirmed by the device and restores them after
+HSP preparation on supported firmware. Start with jitter filtering off
+when comparing recorded loops. These controls affect the HSP session,
+including touch input. Startup reads the device's reported
+position. Transitions are speed/acceleration-limited; ordinary feasible live
+tracking becomes direct after settling. Recordings are limited to 60 seconds.
+
+## Bluetooth fault
+
+**Stop NOT confirmed** means the phone could not verify that the motor stopped. If there is any motion, use the physical Stop control immediately. Confirm that the device is stationary before troubleshooting.
+
+A failed connection can also trigger this warning before playback starts. Check that the device is powered on in FW4 BLE mode, close other controllers and tap **Connect**. The banner below the header reserves two lines so warnings do not move the playback buttons.
+
+## Background and safety
+
+Playback runs in a native connected-device foreground service, not WebView
+timers. It holds a renewable, timeout-bounded partial wake lock during playback.
+Released loops continue when you switch apps; leaving during an active touch
+stops it. The ongoing notification provides **Stop**. Starting the app attempts
+one connection to the last successfully connected device; disconnecting does not
+reconnect until a later launch. Reconnection and Android service restarts never
+resume motion automatically.
+
+Android/vendor power management, force-stop, process termination, radio loss,
+and device firmware can still interrupt the service or connection. If Stop
+cannot be acknowledged, the app says **Stop NOT confirmed** and blocks playback
+until you resolve the fault and reconnect manually. A later successful Stop does not clear the fault. Always keep the device button accessible.
+Do not treat a notification or Bluetooth write as proof of physical stopping.
+The app uses the FW4.0.13+ mode-independent Stop when connecting and stopping,
+so the device need not already be in HSP mode. On connection errors, the status
+includes the original cause as well as any unconfirmed-Stop warning.
+
+The app computes motion every 20 ms. **Bluetooth max interval** controls
+the gap between transmitted targets (20–2000 ms, default 80 ms, saved
+across restarts). Choose 20 ms to send every sample. The filter merges
+near-linear motion after stroke limiting and before rounding to whole
+percentages. It preserves turns and hold boundaries with a 0.05% tolerance
+before rounding. Smoothness depends on firmware interpolation.
+
+The normal queue is 240–600 ms. Intervals above 160 ms extend the queue
+only for slow, nearly straight recorded ramps. With longer intervals enabled,
+recorded playback reserves 300–620 ms before the last scheduled target,
+depending on the chosen interval. At 500 ms the app aims to queue the next
+destination before the current segment starts. When the firmware reports a
+playback clock, HandyDirect logs the minimum time left at each refill over
+five-second windows. Straight ramps keep only their endpoints up to the selected
+maximum. Crossing a whole percentage does not trigger a new target. An already queued ramp can delay speed changes, switching loops
+or touch takeover by roughly two seconds at the highest setting. Live
+touch, holds and transitions keep a maximum interval of 160 ms. Stop
+still uses the separate device stop command.
+BLE requests are
+serialized and matched to device acknowledgements, within the negotiated MTU.
+The queue accounts for the slowest of the last ten writes plus a jitter margin;
+this increases reliability at the cost of some response latency. A queue
+underrun or stale touch pauses rather than replaying delayed movement. After a
+fault, press Play to prepare the device again; motion requires another action.
+These are engineering settings, **not measured latency or stopping guarantees**.
+The two FW4.4 options use session commands 874 and 873. They do not change
+calibration or stored motor tuning.
+
+## Protocol references and validation
+
+The minimal protobuf wire implementation follows the manufacturer's
+[public FW4 RPC schema](https://gitlab.com/sweettechas/public/handy-public-rpc/-/tree/main/public/proto).
+The BLE service/TX/RX identifiers are also demonstrated by the
+[FW4 HSP Android example](https://github.com/Pokerface704/Simple-theHandy-BLE-v4-HSP-Debugger).
+The implementation here is independent; it does not embed third-party app code.
+
+Core tests cover RPC messages/errors, bounded transitions, looping beyond the
+touch timeout, Stop clearing, and stale touch detection. The Kotlin build passed all 21 JVM tests. On the test phone, an in-place upgrade preserved all ten recordings. On the test phone at 0.25× with Auto off, Shuffle switched from slot 2 to slot 9. Stop in the playback row and Stop in offline help each returned the app to Paused. These checks verified the app state. Background Stop, Bluetooth loss recovery and physical timing still need separate testing.
+
+## License
+
+Handy2 Looper is licensed under the [GNU General Public License, version 3 only](../../../LICENSE) (`GPL-3.0-only`).
+Third-party components retain their respective licenses.

@@ -18,19 +18,19 @@ While the repository is private, maintainers can push directly to `main`. Once p
 
 1. Clone the repository if you have write access. Otherwise fork it and clone your fork. Start with an up-to-date copy of `main`.
 2. From the repository root, create a focused branch. For example, run `git switch -c docs/clarify-setup`.
-3. Make the smallest change that solves the problem. Keep each app's code, tests and docs together under `apps/<app-name>/`. Handy2 Looper uses Kotlin. Match the surrounding formatting.
+3. Make the smallest change that solves the problem. Keep each app's code, tests and docs together under `apps/<app-name>/`. Keep platform code in its own subfolder. Handy2 Looper uses Kotlin on Android and plans TypeScript for the web. Match the surrounding formatting.
 4. Check your changes using the guidance below. Review `git diff --staged` after staging the files you intend to share.
 5. Commit, then run `git push -u origin HEAD`. [Open a pull request](https://github.com/HardOnTech/HardOnToys/compare) against `HardOnTech/HardOnToys:main`. Link the relevant issue, explain the user-visible effect and list the checks you ran.
 6. Ask for review. Push revisions to the same branch and leave the merge to a maintainer after review. A draft PR is welcome if you want early feedback.
 
 ## Check your work
 
-For documentation, preview the Markdown and check links, images and commands. For UI changes, exclude the Android status bar, keep the full app header visible and remove personal details from screenshots. Update the app README and [offline manual](apps/handy2-looper/docs/user-manual.md) together when controls change. Check the installed manual with **?** and confirm Stop remains accessible.
+For documentation, preview the Markdown and check links, images and commands. For UI changes, exclude the Android status bar, keep the full app header visible and remove personal details from screenshots. Update the app README and [offline manual](apps/handy2-looper/android/docs/user-manual.md) together when controls change. Check the installed manual with **?** and confirm Stop remains accessible.
 
-For Handy2 Looper code, follow the [build guide](apps/handy2-looper/README.md#build-and-test). Use Bash on Linux and macOS or Git Bash on Windows. From the repository root run
+For Handy2 Looper code, follow the [build guide](apps/handy2-looper/android/README.md#build-and-test). Use Bash on Linux and macOS or Git Bash on Windows. From the repository root run
 
 ```bash
-cd apps/handy2-looper
+cd apps/handy2-looper/android
 ./test.sh
 ./build-apk.sh
 ```

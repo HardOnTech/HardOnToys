@@ -5,7 +5,7 @@ Keep one Markdown file per version in the app’s own docs/releases folder. Star
 Use semantic versions for this app. Increment the patch for fixes, the minor for features and the major for breaking changes. Number previews from beta.1. Increase Android versionCode for every published build, including the stable build after a beta. Never reuse a published tag or replace its APK.
 
 1. Update versionName and versionCode in build.gradle.kts. Add a matching Markdown file here with features, compatibility, installation, migration, known issues and safety notes. Confirm the results in [issue #4](https://github.com/HardOnTech/HardOnToys/issues/4).
-2. From a clean checkout of the reviewed main commit, run the following in apps/handy2-looper using Bash, including Git Bash on Windows.
+2. From a clean checkout of the reviewed main commit, run the following in apps/handy2-looper/android using Bash, including Git Bash on Windows.
 
    ```bash
    bash ./prepare-release.sh

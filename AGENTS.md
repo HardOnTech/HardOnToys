@@ -9,8 +9,9 @@ Follow [CONTRIBUTING.md](CONTRIBUTING.md) for testing, privacy and hardware safe
 ## Issues and project tracking
 
 - Prefix every issue and PR title with the app folder name in brackets. Use `[handy2-looper]` for shared work, `[handy2-looper/android]` for Android and `[handy2-looper/web]` for web. Follow the same pattern for other apps.
-- Set GitHub’s native issue **Type** to **Bug** for defects, **Feature** for enhancements or **Task** for research, verification and release work. Verify the saved Type after creation. Never apply the `bug` or `enhancement` labels. Keep device, platform and other relevant labels.
+- Set GitHub’s native issue **Type** to **Bug** for defects, **Feature** for enhancements or **Task** for research, verification and release work. Set the Type at creation using `gh issue create --type` or the native Type field. Verify it and correct any untyped ticket during triage. Never apply the `bug` or `enhancement` labels. Keep device, platform and other relevant labels.
 - Apply the relevant device and platform labels, such as `toy/Handy2`, `platform/Android` and `platform/Web`. Use both platform labels when both are affected.
+- Link each PR to its implementation ticket when one exists. If a PR has no ticket, populate its Assignees field with the contributor doing the work, defaulting to the PR author. Verify the assignment. Link them in GitHub’s Development field and verify the link from both sides. A mention alone is insufficient. Use a closing keyword for a PR that completes the issue. For partial work, link a scoped implementation ticket and reference the broader issue without closing it. Recheck stacked PRs after retargeting to main.
 - Add every issue and PR from HardOnTech/HardOnToys to [HardOnToys KANBAN](https://github.com/users/HardOnTech/projects/1). Keep its status in sync with the work and verify the board entry.
 - When implementation starts, assign the ticket to the contributor who picked it up. Use their explicit claim or the author of the linked implementation PR to identify them. If ownership is unclear, leave assignments unchanged. Never infer ownership solely from who opened the issue or owns the repository. Preserve other assignees. Leave unstarted tickets unassigned unless requested.
 - Update the board at each transition. Use Backlog for proposed work, Ready for selected work, In progress for implementation and draft PRs, In review for review-ready PRs and tickets awaiting review or verification, and Done for merged PRs and completed issues. Move work back to In progress when revisions begin.
@@ -34,6 +35,10 @@ Follow [CONTRIBUTING.md](CONTRIBUTING.md) for testing, privacy and hardware safe
 
 - For changes limited to agent instructions, documentation or documentation images, review the diff, formatting, links and affected instructions. Skip full platform builds. Keep required job names intact so skipped checks allow merging.
 - Run normal checks for code, build scripts, workflows and mixed changes. Use a manual workflow run when full validation is needed.
+
+## App structure
+
+- Use `apps/<app-name>/<platform>/` for platform code, tests, build files and versioned release notes. Keep the product overview and shared safety, device and research documents at the app level.
 
 ## Repository conventions
 

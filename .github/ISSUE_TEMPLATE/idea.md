@@ -5,6 +5,8 @@ title: "[handy2-looper] "
 type: Feature
 ---
 
+<!-- For one platform, use [handy2-looper/android] or [handy2-looper/web] in the title. -->
+
 ## What would you like to do?
 
 <!-- Describe the use case and who would benefit. -->
