@@ -252,6 +252,20 @@ class MainActivity : Activity() {
             }
         }
 
+    private var leftHand = false
+
+    private fun cancelGraphGesture() {
+        if (stroke.pointer == -1) return
+        stroke.pointer = -1
+        main.removeCallbacks(stroke.keepalive)
+        control?.stopMotion()
+    }
+
+    override fun onConfigurationChanged(config: android.content.res.Configuration) {
+        cancelGraphGesture()
+        super.onConfigurationChanged(config)
+    }
+
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
 
@@ -259,6 +273,10 @@ class MainActivity : Activity() {
         root.setOrientation(LinearLayout.VERTICAL)
         root.setPadding(16, 16, 16, 32)
         root.setBackgroundColor(LooperColors.background)
+        val preferences = getSharedPreferences("layout", MODE_PRIVATE)
+        leftHand = preferences.getBoolean("leftHand", false)
+        val panes = LinearLayout(this)
+        val motionPane = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val transportSize = dp(64)
         val settingsPanel = ExpandablePanel(this)
         val controls = LinearLayout(this)
@@ -278,7 +296,9 @@ class MainActivity : Activity() {
                 override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
                     val available = MeasureSpec.getSize(heightMeasureSpec)
                     val strokeHeight = available * 2 / 5
-                    val viewport = (available - strokeHeight - transportSize).coerceAtLeast(0)
+                    val viewport =
+                        if (panes.orientation == LinearLayout.HORIZONTAL) available
+                        else (available - strokeHeight - transportSize).coerceAtLeast(0)
                     super.onMeasure(
                         widthMeasureSpec,
                         MeasureSpec.makeMeasureSpec(viewport, MeasureSpec.EXACTLY),
@@ -354,7 +374,9 @@ class MainActivity : Activity() {
         status.setVerticalScrollBarEnabled(true)
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE)
         root.addView(status, LinearLayout.LayoutParams(-1, -2))
-        root.addView(controlsArea, LinearLayout.LayoutParams(-1, -2))
+        root.addView(panes, LinearLayout.LayoutParams(-1, 0, 1f))
+        panes.addView(controlsArea, LinearLayout.LayoutParams(-1, -2))
+        panes.addView(motionPane, LinearLayout.LayoutParams(-1, 0, 1f))
         controls.addView(settingsPanel)
         settingsPanel.bind(settings) { show ->
             settings.contentDescription = if (show) "Hide settings" else "Show settings"
@@ -606,7 +628,7 @@ class MainActivity : Activity() {
             }
         }
         val playbackRow = LinearLayout(this)
-        root.addView(playbackRow, LinearLayout.LayoutParams(-1, transportSize))
+        motionPane.addView(playbackRow, LinearLayout.LayoutParams(-1, transportSize))
         random = button("Shuffle", playbackRow)
         random.setEnabled(false)
         random.setBackgroundTintList(ColorStateList.valueOf(LooperColors.button))
@@ -643,7 +665,7 @@ class MainActivity : Activity() {
             UserManual(this).also {
                 root.addView(
                     it,
-                    root.indexOfChild(playbackRow),
+                    root.indexOfChild(panes),
                     LinearLayout.LayoutParams(-1, 0, 1f),
                 )
             }
@@ -655,6 +677,7 @@ class MainActivity : Activity() {
             }
             if (stroke.pointer != -1) return@setOnClickListener
             controlsArea.visibility = View.GONE
+            panes.layoutParams = LinearLayout.LayoutParams(-1, transportSize)
             strokeArea.visibility = View.GONE
             random.visibility = View.INVISIBLE
             play.visibility = View.INVISIBLE
@@ -665,6 +688,7 @@ class MainActivity : Activity() {
             closeHelp = {
                 manual.visibility = View.GONE
                 controlsArea.visibility = View.VISIBLE
+                panes.layoutParams = LinearLayout.LayoutParams(-1, 0, 1f)
                 strokeArea.visibility = View.VISIBLE
                 random.visibility = View.VISIBLE
                 play.visibility = View.VISIBLE
@@ -686,7 +710,42 @@ class MainActivity : Activity() {
                 }
             }
         }
-        root.addView(strokeArea, LinearLayout.LayoutParams(-1, 0, 1f))
+        motionPane.addView(strokeArea, LinearLayout.LayoutParams(-1, 0, 1f))
+        fun arrange(wide: Boolean) {
+            cancelGraphGesture()
+            val side = if (leftHand) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+            playbackRow.layoutDirection = side
+            panes.layoutDirection = side
+            controlsArea.layoutDirection = View.LAYOUT_DIRECTION_LTR
+            panes.orientation = if (wide) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+            controlsArea.layoutParams =
+                if (wide) LinearLayout.LayoutParams(0, -1, 1f)
+                else LinearLayout.LayoutParams(-1, -2)
+            motionPane.layoutParams =
+                if (wide) LinearLayout.LayoutParams(0, -1, 1f)
+                else LinearLayout.LayoutParams(-1, 0, 1f)
+            stroke.invalidate()
+        }
+        val hand = android.widget.CheckBox(this)
+        hand.text = "Left-handed"
+        hand.setTextColor(Color.WHITE)
+        hand.isChecked = leftHand
+        settingsPanel.addView(hand, 0)
+        hand.setOnCheckedChangeListener { _, checked ->
+            leftHand = checked
+            preferences.edit().putBoolean("leftHand", checked).apply()
+            arrange(panes.orientation == LinearLayout.HORIZONTAL)
+        }
+        arrange(
+            resources.configuration.orientation ==
+                android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        )
+        root.addOnLayoutChangeListener { _, _, _, w, h, _, _, oldW, oldH ->
+            if (w != oldW || h != oldH) {
+                cancelGraphGesture()
+                if ((w > h) != (panes.orientation == LinearLayout.HORIZONTAL)) arrange(w > h)
+            }
+        }
         root.setFitsSystemWindows(true)
         setContentView(root)
         connect.setOnClickListener(
@@ -1421,7 +1480,7 @@ class MainActivity : Activity() {
         protected override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
             val thumbRadius = thumbDiameter / 2f
-            val trackX = width - dp(24).toFloat()
+            val trackX = if (leftHand) dp(24).toFloat() else width - dp(24).toFloat()
             val span: Float = getHeight() * rangePercent / 100f
             val trackTop: Float = (if (rangeTop) 0f else getHeight() - span)
             val trackBottom: Float = (if (rangeTop) span else (getHeight()).toFloat())
@@ -1445,8 +1504,9 @@ class MainActivity : Activity() {
             paint.setStrokeWidth(3f)
             val samples: List<StrokeHistory.Sample> = history.samples()
             val newest: Long = (if (samples.isEmpty()) 0L else samples[samples.size - 1].timeMs)
-            val right = trackX - thumbRadius - dp(5)
-            val pixelsPerMs: Float = (right - dp(3)) / StrokeHistory.WINDOW_MS
+            val right = if (leftHand) width - dp(3).toFloat() else trackX - thumbRadius - dp(5)
+            val left = if (leftHand) trackX + thumbRadius + dp(5) else dp(3).toFloat()
+            val pixelsPerMs: Float = (right - left) / StrokeHistory.WINDOW_MS
             val spacing: Float = 20 * pixelsPerMs
             val radius: Float = Math.min((dp(2)).toFloat(), spacing * 0.38f)
             val rim: Float = radius + 0.5f * getResources().getDisplayMetrics().density

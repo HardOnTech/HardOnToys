@@ -83,6 +83,18 @@ try {
   const box = () => page.locator("#graph").boundingBox(),
     initial = await box();
   await page.click("#options");
+  await page.tap("#leftHand");
+  await page.reload();
+  const bounds = (id) => page.locator(id).boundingBox();
+  assert.ok((await bounds("#stop")).x < (await bounds("#play")).x);
+  await page.setViewportSize({ width: 640, height: 320 });
+  await page.click("#options");
+  assert.ok((await box()).x < (await bounds("#panel")).x);
+  assert.ok((await box()).height > 75);
+  await page.uncheck("#leftHand");
+  assert.ok((await box()).x > (await bounds("#panel")).x);
+  assert.ok((await bounds("#stop")).x + (await bounds("#stop")).width <= 640);
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.click("summary");
   assert.deepEqual(await box(), initial);
   await page.click("#options");
@@ -119,6 +131,16 @@ try {
   assert.ok(!(await page.evaluate(() => window.calls)).includes(863));
   const x = initial.x + 100,
     y = initial.y + 80;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await state("Recording");
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.waitForFunction(
+    () => document.querySelector("#status").textContent !== "Recording",
+  );
+  await page.mouse.up();
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.equal(await page.locator("#slots .filled").count(), 0);
   await page.mouse.move(x, y);
   await page.mouse.down();
   await page.mouse.move(x, y + 100, { steps: 10 });

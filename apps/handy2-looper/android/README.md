@@ -2,7 +2,7 @@
 
 HardOnTech is an independent open-source project. It is not affiliated with, endorsed by, or sponsored by any device manufacturer. All trademarks and product names belong to their respective owners.
 
-Handy2 Looper is designed to make it easy to control the device with the thumb of the hand holding your phone. **The current layout is right-handed only.** Hold the phone in your right hand, move your thumb up and down on the lower graph to record a motion, then lift your thumb to loop it. Touching the graph can start movement immediately.
+Handy2 Looper is designed to make it easy to control the device with the thumb of the hand holding your phone. Turn on **Left-handed** in Settings to move Stop and the graph marker to the left. The default is right-handed. Rotate to put playback and the graph on your chosen side, with settings and saved loops opposite. Changing sides or rotating during a drag discards that recording. Move your thumb up and down on the graph to record a motion, then lift your thumb to loop it. Touching the graph can start movement immediately.
 
 The Kotlin Android app stores up to ten loops locally. It communicates directly with the Handy2 over FW4 HSP.
 
@@ -30,7 +30,7 @@ You’ll need Android 8 or later, Bluetooth Low Energy and a Handy2. We tested t
 1. Read the [safety guide](../docs/SAFETY.md). Secure the device, leave it unloaded, clear the full travel path and keep its physical Stop control within reach.
 2. Close other controller apps. Turn on Bluetooth on your phone. Wait for the Handy2 to finish starting up and select **BLE** or **Wi-Fi + BLE** on the device.
 3. Open Handy2 Looper, tap **Connect**, allow the requested permissions and choose your Handy2. Wait for **Ready**.
-4. Find **Stop** on the right above the graph. Leave **Auto** off. **Touching the graph can start movement immediately.** Drag your thumb up and down a short distance, then lift it to repeat the motion.
+4. Find **Stop** on your chosen side above the graph. Leave **Auto** off. **Touching the graph can start movement immediately.** Drag your thumb up and down a short distance, then lift it to repeat the motion.
 5. Tap **Stop** and check that motion has ceased. If it continues or the app says **Stop NOT confirmed**, use the physical Stop immediately. Tap **Disconnect** when finished.
 
 Tap **?** for the [offline manual](docs/user-manual.md). Opening help leaves playback running.
@@ -117,7 +117,7 @@ The application ID remains `app.handy.phone.direct`. Use the same signing key as
    The app prepares the device again without starting motion. **Play**
    resumes the loop near its paused phase; touching the stroke area or tapping a
    slot starts new playback. The fixed row above the graph has a wide **Shuffle** button on the left,
-   followed by **Play** and **Stop** on the right. The whole graph is touch-sensitive. Saved slots persist
+   followed by **Play** and **Stop** on your chosen side. The whole graph is touch-sensitive. Saved slots persist
    across Stop, disconnect, and app restarts.
    **Disconnect** attempts Stop first. The header shows battery and thermometer
    icons with colour-coded values. Battery charge is amber at 10–20% and
@@ -187,7 +187,7 @@ further slot changes to avoid overwriting the existing library.
 
 The stroke surface keeps 40% of the space below the header and warning bar, with
 Shuffle, Play and Stop in a separate row above it. Opening settings leaves the graph in place.
-Scroll above the graph to reach more controls. The blue circle on the right
+Scroll above the graph to reach more controls. The blue circle on your chosen side
 matches the slider thumbs and shows the graph position, not a sensor measurement. The graph
 shows the latest 2.4 seconds of scheduled motion. Each outlined blue dot
 marks one acknowledged Bluetooth target at its transmitted whole-percent

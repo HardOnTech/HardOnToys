@@ -16,7 +16,7 @@ HardOnTech is an independent open-source project. It is not affiliated with, end
 
 <img align="right" width="210" src="apps/handy2-looper/android/docs/images/handy2-looper.png" alt="Handy2 Looper playing loop 9 with the motion curve and sample points visible on the graph">
 
-Handy2 Looper is designed for one-handed control with your **right thumb**. Drag up or down on the lower graph to guide the device, then lift your thumb to loop the motion. There is currently no left-handed layout. Handy2 Looper connects directly to the Handy2 over Bluetooth without a relay or cloud account.
+Handy2 Looper is designed for one-handed control with either thumb. Drag up or down on the graph to guide the device, then lift your thumb to loop the motion. Choose **Left-handed** in Settings to switch sides. Handy2 Looper connects directly to the Handy2 over Bluetooth without a relay or cloud account.
 
 - Save up to ten patterns on the phone. Replay a slot or let **Shuffle** pick the next loop at random.
 - Adjust playback speed and stroke range. Open **☰ → Advanced** to tune smoothing and point reduction. Settings are saved locally and scroll above the fixed thumb area.
