@@ -13,31 +13,54 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  android:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      docs_only: ${{ steps.diff.outputs.docs_only }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: diff
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: bash .github/workflows/docs-only.sh
+
+  # Static job names let GitHub report each required check as skipped before allocating a runner.
+  android-ubuntu:
+    name: android (ubuntu-latest)
+    needs: changes
+    if: always() && (needs.changes.result != 'success' || needs.changes.outputs.docs_only != 'true')
+    runs-on: ubuntu-latest
     timeout-minutes: 25
-    defaults:
-      run:
-        shell: bash
-        working-directory: apps/handy2-looper
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-java@v4
+      - uses: ./.github/actions/android-checks
+
+  android-windows:
+    name: android (windows-latest)
+    needs: changes
+    if: always() && (needs.changes.result != 'success' || needs.changes.outputs.docs_only != 'true')
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
         with:
-          distribution: temurin
-          java-version: '17'
-      - uses: android-actions/setup-android@v3
+          persist-credentials: false
+      - uses: ./.github/actions/android-checks
+
+  android-macos:
+    name: android (macos-latest)
+    needs: changes
+    if: always() && (needs.changes.result != 'success' || needs.changes.outputs.docs_only != 'true')
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
         with:
-          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
-      - name: Run unit tests
-        run: bash ./test.sh --stacktrace
-      - name: Run lint and build the debug APK
-        run: |
-          bash ./build-apk.sh --stacktrace
-          test -s dist/handy2-looper.apk
+          persist-credentials: false
+      - uses: ./.github/actions/android-checks

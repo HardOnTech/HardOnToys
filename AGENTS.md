@@ -16,6 +16,11 @@ Follow [CONTRIBUTING.md](CONTRIBUTING.md) for testing, privacy and hardware safe
 - Update the board at each transition. Use Backlog for proposed work, Ready for selected work, In progress for implementation and draft PRs, In review for review-ready PRs and tickets awaiting review or verification, and Done for merged PRs and completed issues. Move work back to In progress when revisions begin.
 - Track PRs and tickets independently. Keep a ticket open while acceptance criteria remain, even if a related PR merges. Verify assignees and board status after updates. Board updates do not authorize a merge.
 
+## Checks for documentation
+
+- For changes limited to agent instructions, documentation or documentation images, review the diff, formatting, links and affected instructions. Skip full platform builds. Keep required job names intact so skipped checks allow merging.
+- Run normal checks for code, build scripts, workflows and mixed changes. Use a manual workflow run when full validation is needed.
+
 ## Repository conventions
 
 - When the user establishes or revises a standing workflow convention, update this file in the same task through the normal PR process. Keep one-off exceptions and temporary task details out of these instructions.
