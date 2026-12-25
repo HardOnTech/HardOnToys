@@ -20,4 +20,7 @@ runs:
       run: |
         bash ./build-apk.sh --stacktrace
         test -s dist/handy2-looper.apk
-        unzip -p dist/handy2-looper.apk assets/user-manual.md | cmp - docs/user-manual.md
+        apk="$PWD/dist/handy2-looper.apk"
+        extracted=$(mktemp -d)
+        (cd "$extracted" && jar xf "$apk" assets/user-manual.md)
+        cmp "$extracted/assets/user-manual.md" docs/user-manual.md
