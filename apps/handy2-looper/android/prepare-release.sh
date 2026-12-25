@@ -11,11 +11,17 @@ if ! [[ "$version" =~ $pattern && "$code" =~ ^[1-9][0-9]*$ ]]; then
     exit 1
 fi
 notes="docs/releases/$version.md"
-if ! tr -d '\r' < "$notes" | grep -Fx "# Handy2 Looper $version" > /dev/null; then
+if ! awk -v version="$version" '
+    { sub(/\r$/, "") }
+    NR == 1 { app = ($0 == "# Handy2 Looper"); next }
+    /^# / { extra = 1 }
+    NF && !meta { meta = $0 }
+    END { exit !(app && !extra && meta == "Android · " version) }
+' "$notes"; then
     echo "Missing or mismatched release notes in $notes" >&2
     exit 1
 fi
-for section in 'TL;DR' 'Features' 'Fixes' 'Included pull requests'; do
+for section in 'TL;DR' 'Features' 'Fixes' 'Breaking changes' 'Included pull requests'; do
     if ! tr -d '\r' < "$notes" | grep -Fx "## $section" > /dev/null; then
         echo "Missing $section in $notes" >&2
         exit 1
@@ -29,4 +35,4 @@ bash ./gradlew testReleaseUnitTest lintRelease assembleRelease "$@"
 mkdir -p dist
 target="dist/handy2-looper-$version-unsigned.apk"
 cp build/outputs/apk/release/Handy2Looper-release-unsigned.apk "$target"
-echo "For offline signing only: $target"
+echo "Unsigned APK for signing: $target"
