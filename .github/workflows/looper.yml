@@ -29,7 +29,7 @@ jobs:
         run: bash .github/workflows/docs-only.sh
       - name: Check release notes without building Android
         if: steps.diff.outputs.docs_only == 'true'
-        run: bash apps/handy2-looper/prepare-release.sh --check
+        run: bash apps/handy2-looper/android/prepare-release.sh --check
 
   # Static job names let GitHub report each required check as skipped before allocating a runner.
   android-ubuntu:

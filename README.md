@@ -8,13 +8,13 @@ HardOnTech is an independent open-source project. It is not affiliated with, end
 
 **[Check for an Android installer](https://github.com/HardOnTech/HardOnToys/releases)** on your phone. The first signed preview is still being tested. Once it’s published, open the newest Handy2 Looper entry, expand **Assets** and tap the **.apk** file. No computer or GitHub account needed.
 
-[Installation and updates](apps/handy2-looper/README.md#install-on-your-android-phone) · [Preview notes](apps/handy2-looper/docs/releases/1.2.0-beta.1.md) · [Try your first loop](apps/handy2-looper/README.md#your-first-loop)
+[Installation and updates](apps/handy2-looper/android/README.md#install-on-your-android-phone) · [Preview notes](apps/handy2-looper/android/docs/releases/1.2.0-beta.1.md) · [Try your first loop](apps/handy2-looper/android/README.md#your-first-loop)
 
 ## Available apps
 
-### <img src="apps/handy2-looper/docs/images/looper-icon.png" width="38" alt="" align="absmiddle"> [Handy2 Looper](apps/handy2-looper/README.md) · Android · Experimental
+### <img src="apps/handy2-looper/android/docs/images/looper-icon.png" width="38" alt="" align="absmiddle"> [Handy2 Looper](apps/handy2-looper/README.md) · Android · Experimental
 
-<img align="right" width="210" src="apps/handy2-looper/docs/images/handy2-looper.png" alt="Handy2 Looper playing loop 9 with the motion curve and sample points visible on the graph">
+<img align="right" width="210" src="apps/handy2-looper/android/docs/images/handy2-looper.png" alt="Handy2 Looper playing loop 9 with the motion curve and sample points visible on the graph">
 
 Handy2 Looper is designed for one-handed control with your **right thumb**. Drag up or down on the lower graph to guide the device, then lift your thumb to loop the motion. There is currently no left-handed layout. Handy2 Looper connects directly to the Handy2 over Bluetooth without a relay or cloud account.
 
@@ -22,11 +22,11 @@ Handy2 Looper is designed for one-handed control with your **right thumb**. Drag
 - Adjust playback speed and stroke range. Open **☰ → Advanced** to tune smoothing and point reduction. Settings are saved locally and scroll above the fixed thumb area.
 - Compare scheduled targets with measured positions on the graph. Check battery, motor temperature and playback state in the header.
 
-Find **Stop** at the right of the fixed row above the graph. The entire graph responds to touch. **Shuffle** can start playback immediately. Tap **?** for the offline user manual. [See the controls and settings](apps/handy2-looper/README.md#screenshots).
+Find **Stop** at the right of the fixed row above the graph. The entire graph responds to touch. **Shuffle** can start playback immediately. Tap **?** for the offline user manual. [See the controls and settings](apps/handy2-looper/android/README.md#screenshots).
 
 **Use at your own risk.** Read the [safety guide and disclaimer](apps/handy2-looper/docs/SAFETY.md) before connecting. Normal playback does not require overclocking.
 
-[User manual](apps/handy2-looper/docs/user-manual.md) · [Device requirements](apps/handy2-looper/docs/device-requirements.md) · [Build and install](apps/handy2-looper/README.md#build-and-test) · [Motion Lab findings](apps/handy2-looper/docs/motion-lab.md) · [Tracking issue](https://github.com/HardOnTech/HardOnToys/issues/1)
+[User manual](apps/handy2-looper/android/docs/user-manual.md) · [Device requirements](apps/handy2-looper/docs/device-requirements.md) · [Build and install](apps/handy2-looper/android/README.md#build-and-test) · [Motion Lab findings](apps/handy2-looper/docs/motion-lab.md) · [Tracking issue](https://github.com/HardOnTech/HardOnToys/issues/1)
 
 <br clear="right">
 
@@ -34,40 +34,36 @@ Find **Stop** at the right of the fixed row above the graph. The entire graph re
 
 Have a feature idea, a device you would like to see supported or a bug to report? [Browse the issues](https://github.com/HardOnTech/HardOnToys/issues) or [start a new topic](https://github.com/HardOnTech/HardOnToys/issues/new/choose). You can contribute docs, tests and feedback without owning hardware.
 
-Read the [contributor guide](CONTRIBUTING.md) before submitting changes. Once the repository is public, all changes go through a pull request.
+Read the [contributor guide](CONTRIBUTING.md) before submitting changes. All changes go through a pull request.
 
 ## Folder structure
 
 ```text
 apps/
-└── handy2-looper/             Android Studio and Gradle project root
-    ├── README.md              Setup, installation and controls
-    ├── src/main/              Kotlin source, Android manifest and resources
-    ├── tests/kotlin/          JVM regression tests
-    ├── docs/                  Device requirements, safety and research
-    │   └── images/            App screenshots and Motion Lab graphs
-    ├── gradle/wrapper/        Pinned Gradle distribution configuration
-    ├── build.gradle.kts       Android build and dependencies
-    ├── settings.gradle.kts    Project and repository configuration
-    ├── gradlew                Gradle wrapper launcher
-    ├── gradlew.bat            Windows Gradle launcher
-    ├── test.sh                Run the tests
-    └── build-apk.sh           Test, lint and build the debug APK
+└── handy2-looper/
+    ├── README.md          Product overview and platform guides
+    ├── docs/              Shared safety, device requirements and research
+    │   └── images/        Motion Lab graphs
+    ├── android/           Android Studio project, Gradle wrapper and scripts
+    │   ├── src/           Kotlin source, manifest and resources
+    │   ├── tests/         JVM regression tests
+    │   └── docs/          Offline manual, screenshots and release notes
+    └── web/               TypeScript app roadmap
 ```
 
 Add each new app under `apps/<app-name>/`. Introduce a top-level `shared/` directory when two or more apps use the same code.
 
 ## Developer quick start
 
-**Bash is required on Windows, Linux and macOS.** On Windows, run these commands in [Git Bash](https://gitforwindows.org/). Follow the app's [setup guide](apps/handy2-looper/README.md#build-and-test) for JDK 17 and Android SDK 35.
+**Bash is required on Windows, Linux and macOS.** On Windows, run these commands in [Git Bash](https://gitforwindows.org/). Follow the app's [setup guide](apps/handy2-looper/android/README.md#build-and-test) for JDK 17 and Android SDK 35.
 
 ```bash
-cd apps/handy2-looper
+cd apps/handy2-looper/android
 ./test.sh
 ./build-apk.sh
 ```
 
-The APK is written to `dist/handy2-looper.apk` inside the app directory.
+The APK is written to `dist/handy2-looper.apk` inside the Android project directory.
 
 [Privacy, permissions and security reporting](SECURITY.md)
 

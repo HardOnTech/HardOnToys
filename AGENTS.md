@@ -35,6 +35,10 @@ Follow [CONTRIBUTING.md](CONTRIBUTING.md) for testing, privacy and hardware safe
 - For changes limited to agent instructions, documentation or documentation images, review the diff, formatting, links and affected instructions. Skip full platform builds. Keep required job names intact so skipped checks allow merging.
 - Run normal checks for code, build scripts, workflows and mixed changes. Use a manual workflow run when full validation is needed.
 
+## App structure
+
+- Use `apps/<app-name>/<platform>/` for platform code, tests, build files and versioned release notes. Keep the product overview and shared safety, device and research documents at the app level.
+
 ## Repository conventions
 
 - When the user establishes or revises a standing workflow convention, update this file in the same task through the normal PR process. Keep one-off exceptions and temporary task details out of these instructions.
