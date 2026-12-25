@@ -16,6 +16,11 @@ Follow [CONTRIBUTING.md](CONTRIBUTING.md) for testing, privacy and hardware safe
 - Update the board at each transition. Use Backlog for proposed work, Ready for selected work, In progress for implementation and draft PRs, In review for review-ready PRs and tickets awaiting review or verification, and Done for merged PRs and completed issues. Move work back to In progress when revisions begin.
 - Track PRs and tickets independently. Keep a ticket open while acceptance criteria remain, even if a related PR merges. Verify assignees and board status after updates. Board updates do not authorize a merge.
 
+## App headings in PRs and release notes
+
+- Start every PR description and release note with the app’s display name as a level-one heading, such as `# Handy2 Looper`. Reserve level one for app names. Put platform and version information below the heading.
+- For changes spanning multiple apps, repeat the complete section for each app. Keep each app’s TL;DR, features, fixes, breaking changes and verification details under its own heading. Include the relevant PR links under each app in release notes. Keep the bracketed folder prefix in PR titles.
+
 ## Pull request titles and descriptions
 
 - Before opening or updating a PR, fetch its actual base branch and review the complete commit range and resulting diff from the merge base. For stacked PRs, use the parent branch until retargeted. Recheck after each push or base change.
