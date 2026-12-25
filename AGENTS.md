@@ -28,7 +28,9 @@ Follow [CONTRIBUTING.md](CONTRIBUTING.md) for testing, privacy and hardware safe
 - Follow the PR template. Write standalone release-note bullets under Features, Fixes and Breaking changes. Describe observable outcomes, identify affected users and give migration steps where needed. Write "None" for empty sections. Distinguish known issues from verified fixes.
 - Keep implementation details, rollout prerequisites, safety and privacy considerations, test results and outstanding checks separate from the release notes. Be explicit about what remains untested.
 
-## Checks for documentation
+## CI and documentation checks
+
+- Keep Ubuntu and Windows required for Android CI. Hosted macOS builds are disabled pending [#16](https://github.com/HardOnTech/HardOnToys/issues/16). Continue supporting local builds on macOS.
 
 - For changes limited to agent instructions, documentation or documentation images, review the diff, formatting, links and affected instructions. Skip full platform builds. Keep required job names intact so skipped checks allow merging.
 - Run normal checks for code, build scripts, workflows and mixed changes. Use a manual workflow run when full validation is needed.

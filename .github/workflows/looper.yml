@@ -55,15 +55,3 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/android-checks
-
-  android-macos:
-    name: android (macos-latest)
-    needs: changes
-    if: always() && needs.changes.outputs.docs_only != 'true'
-    runs-on: macos-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/android-checks
