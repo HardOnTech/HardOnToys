@@ -27,12 +27,15 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: bash .github/workflows/docs-only.sh
+      - name: Check release notes without building Android
+        if: steps.diff.outputs.docs_only == 'true'
+        run: bash apps/handy2-looper/prepare-release.sh --check
 
   # Static job names let GitHub report each required check as skipped before allocating a runner.
   android-ubuntu:
     name: android (ubuntu-latest)
     needs: changes
-    if: always() && (needs.changes.result != 'success' || needs.changes.outputs.docs_only != 'true')
+    if: always() && needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -44,7 +47,7 @@ jobs:
   android-windows:
     name: android (windows-latest)
     needs: changes
-    if: always() && (needs.changes.result != 'success' || needs.changes.outputs.docs_only != 'true')
+    if: always() && needs.changes.outputs.docs_only != 'true'
     runs-on: windows-latest
     timeout-minutes: 25
     steps:
@@ -56,7 +59,7 @@ jobs:
   android-macos:
     name: android (macos-latest)
     needs: changes
-    if: always() && (needs.changes.result != 'success' || needs.changes.outputs.docs_only != 'true')
+    if: always() && needs.changes.outputs.docs_only != 'true'
     runs-on: macos-latest
     timeout-minutes: 25
     steps:

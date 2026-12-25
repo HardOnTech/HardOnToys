@@ -13,7 +13,12 @@ git diff --no-renames --name-only -z "$range" -- > "$files"
 [[ -s $files ]] || exit 0
 while IFS= read -r -d '' path; do
   case "$path" in
-    *.md|*.mdx|*.rst|docs/images/*.png|*/docs/images/*.png) ;;
+    *.md|*.mdx|*.rst) ;;
+    docs/*|*/docs/*)
+      case "$path" in
+        *.png|*.jpg|*.jpeg|*.svg|*.webp|*.gif|*.pdf|*.txt) ;;
+        *) exit 0 ;;
+      esac ;;
     *) exit 0 ;;
   esac
 done < "$files"
