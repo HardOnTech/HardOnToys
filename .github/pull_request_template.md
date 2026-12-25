@@ -3,6 +3,8 @@
 <!-- Replace the heading with the app's display name. Repeat this whole block for each affected app. Keep platform and version information below the app heading. -->
 <!-- Review the full branch against its current base. Start the title with [app] or [app/platform] and summarize the major outcomes. Refresh the title and body as the branch evolves. -->
 
+<!-- Link the implementation ticket in Development. Use Closes #123 only when this PR completes that ticket. Verify the reciprocal link on the issue. -->
+
 ## TL;DR
 
 <!-- Explain the overall change, who benefits and why. Link related issues and dependencies. -->
