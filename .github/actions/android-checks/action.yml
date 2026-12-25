@@ -1,0 +1,26 @@
+name: Android checks
+description: Set up Android, run unit tests and lint, and verify the debug APK
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: '17'
+    - uses: android-actions/setup-android@v3
+      with:
+        packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+    - name: Run unit tests
+      shell: bash
+      working-directory: apps/handy2-looper/android
+      run: bash ./test.sh --stacktrace
+    - name: Run lint and build the debug APK
+      shell: bash
+      working-directory: apps/handy2-looper/android
+      run: |
+        bash ./build-apk.sh --stacktrace
+        test -s dist/handy2-looper.apk
+        apk="$PWD/dist/handy2-looper.apk"
+        extracted=$(mktemp -d)
+        (cd "$extracted" && jar xf "$apk" assets/user-manual.md)
+        cmp "$extracted/assets/user-manual.md" docs/user-manual.md

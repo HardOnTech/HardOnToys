@@ -6,7 +6,7 @@ The Android app stores recorded motion in `loops.dat`, stroke range, manual spee
 
 - Nearby devices allows Bluetooth scanning and connection. On Android 11 and earlier, Bluetooth discovery uses location permission.
 - The connected-device foreground service and wake lock support playback with the screen off. Leaving the app or opening help can leave motion running. Notifications can show device status and a Stop action on the lock screen. Allow notifications to keep that action accessible.
-- Stop playback, confirm the device is stationary and disconnect before leaving it unattended. See the [user manual](apps/handy2-looper/docs/user-manual.md).
+- Stop playback, confirm the device is stationary and disconnect before leaving it unattended. See the [user manual](apps/handy2-looper/android/docs/user-manual.md).
 
 ## Report a vulnerability
 

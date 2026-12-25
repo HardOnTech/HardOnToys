@@ -9,7 +9,7 @@
 | Connection | Select BLE or Wi-Fi + BLE. Legacy BLE is incompatible. Close other Bluetooth controllers before connecting. |
 | Phone | Android 8.0 (API 26) or later with Bluetooth Low Energy. Grant the requested Bluetooth and notification permissions. Older Android versions may also require location permission for scanning. |
 
-The manufacturer markets the device as **The Handy 2**. Check the [model comparison](https://www.thehandy.com/store/the-handy-2-us/) before assuming a setting is available. Overclocking is a Pro feature. See the [app guide](../README.md) for setup.
+The manufacturer markets the device as **The Handy 2**. Check the [model comparison](https://www.thehandy.com/store/the-handy-2-us/) before assuming a setting is available. Overclocking is a Pro feature. See the [app guide](../android/README.md) for setup.
 
 ## Check the connected device
 
