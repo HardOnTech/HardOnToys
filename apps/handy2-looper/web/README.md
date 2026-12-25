@@ -57,3 +57,9 @@ Open Settings and select **Try simulator**. No Bluetooth device or permission is
 Blue points show simulated target positions. Orange shows a delayed copy of the input when Measured position is on. Adjust the delay, freeze playback and advance the clock by 20 ms at a time. Link loss and 60 °C exercise the fault and Stop path. Exit and re-enter to reset a fault. To use hardware, exit, connect explicitly and start a new action. Simulation cannot verify motor behavior, physical safety or radio performance.
 
 ![Simulated motion with feedback controls](docs/images/simulator.png)
+
+## Using either thumb
+
+Turn on **Left-handed** in Settings to move Stop and the graph marker to the left. The default is right-handed. Rotate to put playback and the graph on your chosen side, with settings and saved loops opposite. Changing sides or rotating during a drag discards that recording. Choose outside simulation to save the preference.
+
+![Left-handed landscape simulation](docs/images/left-landscape.png)

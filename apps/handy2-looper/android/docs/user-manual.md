@@ -2,17 +2,17 @@
 
 ## Before you start
 
-**Stop is now on the right above the graph.** Touching any part of the graph can start movement immediately, including the lower-left corner where Stop used to be.
+**Stop is on your chosen side above the graph.** Touching any part of the graph can start movement immediately, including the lower-left corner where Stop used to be.
 
 For your first test, secure the device, leave it unloaded and clear the full travel path. Keep the physical Stop control within reach. Use factory settings. You do not need to enable overclocking.
 
 **Stop** requests a stop over Bluetooth. If the device keeps moving or you see **Stop NOT confirmed**, use the physical control immediately. Check that the device has stopped before troubleshooting.
 
-**Opening help does not pause a loop.** In help, Stop stays at the bottom right. Tap × or use Android Back to return to the controls. Stop before leaving the phone unattended. A saved loop can continue playing in the background.
+**Opening help does not pause a loop.** In help, Stop stays on your chosen side at the bottom. Tap × or use Android Back to return to the controls. Stop before leaving the phone unattended. A saved loop can continue playing in the background.
 
-## Using your right thumb
+## Using either thumb
 
-The layout is designed for one-handed control with your right thumb. Hold the phone in your right hand and keep your thumb off the lower graph until you are ready for movement. Drag up or down on the graph to guide the device, then lift your thumb to repeat the motion. There is currently no mirrored layout for left-handed use.
+Turn on **Left-handed** in Settings to move Stop and the graph marker to the left. The default is right-handed. Rotate to put playback and the graph on your chosen side, with settings and saved loops opposite. Changing sides or rotating during a drag discards that recording. Keep your thumb off the graph until you are ready for movement. Drag up or down on the graph to guide the device, then lift your thumb to repeat the motion.
 
 ## Connect your device
 
@@ -30,12 +30,12 @@ The row above the graph stays in place while you scroll through settings.
 
 **Play** in the middle resumes a paused loop near its previous position. If you paused with Shuffle on, it can resume shuffling too. To start a particular loop, tap its numbered slot instead.
 
-**Stop** on the right requests a stop and pauses a saved loop. Stopping during a live touch discards that unfinished recording. Verify that the device has stopped. Reconnecting clears the paused position and leaves the saved slots intact.
+**Stop** on your chosen side requests a stop and pauses a saved loop. Stopping during a live touch discards that unfinished recording. Verify that the device has stopped. Reconnecting clears the paused position and leaves the saved slots intact.
 
 ## Record your first loop
 
 1. Check that the stroke path is clear. Start with **Auto** off and a short, gentle movement.
-2. Touch the lower graph and drag vertically. The device follows your finger. A recording can last up to 60 seconds.
+2. Touch the graph and drag vertically. The device follows your finger. A recording can last up to 60 seconds.
 3. Lift your finger to loop the motion. If a slot is free, the app saves it to the first free number. A brief hold while the app prepares smoothing is normal.
 4. Tap **Stop** to pause. Tap **Play** to resume near the paused position. Stopping during a live touch discards that unfinished recording.
 
@@ -57,7 +57,7 @@ The row above the graph stays in place while you scroll through settings.
 
 ## Read the graph and header
 
-**The large blue circle** on the right shows the graph position. It matches the slider thumbs. Use the orange trace to see sensor readings.
+**The large blue circle** on your chosen side shows the graph position. It matches the slider thumbs. Use the orange trace to see sensor readings.
 
 **Small blue dots** mark acknowledged Bluetooth targets. They may be ahead of the physical slider. Grey dots extend the last target during pauses. The graph shows about 2.4 seconds of scheduled motion.
 
@@ -67,7 +67,7 @@ The row above the graph stays in place while you scroll through settings.
 
 ## Settings
 
-Tap **☰** to open or close settings. The button turns blue while open. Tap **Advanced** for more controls. Its button also turns blue when expanded. Swipe vertically inside the settings list or drag the scrollbar on the right. The lower graph keeps about 40% of the space below the header and warning bar. Dragging on the graph controls motion.
+Tap **☰** to open or close settings. The button turns blue while open. Tap **Advanced** for more controls. Its button also turns blue when expanded. Swipe vertically inside the settings list or drag the scrollbar on the right. In portrait, the graph keeps about 40% of the space below the header and warning bar. Dragging on the graph controls motion.
 
 New installations start at 1.00× speed, full travel, top selected and Auto off. The app saves your stroke range, top or bottom choice, manual loop speed, Auto and Advanced settings on this phone. Auto starts a new ramp from the saved speed when the service restarts. Restoring settings does not start playback.
 

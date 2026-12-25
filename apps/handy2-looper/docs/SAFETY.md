@@ -6,7 +6,7 @@ HardOnTech is an independent open-source project. It is not affiliated with, end
 
 ## Locate Stop before starting
 
-**Stop** is the rightmost button above the graph. While reading **?** help, it remains at the bottom right. The entire graph is touch-sensitive, including the former Stop location. A numbered slot or **Shuffle** can start playback immediately. Turning Shuffle off does not pause motion.
+**Stop** is above the graph on your chosen side (right by default). While reading **?** help, it remains at the bottom on that side. The entire graph is touch-sensitive, including the former Stop location. A numbered slot or **Shuffle** can start playback immediately. Turning Shuffle off does not pause motion.
 
 Check the saved speed, Auto and stroke range before each use. Auto can increase the speed while playback is paused. Opening settings or help does not stop a loop.
 

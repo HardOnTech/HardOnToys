@@ -23,6 +23,7 @@ const defaults = {
   auto: false,
   range: 100,
   top: true,
+  leftHand: false,
   strength: 100,
   reduction: 70,
   floor: 0,
@@ -145,6 +146,7 @@ function control(
         }
       }
     }
+    if (k === "leftHand" && touch) void stop();
     value(k, flag ? input.checked : input.valueAsNumber);
     if (k === "speed") speed = settings.speed;
     if (k === "auto" || k === "speed") {
@@ -177,6 +179,7 @@ control(
   (v) => (v / 100).toFixed(2) + "×",
 );
 control("speedPanel", "auto", "Auto");
+control("basic", "leftHand", "Left-handed");
 control("basic", "range", "Maximum stroke range", 50);
 control("basic", "top", "Anchor at top");
 control("tuning", "strength", "Smoothing strength");
@@ -269,6 +272,7 @@ function status(text: string) {
           : "";
 }
 function update() {
+  document.body.classList.toggle("left", settings.leftHand);
   el<HTMLButtonElement>("simulate").disabled = busy || stopping;
   el("simulate").textContent = simulating ? "Exit simulator" : "Try simulator";
   el("lab").hidden = !simulating;
@@ -592,6 +596,9 @@ function input(e: PointerEvent) {
   if (touch && (!touch.length || t > touch.at(-1)!.t))
     touch.push({ t: touch.length ? t : 0, y });
 }
+window.addEventListener("resize", () => {
+  if (touch) void stop();
+});
 graph.onpointerdown = (e) => {
   if (!ready || busy || stopping || touch || e.button !== 0 || !e.isPrimary) {
     if (!ready) warn("Connect before recording.");
@@ -692,7 +699,8 @@ function draw() {
   ctx.stroke();
   const d = device;
   const end = d?.sent.at(-1),
-    right = w - 21;
+    marker = settings.leftHand ? 21 : w - 21,
+    start = settings.leftHand ? 39 : 0;
   const to = end
     ? Math.max(
         end.t,
@@ -708,12 +716,14 @@ function draw() {
     ctx.lineWidth = 2;
     ctx.beginPath();
     for (const p of data) {
-      const x = right * (1 - (to - p.t) / 2400);
+      if (to - p.t > 2400) continue;
+      const x = start + (w - 39) * (1 - (to - p.t) / 2400);
       ctx.lineTo(x, y(p.y / 100));
     }
     ctx.stroke();
     for (const p of data) {
-      const x = right * (1 - (to - p.t) / 2400);
+      if (to - p.t > 2400) continue;
+      const x = start + (w - 39) * (1 - (to - p.t) / 2400);
       if (x < 0) continue;
       ctx.beginPath();
       ctx.arc(x, y(p.y / 100), 2.7, 0, Math.PI * 2);
@@ -736,7 +746,7 @@ function draw() {
   }
   ctx.fillStyle = "#82c3ff";
   ctx.beginPath();
-  ctx.arc(right, y((end?.y ?? 50) / 100), 12, 0, Math.PI * 2);
+  ctx.arc(marker, y((end?.y ?? 50) / 100), 12, 0, Math.PI * 2);
   ctx.fill();
 }
 let lastFrame = 0;
