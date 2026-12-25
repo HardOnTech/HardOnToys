@@ -16,6 +16,13 @@ Follow [CONTRIBUTING.md](CONTRIBUTING.md) for testing, privacy and hardware safe
 - Update the board at each transition. Use Backlog for proposed work, Ready for selected work, In progress for implementation and draft PRs, In review for review-ready PRs and tickets awaiting review or verification, and Done for merged PRs and completed issues. Move work back to In progress when revisions begin.
 - Track PRs and tickets independently. Keep a ticket open while acceptance criteria remain, even if a related PR merges. Verify assignees and board status after updates. Board updates do not authorize a merge.
 
+## Pull request titles and descriptions
+
+- Before opening or updating a PR, fetch its actual base branch and review the complete commit range and resulting diff from the merge base. For stacked PRs, use the parent branch until retargeted. Recheck after each push or base change.
+- Keep the scope prefix and summarize the main outcomes across the branch in the title. Update the description to cover every material change still in the diff. Remove superseded plans and reverted work. Explain why the changes matter and link relevant issues and dependencies.
+- Follow the PR template. Write standalone release-note bullets under Features, Fixes and Breaking changes. Describe observable outcomes, identify affected users and give migration steps where needed. Write "None" for empty sections. Distinguish known issues from verified fixes.
+- Keep implementation details, rollout prerequisites, safety and privacy considerations, test results and outstanding checks separate from the release notes. Be explicit about what remains untested.
+
 ## Checks for documentation
 
 - For changes limited to agent instructions, documentation or documentation images, review the diff, formatting, links and affected instructions. Skip full platform builds. Keep required job names intact so skipped checks allow merging.
