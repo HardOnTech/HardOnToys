@@ -1,7 +1,8 @@
 ---
 name: Share an idea
 about: Suggest an improvement, a new app or support for another device
-title: "[Idea] "
+title: "[handy2-looper] "
+type: Feature
 ---
 
 ## What would you like to do?
