@@ -4,6 +4,17 @@ on:
     paths:
       - .github/workflows/looper-release.yml
       - apps/handy2-looper/**
+      - '!apps/handy2-looper/**/*.md'
+      - '!apps/handy2-looper/**/*.mdx'
+      - '!apps/handy2-looper/**/*.rst'
+      - '!apps/handy2-looper/**/docs/**/*.png'
+      - '!apps/handy2-looper/**/docs/**/*.jpg'
+      - '!apps/handy2-looper/**/docs/**/*.jpeg'
+      - '!apps/handy2-looper/**/docs/**/*.svg'
+      - '!apps/handy2-looper/**/docs/**/*.webp'
+      - '!apps/handy2-looper/**/docs/**/*.gif'
+      - '!apps/handy2-looper/**/docs/**/*.pdf'
+      - '!apps/handy2-looper/**/docs/**/*.txt'
   push:
     tags: ['handy2-looper-v*']
 
