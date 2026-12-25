@@ -30,6 +30,8 @@ Find **Stop** at the right of the fixed row above the graph. The entire graph re
 
 <br clear="right">
 
+[Handy2 Looper Web](apps/handy2-looper/web/README.md) is available as experimental source. Physical verification is pending.
+
 ## Contributing
 
 Have a feature idea, a device you would like to see supported or a bug to report? [Browse the issues](https://github.com/HardOnTech/HardOnToys/issues) or [start a new topic](https://github.com/HardOnTech/HardOnToys/issues/new/choose). You can contribute docs, tests and feedback without owning hardware.
@@ -48,7 +50,7 @@ apps/
     │   ├── src/           Kotlin source, manifest and resources
     │   ├── tests/         JVM regression tests
     │   └── docs/          Offline manual, screenshots and release notes
-    └── web/               TypeScript app roadmap
+    └── web/               Experimental TypeScript controller
 ```
 
 Add each new app under `apps/<app-name>/`. Introduce a top-level `shared/` directory when two or more apps use the same code.

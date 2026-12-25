@@ -14,7 +14,7 @@ Draw a motion with your thumb and lift to loop it. Save up to ten patterns, shuf
 
 ## Web
 
-The [TypeScript browser app](web/README.md) is planned. Follow the roadmap for browser support and installation.
+The [TypeScript browser app](web/README.md) is available as experimental source. Hardware verification and public distribution are pending.
 
 ## Shared guides
 

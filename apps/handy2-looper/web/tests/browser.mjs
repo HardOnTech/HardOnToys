@@ -1,0 +1,119 @@
+import { chromium } from "playwright-core";
+import { pathToFileURL } from "node:url";
+import assert from "node:assert/strict";
+const browser = await chromium.launch({
+  channel: process.env.CHANNEL || "msedge",
+});
+try {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+  });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.setDefaultTimeout(5000);
+  await page.addInitScript(() => {
+    window.calls = [];
+    window.temperature = 24;
+    const varint = (n) =>
+      n < 128 ? [n] : [(n & 127) | 128, ...varint(n >>> 7)];
+    const msg = (k, b) => [...varint(k * 8 + 2), ...varint(b.length), ...b];
+    const f = (k, n) => [
+      8 * k + 5,
+      ...new Uint8Array(new Float32Array([n]).buffer),
+    ];
+    const rx = new EventTarget();
+    rx.startNotifications = async () => {};
+    const tx = {
+      writeValueWithResponse: async (data) => {
+        let i = 2;
+        const read = () => {
+          let x = 0,
+            m = 1;
+          while (i < data.length) {
+            const b = data[i++];
+            x += (b & 127) * m;
+            if (b < 128) return x;
+            m *= 128;
+          }
+          throw Error("truncated");
+        };
+        read();
+        read();
+        read();
+        const id = read(),
+          method = read() >> 3;
+        window.calls.push(method);
+        const info = {
+          713: [24, 1],
+          718: msg(3, [52, 46, 52, 46, 48]),
+          842: [...f(1, 0.5), ...f(3, window.temperature)],
+          873: msg(1, []),
+          874: msg(1, []),
+        };
+        const bytes = Uint8Array.from(
+          msg(4, [8, ...varint(id), ...msg(method, info[method] || [])]),
+        );
+        rx.value = new DataView(bytes.buffer);
+        rx.dispatchEvent(new Event("characteristicvaluechanged"));
+      },
+    };
+    const gatt = {
+      connected: true,
+      disconnect() {
+        this.connected = false;
+      },
+      connect: async () => gatt,
+      getPrimaryService: async () => ({
+        getCharacteristic: async (id) => (id.startsWith("77835032") ? tx : rx),
+      }),
+    };
+    const device = Object.assign(new EventTarget(), { gatt });
+    Object.defineProperty(navigator, "bluetooth", {
+      value: { requestDevice: async () => device },
+    });
+  });
+  await page.goto(pathToFileURL("dist/index.html").href);
+  const box = () => page.locator("#graph").boundingBox(),
+    initial = await box();
+  await page.click("#options");
+  await page.click("summary");
+  assert.deepEqual(await box(), initial);
+  await page.click("#options");
+  await page.click("#connect");
+  const state = (text) =>
+    page.waitForFunction(
+      (text) => document.querySelector("#status").textContent === text,
+      text,
+    );
+  await state("Ready");
+  assert.ok(!(await page.evaluate(() => window.calls)).includes(863));
+  const x = initial.x + 100,
+    y = initial.y + 80;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + 100, { steps: 10 });
+  await page.mouse.up();
+  await state("Playing");
+  await page.waitForFunction(() => window.calls.includes(863));
+  if (process.env.PREVIEW) await page.screenshot({path:process.env.PREVIEW});
+  await page.click("#help");
+  await page.click("#helpStop");
+  await state("Paused");
+  await page.click("#close");
+  assert.equal(await page.evaluate(() => window.calls.at(-1)), 715);
+  await page.click("#play");
+  await state("Playing");
+  await page.evaluate(() => (window.temperature = 60));
+  await state("Fault");
+  assert.equal(await page.evaluate(() => window.calls.at(-1)), 715);
+  await page.reload();
+  await state("Offline");
+  assert.equal(await page.locator("#slots .filled").count(), 1);
+  assert.deepEqual(errors, []);
+  console.log(
+    "Browser passed: settings, recording, HSP, help Stop, resume, thermal fault, local storage",
+  );
+} finally {
+  await browser.close();
+}
