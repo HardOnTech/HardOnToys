@@ -351,7 +351,7 @@ class MotionEngine {
     }
 
     @Synchronized
-    fun output(t: Int, sourceTime: Long): Point {
+    fun output(t: Int, sourceTime: Long, envelope: (Double) -> Double = { it }): Point {
         if (t != lastOutput + 20) {
             throw IllegalArgumentException("Output grid must advance by 20 ms")
         }
@@ -383,6 +383,7 @@ class MotionEngine {
         } else {
             target = position
         }
+        target = envelope(target)
         val nextVelocity: Double = (target - position) / 0.02
         val oldPosition: Double = position
         if (

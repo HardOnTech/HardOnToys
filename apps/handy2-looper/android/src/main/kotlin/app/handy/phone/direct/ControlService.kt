@@ -66,6 +66,7 @@ class ControlService : Service() {
     private val smoothingWorker: ExecutorService = Executors.newSingleThreadExecutor()
     private val motion: MotionEngine = MotionEngine()
     private val strokeRange: StrokeRange = StrokeRange()
+    private val slowdown = Slowdown()
     private val speedRamp: LoopSpeedRamp = LoopSpeedRamp(Random())
     private var loops: LoopLibrary = LoopLibrary()
     private val preparedLoops: MutableList<List<MotionEngine.Point>?> =
@@ -309,6 +310,48 @@ class ControlService : Service() {
         }
     }
 
+    internal fun slowdownMode() = slowdown.mode
+
+    private fun finishing() = slowdown.mode == Slowdown.Mode.Finishing
+
+    @Synchronized
+    internal fun slowPlayback(
+        finish: Boolean,
+        displayed: Slowdown.Mode,
+        low: Int,
+        high: Int,
+        goal: Int,
+    ) {
+        if (!finish && displayed != slowdown.mode) return
+        if (!playbackActive() || motion.touching() || motion.preparingPlayback() || finishing()) return
+        val now = SystemClock.elapsedRealtime()
+        val speed = motion.loopSpeedPercent()
+        speedRamp.setEnabled(false, now)
+        speedRamp.setManual(speed, now)
+        if (finish) {
+            randomPlayback = false
+            pausedRandom = false
+            synchronized(motion) {
+                motion.setRandomNext(null)
+                slowdown.finish(now, speed, motion.position())
+            }
+        } else if (slowdown.mode == Slowdown.Mode.Idle) {
+            slowdown.arm(now, speed, low, high, goal)
+        } else {
+            // Only a deliberate Restore tap may return to the higher speed.
+            motion.setLoopSpeedPercent(speedRamp.setManual(slowdown.original, now))
+            slowdown.cancel()
+        }
+        publish()
+    }
+
+    private fun cancelSlowdown() {
+        if (slowdown.mode != Slowdown.Mode.Idle) {
+            speedRamp.setManual(motion.loopSpeedPercent(), SystemClock.elapsedRealtime())
+            slowdown.cancel()
+        }
+    }
+
     fun loopSpeedPercent(): Int {
         return motion.loopSpeedPercent()
     }
@@ -366,12 +409,14 @@ class ControlService : Service() {
     }
 
     fun setStrokeRangePercent(percent: Int) {
+        if (finishing()) return
         strokeRange.setPercent(percent)
         preferences.edit().putInt("strokeRange", percent).apply()
         motion.setMinimumSpeed(motion.minimumSpeed(), percent)
     }
 
     fun setStrokeRangeTop(top: Boolean) {
+        if (finishing()) return
         strokeRange.setTop(top)
         preferences.edit().putBoolean("strokeTop", top).apply()
     }
@@ -404,6 +449,8 @@ class ControlService : Service() {
 
     @Synchronized
     fun setLoopSpeedPercent(percent: Int) {
+        if (finishing()) return
+        cancelSlowdown()
         motion.setLoopSpeedPercent(speedRamp.setManual(percent, SystemClock.elapsedRealtime()))
         preferences.edit().putInt("loopSpeed", percent).apply()
         publish()
@@ -411,6 +458,8 @@ class ControlService : Service() {
 
     @Synchronized
     fun setSpeedRampEnabled(enabled: Boolean) {
+        if (finishing()) return
+        cancelSlowdown()
         motion.setLoopSpeedPercent(speedRamp.setEnabled(enabled, SystemClock.elapsedRealtime()))
         preferences
             .edit()
@@ -422,18 +471,29 @@ class ControlService : Service() {
 
     @Synchronized
     fun beginSpeedAdjustment() {
+        if (finishing()) return
+        cancelSlowdown()
         motion.setLoopSpeedPercent(speedRamp.beginDrag(SystemClock.elapsedRealtime()))
     }
 
     @Synchronized
     fun endSpeedAdjustment() {
+        if (finishing()) return
+        cancelSlowdown()
         motion.setLoopSpeedPercent(speedRamp.endDrag(SystemClock.elapsedRealtime()))
         publish()
     }
 
     @Synchronized
     private fun advanceSpeedRamp() {
-        val next: Int = speedRamp.advance(SystemClock.elapsedRealtime())
+        val now = SystemClock.elapsedRealtime()
+        if (slowdown.complete(now)) {
+            stopMotion()
+            return
+        }
+        val mode = slowdown.mode
+        val next = if (mode == Slowdown.Mode.Idle) speedRamp.advance(now) else slowdown.speed(now)
+        if (mode != slowdown.mode && motion.loopSpeedPercent() == next) publish()
         if (motion.loopSpeedPercent() != next) {
             motion.setLoopSpeedPercent(next)
             publish()
@@ -768,11 +828,13 @@ class ControlService : Service() {
 
     @Synchronized
     fun input(position: Double, time: Long) {
+        if (finishing()) return
         if (!armed || stopping) {
             return
         }
         try {
             if (!motion.touching()) {
+                cancelSlowdown()
                 currentSlot = -1
                 pendingRecording = null
                 pausedLoop = null
@@ -786,6 +848,7 @@ class ControlService : Service() {
 
     @Synchronized
     fun release() {
+        if (finishing()) return
         if (!armed || stopping) {
             return
         }
@@ -928,6 +991,7 @@ class ControlService : Service() {
 
     @Synchronized
     fun selectLoop(slot: Int) {
+        if (finishing()) return
         if (!armed || stopping) {
             throw IllegalStateException("Wait for the connected device to be ready")
         }
@@ -971,6 +1035,7 @@ class ControlService : Service() {
 
     @Synchronized
     fun setRandomPlayback(enabled: Boolean) {
+        if (finishing()) return
         if (!armed || stopping) {
             throw IllegalStateException("Wait for the connected device to be ready")
         }
@@ -1055,6 +1120,11 @@ class ControlService : Service() {
     }
 
     private fun savePausedLoop() {
+        if (finishing()) {
+            pausedLoop = null
+            pausedRandom = false
+            return
+        }
         if (!motion.active()) {
             return
         }
@@ -1081,6 +1151,7 @@ class ControlService : Service() {
         savePausedLoop()
         generation.incrementAndGet()
         armed = false
+        cancelSlowdown()
         autoPrepare = false
         randomPlayback = false
         if (pausedLoop == null) {
@@ -1121,6 +1192,7 @@ class ControlService : Service() {
                 return
             }
             advanceSpeedRamp()
+            if (stopping) return
             if (
                 connected &&
                     autoPrepare &&
@@ -1197,7 +1269,9 @@ class ControlService : Service() {
                         val source: Long =
                             (if (t > elapsed + ahead) now
                             else timing.sourceTime(playBase, t, ahead))
-                        val logical: MotionEngine.Point = motion.output(t, source)
+                        val logical = motion.output(t, source) {
+                            slowdown.position(playBase + t, it)
+                        }
                         val point = MotionEngine.Point(t, strokeRange.output(logical.position))
                         reducer.add(
                             point,
@@ -1354,6 +1428,7 @@ class ControlService : Service() {
         generation.incrementAndGet()
         Log.e("HandyDirect", "Control failed", error)
         armed = false
+        cancelSlowdown()
         autoPrepare = false
         randomPlayback = false
         if (pausedLoop == null) {
