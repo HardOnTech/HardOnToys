@@ -1,3 +1,4 @@
+import { enableInstallation } from "./install";
 import { Handy } from "./ble";
 import { motorLevel, chargeLevel } from "./health";
 import {
@@ -678,3 +679,5 @@ update();
 requestAnimationFrame(frame);
 if (!isSecureContext || !navigator.bluetooth)
   warn("Web Bluetooth unavailable. Open in a supported browser on HTTPS.");
+
+enableInstallation();

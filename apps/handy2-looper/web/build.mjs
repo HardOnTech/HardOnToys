@@ -20,3 +20,27 @@ if (/<(?:script|img|link)\b[^>]+(?:src|href)=/i.test(html))
 await mkdir("dist", { recursive: true });
 await writeFile("dist/index.html", html);
 await writeFile("dist/handy2-looper-" + version + ".html", html);
+
+import { createHash } from "node:crypto";
+const icons = await Promise.all(
+  [192, 512].map((size) => readFile("icons/icon-" + size + ".png")),
+);
+const manifest = await read("manifest.webmanifest");
+const worker = await read("worker/service.ts");
+const fingerprint = createHash("sha256")
+  .update(html)
+  .update(manifest)
+  .update(icons[0])
+  .update(icons[1])
+  .update(worker)
+  .digest("hex");
+await writeFile("dist/manifest.webmanifest", manifest);
+for (const [i, size] of [192, 512].entries())
+  await writeFile("dist/icon-" + size + ".png", icons[i]);
+await build({
+  entryPoints: ["worker/service.ts"],
+  bundle: true,
+  minify: true,
+  define: { BUILD: JSON.stringify(fingerprint) },
+  outfile: "dist/sw.js",
+});

@@ -96,7 +96,7 @@ try {
   await page.mouse.up();
   await state("Playing");
   await page.waitForFunction(() => window.calls.includes(863));
-  if (process.env.PREVIEW) await page.screenshot({path:process.env.PREVIEW});
+  if (process.env.PREVIEW) await page.screenshot({ path: process.env.PREVIEW });
   await page.click("#help");
   await page.click("#helpStop");
   await state("Paused");
