@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Handy2 Looper</title>
+    <style>
+      /* STYLE */
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="brand">
+          <svg viewBox="0 0 42 36" aria-hidden="true">
+            <path
+              d="M32 10A14 14 0 1 0 33 25M32 3v9h-9M9 19h6l4-8 5 15 3-7h10"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="3"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            /></svg
+          >Handy2 Looper
+        </div>
+        <button id="connect">Connect</button
+        ><button id="options" aria-label="Settings" aria-expanded="false">
+          ☰</button
+        ><button id="help" aria-label="Help">?</button>
+      </header>
+      <div id="sensors">
+        <span id="battery" aria-label="Battery"
+          ><svg
+            width="23"
+            height="20"
+            viewBox="0 0 24 20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <rect x="1" y="4" width="18" height="12" rx="3" />
+            <path d="M22 8v4M5 8v4m4-4v4m4-4v4" /></svg
+          ><span id="charge">—</span></span
+        ><span id="motor" aria-label="Motor temperature"
+          ><svg
+            width="16"
+            height="20"
+            viewBox="0 0 16 22"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+          >
+            <path d="M5 12V5a3 3 0 1 1 6 0v7a5 5 0 1 1-6 0M8 9v8" />
+            <circle cx="8" cy="16" r="1" /></svg
+          ><span id="temperature">—</span></span
+        ><strong id="status" role="status">Offline</strong>
+      </div>
+      <div id="notice" role="alert"></div>
+      <div id="panel">
+        <section id="speedPanel"></section>
+        <section id="settings" hidden>
+          <div id="basic"></div>
+          <details id="advanced">
+            <summary>Advanced</summary>
+            <div id="tuning"></div>
+            <p id="version"></p>
+          </details>
+        </section>
+        <div id="slots"></div>
+        <div class="hint">Tap to play · Hold to clear</div>
+      </div>
+      <nav>
+        <button id="shuffle">⇄ Shuffle</button><button id="play">▶ Play</button
+        ><button class="stop" id="stop">■ Stop</button>
+      </nav>
+      <canvas
+        aria-label="Drag up or down to record and lift to loop"
+        id="graph"
+      ></canvas>
+      <dialog id="manual">
+        <header>
+          <b>Handy2 Looper</b
+          ><button id="close" aria-label="Close help">×</button>
+        </header>
+        <article>
+          <h2>Before connecting</h2>
+          <p>
+            For adults. Experimental controller for Handy2 with FW4. Use at your
+            own risk. Secure the device unloaded, clear the entire travel path
+            and keep the physical Stop within reach. Use factory settings. Close
+            other controllers, wait for startup and select BLE mode.
+          </p>
+          <p>
+            Choose Connect and select the device in the browser. Stay on this
+            page. Touching the graph or tapping a saved slot can start movement
+            immediately. Help leaves playback running.
+          </p>
+          <h2>Draw and replay</h2>
+          <p>
+            Drag vertically for up to 60 seconds. Lift to repeat and save to the
+            first free slot. With all slots full, new loops are temporary. Stop
+            pauses playback or discards an unfinished touch. Play resumes. Hold
+            a number to clear it. Shuffle chooses another saved loop at the end
+            of each cycle.
+          </p>
+          <h2>Reading the graph</h2>
+          <p>
+            Blue dots are acknowledged targets, possibly ahead of motion. Orange
+            shows measured positions when enabled. The graph cannot confirm a
+            physical stop.
+          </p>
+          <h2>Settings</h2>
+          <p>
+            Auto increases speed to 2× over 5–12 minutes. Top anchors the range
+            at its upper end. Advanced adjusts smoothing, point reduction,
+            minimum speed within sweeps and the interval between Bluetooth
+            targets. A larger interval may increase response delay. Script speed
+            and Jitter filter require FW4.4 or newer FW4 and a paused device.
+          </p>
+          <h2>Stop and recovery</h2>
+          <p>
+            Press Stop or Escape before leaving. The app requests Stop if
+            hidden, disconnected or at 60 °C or missing motor temperature. A
+            frozen tab, lost radio link or closing browser may prevent delivery.
+            Use physical Stop if motion continues. Reconnect manually after a
+            fault.
+          </p>
+          <p>
+            Recordings and controls stay in this browser. Clearing site data
+            removes them. Downloaded files can have separate storage and limited
+            Bluetooth support.
+          </p>
+          <p>
+            Independent open source software · GPL-3.0-only · No manufacturer
+            affiliation.
+          </p>
+        </article>
+        <button class="stop" id="helpStop">■ Stop</button>
+      </dialog>
+    </main>
+    <script>
+      /* BUNDLE */
+    </script>
+  </body>
+</html>

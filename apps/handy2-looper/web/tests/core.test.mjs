@@ -1,0 +1,129 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { build } from "esbuild";
+import { readFile } from "node:fs/promises";
+const ref = JSON.parse(await readFile("tests/android.json"));
+const api = await build({
+  stdin: {
+    contents:
+      'export * from "./src/motion"; export * from "./src/health"; export * from "./src/ble"; export * from "./src/rpc";',
+    resolveDir: process.cwd(),
+  },
+  bundle: true,
+  format: "esm",
+  write: false,
+});
+const {
+  smooth,
+  curve,
+  retime,
+  record,
+  targets,
+  valid,
+  Handy,
+  checkTemperature,
+  fields,
+  request,
+} = await import(
+  "data:text/javascript;base64," +
+    Buffer.from(api.outputFiles[0].contents).toString("base64")
+);
+test("synthetic hold and sweep match Android Kotlin output", () => {
+  const s = smooth(ref.raw);
+  s.forEach((v, i) => assert.ok(Math.abs(v - ref.smooth[i]) < 1e-12));
+  const p = curve(ref.raw, s, 100, 70);
+  assert.deepEqual(
+    p.map((v) => v.t),
+    ref.reduced,
+  );
+  assert.deepEqual(
+    retime(p, 20, 25, 50).map((v) => v.t),
+    ref.times,
+  );
+  assert.deepEqual(
+    curve(ref.raw, s, 0, 0).map((v) => v.y),
+    ref.raw,
+  );
+});
+test("sampling closes a seam without leaving the normalized stroke", () => {
+  const loop = record(
+    [
+      { t: 0, y: 0.15 },
+      { t: 80, y: 0.85 },
+    ],
+    80,
+  );
+  assert.ok(valid(loop));
+  assert.equal(loop.at(-1), loop[0]);
+  assert.throws(() => record([], 60001));
+  assert.equal(valid([0, Infinity]), false);
+});
+test("preserves holds and reversals, combines straight runs", () => {
+  const p = [0, 0, 0, 0.1, 0.2, 0.3, 0.2, 0.1].map((y, i) => ({
+    t: i * 20,
+    y,
+  }));
+  assert.deepEqual(
+    targets(p, 80).map((p) => p.t),
+    [0, 40, 100, 140],
+  );
+});
+test("temperature interlocks and protocol errors", () => {
+  for (const t of [NaN, Infinity, 60, 70])
+    assert.throws(() => checkTemperature(t));
+  checkTemperature(59.99);
+  assert.throws(() => fields(Uint8Array.of(10, 4, 0)));
+  assert.equal(
+    fields(request(7, 715, []))
+      .body(2)
+      .num(2),
+    7,
+  );
+});
+test("Stop cancels preparation before a delayed response", async () => {
+  const d = new Handy(),
+    calls = [];
+  d.call = async (m) => {
+    calls.push(m);
+  };
+  const running = d.run(
+    () => 0,
+    () => 80,
+    () => false,
+  );
+  await d.stop();
+  await running;
+  assert.deepEqual(calls, [715, 715]);
+  assert.equal(d.active, false);
+});
+test("failed or hot sensors prevent HSP playback", async () => {
+  for (const t of [NaN, 60, 72]) {
+    const d = new Handy(),
+      calls = [];
+    d.call = async (m) => {
+      calls.push(m);
+      return { has: () => Number.isFinite(t), num: () => t };
+    };
+    await assert.rejects(
+      d.run(
+        () => 0,
+        () => 80,
+        () => true,
+      ),
+      /temperature|Motor/,
+    );
+    assert.ok(!calls.includes(863));
+  }
+});
+test("one self-contained release file", async () => {
+  const a = await readFile("dist/index.html", "utf8");
+  const { version } = JSON.parse(await readFile("package.json"));
+  assert.equal(
+    a,
+    await readFile("dist/handy2-looper-" + version + ".html", "utf8"),
+  );
+  assert.doesNotMatch(
+    a,
+    /<script[^>]+src=|<link[^>]+href=|<img[^>]+src=|@import\s|url\(/i,
+  );
+});

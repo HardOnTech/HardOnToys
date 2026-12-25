@@ -1,0 +1,33 @@
+name: Handy2 Looper web
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/looper-web.yml'
+      - 'apps/handy2-looper/web/**'
+      - '!apps/handy2-looper/web/**/*.md'
+      - '!apps/handy2-looper/web/docs/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: looper-web-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apps/handy2-looper/web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.22.0'
+      - run: npm ci
+      - run: npm test
+      - run: node tests/browser.mjs
+        env:
+          CHANNEL: chrome

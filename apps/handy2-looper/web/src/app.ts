@@ -1,0 +1,680 @@
+import { Handy } from "./ble";
+import { motorLevel, chargeLevel } from "./health";
+import {
+  at,
+  record,
+  smooth,
+  curve,
+  retime,
+  clamp,
+  valid,
+  type Point,
+} from "./motion";
+declare const VERSION: string;
+const el = <T extends HTMLElement = HTMLElement>(id: string) =>
+  document.getElementById(id) as T;
+const graph = el<HTMLCanvasElement>("graph"),
+  ctx = graph.getContext("2d")!,
+  help = el<HTMLDialogElement>("manual");
+const defaults = {
+  speed: 100,
+  auto: false,
+  range: 100,
+  top: true,
+  strength: 100,
+  reduction: 70,
+  floor: 0,
+  gap: 3,
+  script: false,
+  jitter: false,
+  measure: false,
+};
+type Key = keyof typeof defaults;
+const settings = { ...defaults };
+const slots: (number[] | null)[] = Array(10).fill(null);
+const inputs = new Map<Key, HTMLInputElement>();
+const now = () => performance.now();
+let device: Handy | undefined,
+  ready = false,
+  busy = false,
+  stopping = false,
+  shuffle = false,
+  session = 0;
+let current: number[] | null = null,
+  slot = -1,
+  phase = 0,
+  touch: Point[] | null = null,
+  pointer = -1,
+  downAt = 0;
+let speed = 100,
+  rampStart = 0,
+  rampSpeed = 100,
+  rampDuration = 0,
+  dragging = false;
+let processed: Point[] = [],
+  lastTime = 0,
+  preview: Point[] = [],
+  timeline: { t: number; phase: number; slot: number; loop: number[] }[] = [];
+const smoothed = new WeakMap<number[], number[]>();
+const storageKey = "handy2-looper.web.1";
+function warn(text: string) {
+  el("notice").textContent = text;
+}
+function save() {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify({ settings, slots }));
+  } catch {
+    warn("Storage unavailable. Changes are temporary.");
+  }
+}
+function ramp() {
+  rampStart = now();
+  rampSpeed = speed;
+  rampDuration = 300000 + Math.random() * 420000;
+}
+function value(k: Key, v: number | boolean) {
+  Object.assign(settings, { [k]: v });
+}
+const gap = (i: number) => (i < 10 ? 20 * (i + 1) : 200 + (i - 9) * 100);
+function control(
+  parent: string,
+  k: Key,
+  label: string,
+  min = 0,
+  max = 100,
+  format = (v: number) => v + "%",
+) {
+  const wrap = document.createElement("label"),
+    input = document.createElement("input"),
+    out = document.createElement("output");
+  const flag = typeof settings[k] === "boolean";
+  wrap.className = flag ? "check" : "control";
+  input.id = k;
+  inputs.set(k, input);
+  if (flag) {
+    input.type = "checkbox";
+    input.checked = !!settings[k];
+    wrap.append(input, label);
+  } else {
+    input.type = "range";
+    input.min = String(min);
+    input.max = String(max);
+    input.value = String(settings[k]);
+    out.textContent = format(Number(input.value));
+    out.id = k + "Value";
+    wrap.append(label, out, input);
+  }
+  el(parent).append(wrap);
+  if (k === "speed") {
+    input.onpointerdown = () => (dragging = true);
+    input.onlostpointercapture =
+      input.onpointerup =
+      input.onpointercancel =
+        () => {
+          dragging = false;
+          ramp();
+        };
+  }
+  input.oninput = async () => {
+    if (k === "script" || k === "jitter") {
+      const d = device;
+      if (!ready || !d || d.active || busy) {
+        input.checked = !!settings[k];
+        return;
+      }
+      busy = true;
+      update();
+      try {
+        await d.option(k === "script", input.checked);
+        if (d !== device) return;
+      } catch (e) {
+        input.checked = !!settings[k];
+        if (device === d) void fault(String(e));
+        return;
+      } finally {
+        if (d === device) {
+          busy = false;
+          update();
+        }
+      }
+    }
+    value(k, flag ? input.checked : input.valueAsNumber);
+    if (k === "speed") speed = settings.speed;
+    if (k === "auto" || k === "speed") {
+      if (!settings.auto) settings.speed = speed;
+      ramp();
+    }
+    if (!flag) out.textContent = format(input.valueAsNumber);
+    save();
+    prepare();
+    update();
+  };
+}
+try {
+  const data = JSON.parse(localStorage.getItem(storageKey) || "{}");
+  for (const k of Object.keys(settings) as Key[]) {
+    const v = data.settings?.[k];
+    if (typeof settings[k] === "boolean" && typeof v === "boolean") value(k, v);
+  }
+  for (let i = 0; i < 10; i++)
+    if (valid(data.slots?.[i])) slots[i] = data.slots[i];
+} catch {
+  warn("Could not read local recordings.");
+}
+control(
+  "speedPanel",
+  "speed",
+  "Loop speed",
+  25,
+  200,
+  (v) => (v / 100).toFixed(2) + "×",
+);
+control("speedPanel", "auto", "Auto");
+control("basic", "range", "Maximum stroke range", 50);
+control("basic", "top", "Anchor at top");
+control("tuning", "strength", "Smoothing strength");
+control(
+  "tuning",
+  "reduction",
+  "Point reduction",
+  0,
+  200,
+  (v) => (v / 100).toFixed(2) + "%",
+);
+control("tuning", "floor", "Minimum loop speed", 0, 20, (v) =>
+  v ? v + "%/s" : "Off",
+);
+control(
+  "tuning",
+  "gap",
+  "Bluetooth max interval",
+  0,
+  27,
+  (v) => gap(v) + " ms",
+);
+control("tuning", "script", "Script speed");
+control("tuning", "jitter", "Jitter filter");
+control("tuning", "measure", "Measured position");
+try {
+  const old = JSON.parse(localStorage.getItem(storageKey) || "{}").settings;
+  for (const [k, input] of inputs)
+    if (input.type === "range" && Number.isInteger(old?.[k])) {
+      input.value = String(old[k]);
+      value(k, input.valueAsNumber);
+    }
+} catch {}
+speed = settings.speed;
+ramp();
+for (const [k, input] of inputs)
+  if (input.type === "range") {
+    const v = input.valueAsNumber;
+    el(k + "Value").textContent =
+      k === "gap"
+        ? gap(v) + " ms"
+        : k === "floor"
+          ? v
+            ? v + "%/s"
+            : "Off"
+          : k === "speed"
+            ? (v / 100).toFixed(2) + "×"
+            : k === "reduction"
+              ? (v / 100).toFixed(2) + "%"
+              : v + "%";
+  }
+const buttons = slots.map((_, i) => {
+  const btn = document.createElement("button");
+  btn.textContent = String(i + 1);
+  el("slots").append(btn);
+  let timer = 0,
+    held = false;
+  btn.oncontextmenu = (e) => e.preventDefault();
+  btn.onpointerdown = () => {
+    held = false;
+    timer = window.setTimeout(() => {
+      held = true;
+      slots[i] = null;
+      save();
+      update();
+    }, 800);
+  };
+  btn.onpointerup =
+    btn.onpointercancel =
+    btn.onpointerleave =
+      () => clearTimeout(timer);
+  btn.onclick = (e) => {
+    if (held && e.detail) {
+      held = false;
+      return;
+    }
+    if (slots[i]) begin(slots[i], i, false);
+  };
+  return btn;
+});
+function status(text: string) {
+  el("status").textContent = text;
+  el("status").style.color =
+    text === "Fault"
+      ? "#ff8b89"
+      : text === "Paused"
+        ? "#ffcd78"
+        : text === "Offline"
+          ? "#aabbd4"
+          : "";
+}
+function update() {
+  const active = !!device?.active;
+  el("connect").textContent = ready ? "Disconnect" : "Connect";
+  el<HTMLButtonElement>("connect").disabled = busy || stopping;
+  el<HTMLButtonElement>("play").disabled =
+    !ready || !current || active || busy || stopping;
+  el<HTMLButtonElement>("shuffle").disabled =
+    !ready || !slots.some(Boolean) || busy || stopping;
+  el("shuffle").setAttribute("aria-pressed", String(shuffle));
+  for (const k of ["script", "jitter"] as const)
+    inputs.get(k)!.disabled =
+      !ready || !device?.supportsOptions || active || busy || stopping;
+  buttons.forEach((b, i) => {
+    b.disabled = !ready || busy || stopping || !slots[i];
+    b.className = slots[i] ? "filled" : "";
+    if (slots[i] && i === slot && current && !touch)
+      b.classList.add(active ? "playing" : "paused");
+    b.setAttribute(
+      "aria-label",
+      "Slot " + (i + 1) + (slots[i] ? " saved" : " empty"),
+    );
+  });
+  el("version").textContent =
+    "Firmware " + (device?.firmware || "—") + " · App " + VERSION;
+}
+function prepare() {
+  if (!current) return;
+  let filtered = smoothed.get(current);
+  if (!filtered) {
+    filtered = smooth(current);
+    smoothed.set(current, filtered);
+  }
+  preview = curve(current, filtered, settings.strength, settings.reduction);
+  timing();
+}
+function timing() {
+  processed = retime(preview, settings.floor, speed, settings.range);
+}
+function choose() {
+  const available = slots.map((a, i) => (a ? i : -1)).filter((i) => i >= 0);
+  const choices =
+    available.length > 1 ? available.filter((i) => i !== slot) : available;
+  return choices[Math.floor(Math.random() * choices.length)];
+}
+function sample(t: number) {
+  const elapsed = t - lastTime;
+  lastTime = t;
+  const span = settings.range / 100;
+  let y = 0;
+  if (touch) {
+    if (now() - downAt > 60000) throw Error("Recording limit reached");
+    y = touch.at(-1)!.y;
+  } else if (current) {
+    phase += (elapsed * speed) / 100;
+    const duration = processed.at(-1)!.t;
+    if (phase >= duration) {
+      phase %= duration;
+      if (shuffle) {
+        const i = choose();
+        if (slots[i]) {
+          slot = i;
+          current = slots[i];
+          prepare();
+          update();
+        } else shuffle = false;
+      }
+    }
+    y = at(processed, phase);
+    timeline.push({ t, phase, slot, loop: current! });
+    if (timeline.length > 180) timeline.shift();
+  } else throw Error("No loop");
+  return (settings.top ? 1 - span : 0) + span * y;
+}
+function start() {
+  const d = device;
+  if (!d || !ready || stopping || busy || document.hidden) return;
+  warn("");
+  lastTime = 0;
+  timeline = [];
+  const token = ++session;
+  status(touch ? "Recording" : "Playing");
+  void d
+    .run(
+      sample,
+      () => (touch ? Math.min(160, gap(settings.gap)) : gap(settings.gap)),
+      () => settings.measure,
+    )
+    .catch((e) => {
+      if (session === token) void fault(String(e));
+    });
+  update();
+}
+function begin(a: number[], i: number, random: boolean, resume = false) {
+  if (!ready || busy || stopping || touch || document.hidden) return;
+  current = a;
+  slot = i;
+  shuffle = random;
+  if (!resume) phase = 0;
+  prepare();
+  start();
+}
+function drop() {
+  device?.close();
+  device = undefined;
+  ready = false;
+  busy = false;
+  stopping = false;
+  current = null;
+  slot = -1;
+  shuffle = false;
+  phase = 0;
+  touch = null;
+  pointer = -1;
+  session++;
+  update();
+}
+async function stop(disconnect = false, message = "") {
+  const d = device;
+  if (!d) return;
+  if (stopping) {
+    if (message) {
+      warn("Stop NOT confirmed. Use physical Stop. " + message);
+      drop();
+      status("Fault");
+    }
+    return;
+  }
+  const running = d.active;
+  stopping = true;
+  session++;
+  if (touch) {
+    touch = null;
+    pointer = -1;
+    current = null;
+    slot = -1;
+    shuffle = false;
+  }
+  if (running && current && d.origin) {
+    const p = timeline
+      .slice()
+      .reverse()
+      .find((p) => p.t <= now() - d.origin);
+    if (p) {
+      current = p.loop;
+      slot = p.slot;
+      phase = p.phase;
+    }
+  }
+  status("Stopping");
+  const stoppingNow = d.stop();
+  update();
+  try {
+    await stoppingNow;
+  } catch {
+    message = "Stop NOT confirmed. Use physical Stop immediately. " + message;
+    disconnect = true;
+  }
+  if (d !== device) return;
+  stopping = false;
+  if (disconnect || message || !ready) drop();
+  status(message ? "Fault" : !ready ? "Offline" : current ? "Paused" : "Ready");
+  if (message) warn(message);
+  update();
+}
+function fault(msg: string) {
+  return stop(true, msg + " · Reconnect manually.");
+}
+el("connect").onclick = async () => {
+  if (device) {
+    await stop(true);
+    return;
+  }
+  if (!isSecureContext || !navigator.bluetooth) {
+    warn("Use a browser with Web Bluetooth on HTTPS.");
+    return;
+  }
+  busy = true;
+  warn("");
+  status("Connecting");
+  update();
+  const d = (device = new Handy());
+  d.onLoss = (message) => {
+    if (device === d) void fault(message);
+  };
+  try {
+    await d.connect(() => {});
+    if (d !== device) {
+      d.close();
+      return;
+    }
+    if (d.supportsOptions) {
+      await d.option(true, settings.script);
+      if (d !== device) return;
+      await d.option(false, settings.jitter);
+    }
+    if (device !== d || document.hidden) {
+      d.close();
+      if (device === d) drop();
+      return;
+    }
+    ready = true;
+    busy = false;
+    status("Ready");
+    update();
+  } catch (e) {
+    if (d === device) {
+      drop();
+      status("Offline");
+      warn(String(e));
+    } else d.close();
+  }
+};
+el("options").onclick = () => {
+  const panel = el("settings");
+  panel.hidden = !panel.hidden;
+  el("options").setAttribute("aria-expanded", String(!panel.hidden));
+  el("panel").scrollTop = 0;
+};
+el("help").onclick = () => help.showModal();
+el("close").onclick = () => help.close();
+el("stop").onclick = el("helpStop").onclick = () => void stop();
+el("play").onclick = () => {
+  if (current) begin(current, slot, shuffle, true);
+};
+el("shuffle").onclick = () => {
+  if (device?.active) {
+    if (!touch) shuffle = !shuffle;
+    update();
+    return;
+  }
+  const i = choose();
+  if (slots[i]) begin(slots[i], i, true);
+};
+function input(e: PointerEvent) {
+  const r = graph.getBoundingClientRect(),
+    span = settings.range / 100;
+  const y = clamp(
+    (1 - (e.clientY - r.top) / r.height - (settings.top ? 1 - span : 0)) / span,
+  );
+  const t = Math.max(0, Math.round(now() - downAt));
+  if (touch && (!touch.length || t > touch.at(-1)!.t))
+    touch.push({ t: touch.length ? t : 0, y });
+}
+graph.onpointerdown = (e) => {
+  if (!ready || busy || stopping || touch || e.button !== 0 || !e.isPrimary) {
+    if (!ready) warn("Connect before recording.");
+    return;
+  }
+  graph.setPointerCapture(e.pointerId);
+  pointer = e.pointerId;
+  current = null;
+  slot = -1;
+  shuffle = false;
+  touch = [];
+  downAt = now();
+  input(e);
+  start();
+};
+graph.onpointermove = (e) => {
+  if (e.pointerId === pointer) input(e);
+};
+graph.onpointerup = (e) => {
+  if (!touch || e.pointerId !== pointer) return;
+  input(e);
+  pointer = -1;
+  try {
+    current = record(touch, now() - downAt);
+    touch = null;
+    phase = 0;
+    slot = slots.indexOf(null);
+    if (slot >= 0) {
+      slots[slot] = current;
+      save();
+    } else warn("All slots full. This loop is temporary.");
+    prepare();
+    status("Playing");
+    update();
+  } catch (e) {
+    void fault(String(e));
+  }
+};
+graph.onlostpointercapture = graph.onpointercancel = (e) => {
+  if (e.pointerId === pointer) void stop();
+};
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") void stop();
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) void stop();
+});
+window.addEventListener("pagehide", () => void stop(true));
+let checking = false;
+setInterval(async () => {
+  const d = device;
+  if (!d || !ready || busy || stopping || checking) return;
+  if (d.active) {
+    if (!Number.isFinite(d.motorTemperature))
+      void fault("Motor temperature stale");
+    return;
+  }
+  checking = true;
+  try {
+    await d.refresh();
+  } catch (e) {
+    if (d === device && !d.active && !stopping) void fault(String(e));
+  } finally {
+    checking = false;
+  }
+}, 350);
+function draw() {
+  const w = graph.clientWidth,
+    h = graph.clientHeight,
+    z = devicePixelRatio;
+  if (graph.width !== Math.round(w * z) || graph.height !== Math.round(h * z)) {
+    graph.width = Math.round(w * z);
+    graph.height = Math.round(h * z);
+    ctx.setTransform(z, 0, 0, z, 0, 0);
+  }
+  ctx.clearRect(0, 0, w, h);
+  const y = (v: number) => 14 + (1 - v) * (h - 28);
+  ctx.fillStyle = "#061325aa";
+  ctx.fillRect(
+    0,
+    settings.top ? y(1 - settings.range / 100) : 0,
+    w,
+    settings.range === 100 ? 0 : h * (1 - settings.range / 100),
+  );
+  ctx.strokeStyle = "#294261";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let i = 1; i < 4; i++) {
+    ctx.moveTo(0, y(i / 4));
+    ctx.lineTo(w, y(i / 4));
+  }
+  ctx.stroke();
+  const d = device;
+  const end = d?.sent.at(-1),
+    right = w - 21;
+  const to = end
+    ? Math.max(end.t, d?.active && d.origin ? now() - d.origin : 0)
+    : 0;
+  function trace(data: Point[], color: string) {
+    ctx.strokeStyle = ctx.fillStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (const p of data) {
+      const x = right * (1 - (to - p.t) / 2400);
+      ctx.lineTo(x, y(p.y / 100));
+    }
+    ctx.stroke();
+    for (const p of data) {
+      const x = right * (1 - (to - p.t) / 2400);
+      if (x < 0) continue;
+      ctx.beginPath();
+      ctx.arc(x, y(p.y / 100), 2.7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  if (d) {
+    trace(d.sent, "#82c3ff");
+    if (settings.measure) trace(d.measured, "#ffb16d");
+  }
+  if (!end) {
+    ctx.fillStyle = "#b8cce4";
+    ctx.font = "14px system-ui";
+    ctx.textAlign = "center";
+    ctx.fillText(
+      ready ? "Drag here · Lift to loop" : "Connect to record a loop",
+      w / 2 - 8,
+      h / 2 - 10,
+    );
+  }
+  ctx.fillStyle = "#82c3ff";
+  ctx.beginPath();
+  ctx.arc(right, y((end?.y ?? 50) / 100), 12, 0, Math.PI * 2);
+  ctx.fill();
+}
+let lastFrame = 0;
+function frame(t: number) {
+  if (t - lastFrame > 30) {
+    lastFrame = t;
+    if (settings.auto && !dragging) {
+      const v = Math.floor(
+        rampSpeed + (200 - rampSpeed) * clamp((t - rampStart) / rampDuration),
+      );
+      if (speed !== v) {
+        speed = v;
+        inputs.get("speed")!.value = String(v);
+        el("speedValue").textContent = (v / 100).toFixed(2) + "×";
+        timing();
+      }
+    }
+    const charge = device?.charge ?? NaN,
+      temp = device?.motorTemperature ?? NaN;
+    const color = (s: string) =>
+      s === "Critical"
+        ? "#ff8989"
+        : s === "Warning"
+          ? "#ffcd78"
+          : s === "Normal"
+            ? "#87e4c0"
+            : "#b0c1db";
+    el("charge").textContent = Number.isFinite(charge) ? charge + "%" : "—";
+    el("temperature").textContent = Number.isFinite(temp)
+      ? temp.toFixed(1) + "°C"
+      : "—";
+    el("motor").style.color = color(motorLevel(temp));
+    el("battery").style.color = color(chargeLevel(charge));
+    draw();
+  }
+  requestAnimationFrame(frame);
+}
+status("Offline");
+update();
+requestAnimationFrame(frame);
+if (!isSecureContext || !navigator.bluetooth)
+  warn("Web Bluetooth unavailable. Open in a supported browser on HTTPS.");

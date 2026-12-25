@@ -1,11 +1,43 @@
-# Handy2 Looper for the web
+# Handy2 Looper
 
-The planned TypeScript app will pair directly with a Handy2 through Web Bluetooth in compatible browsers. The [Android app](../android/README.md) is available as source today.
+Web · Experimental TypeScript implementation
 
-## Roadmap
+**Hardware verification is pending.** Do not rely on browser timers or the graph to confirm a physical stop. Read the [safety guide](../docs/SAFETY.md) and [device requirements](../docs/device-requirements.md). The first public download is on hold for [verification](https://github.com/HardOnTech/HardOnToys/issues/20) and [release approval](https://github.com/HardOnTech/HardOnToys/issues/21).
 
-1. [Match the Android controls and package a single HTML file](https://github.com/HardOnTech/HardOnToys/issues/10).
-2. [Support installation from Edge on Android](https://github.com/HardOnTech/HardOnToys/issues/11).
-3. [Simulate playback without a device](https://github.com/HardOnTech/HardOnToys/issues/12).
+## Build and test
 
-[Safety](../docs/SAFETY.md) · [Device requirements](../docs/device-requirements.md) · [Motion Lab](../docs/motion-lab.md)
+Use Node.js 22.22 or compatible newer Node and npm. From this directory in Bash or Git Bash run
+
+```bash
+npm ci
+npm test
+node tests/browser.mjs
+```
+
+The browser test uses installed Edge by default. Use `CHANNEL=chrome node tests/browser.mjs` with Chrome. It injects a synthetic Bluetooth device before loading the standalone page. No physical device is required.
+
+The build emits identical `dist/index.html` and `dist/handy2-looper-<version>.html` with inline styling and JavaScript. No server API, Bluetooth helper or access token is needed. Use a secure browser context (HTTPS or localhost). Local HTML support varies. Verify Web Bluetooth availability before trying to connect.
+
+## Android comparison
+
+| Android behavior | Web implementation |
+| --- | --- |
+| Right-thumb recording | Pointer capture, 20 ms samples, 60 second limit, bounded join and lift-to-loop |
+| Slots and playback | Ten locally saved loops, first free slot, hold to delete, Shuffle, Play and Stop to pause |
+| Settings | Fixed graph, scrolling controls, Auto from 0.25–2×, top or bottom stroke range and remembered settings |
+| Processing | Periodic smoothing, strength blend, point reduction, minimum speed timing and straight-run Bluetooth targets |
+| FW4 controls | Battery, motor temperature, firmware, acknowledged targets, measured positions, Script speed and Jitter filter on compatible firmware |
+| Stop and faults | Stop in help, Escape, hidden-page Stop, manual reconnect and temperature interlock |
+| Background operation | Foreground only. Stop before switching apps. Closing a tab or losing Bluetooth can prevent delivery. Never assume motion has ceased. |
+
+Browser scheduling and the approach to a new loop differ from Android. Measured response time and hardware equivalence remain unverified. A requested maximum interval is an upper bound on target spacing, not a sensor frequency.
+
+## Storage and privacy
+
+Loops and preferences are local to the browser profile and origin. Pages on a shared origin can access that storage. Avoid untrusted scripts on the same origin. Clearing site data removes recordings. Private browsing and local files may have temporary, separate or unavailable storage. There is no sync with Android.
+
+## Testing notes
+
+The synthetic fixture in `tests/android.json` contains 20 ms samples and expected values from Android's LoopSmoother, MotionEngine.simplify at 0.70%, then LoopTiming.retime at 20%/s, 0.25× and 50% range. The tests compare smoothing to 1e-12 and exact retained timestamps. Edge on Windows was tested with mock FW4 responses only. Actual Bluetooth throughput and physical stopping need operator verification.
+
+[Preview notes](docs/releases/0.1.0-beta.1.md) · [Android app](../android/README.md) · [Motion Lab](../docs/motion-lab.md)
