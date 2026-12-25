@@ -11,7 +11,10 @@ Follow [CONTRIBUTING.md](CONTRIBUTING.md) for testing, privacy and hardware safe
 - Prefix every issue and PR title with the app folder name in brackets. Use `[handy2-looper]` for shared work, `[handy2-looper/android]` for Android and `[handy2-looper/web]` for web. Follow the same pattern for other apps.
 - Set GitHub’s native issue **Type** to **Bug** for defects, **Feature** for enhancements or **Task** for research, verification and release work. Verify the saved Type even when a template already applies a label.
 - Apply the relevant device and platform labels, such as `toy/Handy2`, `platform/Android` and `platform/Web`. Use both platform labels when both are affected.
-- Add every new issue from HardOnTech/HardOnToys to [HardOnToys KANBAN](https://github.com/users/HardOnTech/projects/1). Keep its status in sync with the work and verify the board entry.
+- Add every issue and PR from HardOnTech/HardOnToys to [HardOnToys KANBAN](https://github.com/users/HardOnTech/projects/1). Keep its status in sync with the work and verify the board entry.
+- When HardOnTech starts implementing a ticket, including work done on their behalf, assign it to @HardOnTech. Preserve other assignees. Leave unstarted tickets unassigned unless requested.
+- Update the board at each transition. Use Backlog for proposed work, Ready for selected work, In progress for implementation and draft PRs, In review for review-ready PRs and tickets awaiting review or verification, and Done for merged PRs and completed issues. Move work back to In progress when revisions begin.
+- Track PRs and tickets independently. Keep a ticket open while acceptance criteria remain, even if a related PR merges. Verify assignees and board status after updates. Board updates do not authorize a merge.
 
 ## Repository conventions
 
