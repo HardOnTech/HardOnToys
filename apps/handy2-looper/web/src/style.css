@@ -289,3 +289,41 @@ h2 {
   display: flex;
   align-items: center;
 }
+#simulate {
+  width: 100%;
+  margin-bottom: 6px;
+  color: var(--blue);
+}
+.sim #connect,
+.sim #simulate {
+  background: #ffcd78;
+  color: #221c13;
+}
+.sim #graph {
+  border-color: var(--gold);
+}
+.sim #sensors:before {
+  content: "SIM";
+  color: var(--gold);
+  font-weight: bold;
+}
+#lab {
+  background: #182c45;
+  padding: 10px;
+  border-radius: 12px;
+}
+#lab p {
+  margin: 0 0 8px;
+  font-size: 0.86rem;
+}
+.examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.examples button {
+  flex: auto;
+  font-size: 0.85rem;
+  padding: 6px;
+  background: #325278;
+}
