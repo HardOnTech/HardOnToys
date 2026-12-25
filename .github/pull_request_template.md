@@ -1,13 +1,38 @@
-## What changed and why?
+# App name
 
-<!-- Link the issue or idea if there is one. Include screenshots for visual changes. -->
+<!-- Replace the heading with the app's display name. Repeat this whole block for each affected app. Keep platform and version information below the app heading. -->
+<!-- Review the full branch against its current base. Start the title with [app] or [app/platform] and summarize the major outcomes. Refresh the title and body as the branch evolves. -->
 
-## How did you verify it?
+## TL;DR
 
-<!-- List the checks you ran, their results and anything still untested. -->
+<!-- Explain the overall change, who benefits and why. Link related issues and dependencies. -->
+
+## Release notes
+
+<!-- Write standalone bullets suitable for the app changelog. Use "None" for empty sections. -->
+
+### Features
+
+<!-- What can users or maintainers do now? -->
+
+### Fixes
+
+<!-- Which symptoms changed, under what conditions, and how? -->
+
+### Breaking changes
+
+<!-- Identify affected users, compatibility changes and migration steps. -->
+
+## Implementation and rollout
+
+<!-- Cover the remaining branch scope, including configuration, docs, dependencies and deployment steps. Include screenshots for visual changes. -->
+
+## Verification and known limitations
+
+<!-- Report checks and results. Separate pending work, untested paths and known issues from fixes. -->
 
 ## Safety and privacy
 
-<!-- For hardware changes, explain Stop behaviour, connection loss and thermal safeguards. For data changes, explain storage and logging. Remove this section if irrelevant. -->
+<!-- For hardware changes cover Stop, connection loss and thermal safeguards. For data changes explain storage and logging. -->
 
 - [ ] I checked the diff and attachments for credentials, personal recordings and device identifiers.
