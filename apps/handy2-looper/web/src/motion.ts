@@ -9,7 +9,7 @@ export const valid = (a: unknown): a is number[] =>
 export function at(p: Point[], t: number) {
   let i = 0,
     j = p.length - 1;
-  if (t <= 0) return p[0].y;
+  if (t <= p[0].t) return p[0].y;
   if (t >= p[j].t) return p[j].y;
   while (j - i > 1) {
     let m = (i + j) >> 1;

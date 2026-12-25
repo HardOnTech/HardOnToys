@@ -6,7 +6,7 @@ const ref = JSON.parse(await readFile("tests/android.json"));
 const api = await build({
   stdin: {
     contents:
-      'export * from "./src/motion"; export * from "./src/health"; export * from "./src/ble"; export * from "./src/rpc";',
+      'export * from "./src/simulator"; export * from "./src/motion"; export * from "./src/health"; export * from "./src/ble"; export * from "./src/rpc";',
     resolveDir: process.cwd(),
   },
   bundle: true,
@@ -21,6 +21,8 @@ const {
   targets,
   valid,
   Handy,
+  Simulator,
+  examples,
   checkTemperature,
   fields,
   request,
@@ -126,4 +128,31 @@ test("one self-contained release file", async () => {
     a,
     /<script[^>]+src=|<link[^>]+href=|<img[^>]+src=|@import\s|url\(/i,
   );
+});
+test("simulation advances in reproducible frames, delays feedback and clears queued work on fault", async () => {
+  const sim = new Simulator();
+  let calls = 0,
+    error = "";
+  sim.onLoss = (m) => (error = m);
+  sim.delay = 40;
+  await sim.run(
+    (t) => {
+      calls++;
+      return t / 1000;
+    },
+    () => 40,
+    () => true,
+  );
+  sim.advance(100);
+  assert.equal(calls, 5);
+  assert.equal(sim.measured.at(-1).y, 6);
+  assert.equal(sim.sent.at(-1).y, 10);
+  sim.heat();
+  assert.match(error, /Motor/);
+  sim.advance(100);
+  assert.equal(calls, 5);
+  for (const a of Object.values(examples)) {
+    assert.ok(valid(a));
+    assert.equal(a[0], a.at(-1));
+  }
 });

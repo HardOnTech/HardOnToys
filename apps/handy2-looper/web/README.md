@@ -49,3 +49,11 @@ Installation needs the hosted HTTPS page. It is not available from a downloaded 
 Open online once to cache the interface. Stop and disconnect before closing all app windows for an update. Reopen online to update the cached version. Startup never restores a connection or starts playback. To remove the app, use your device’s app settings. Removing site data may also delete loops and preferences.
 
 The hosted bundle needs index.html, sw.js, manifest.webmanifest and both PNG icons in the same project folder. Use a dedicated app subdirectory. The worker caches only the shell within its scope. Local validation uses `node tests/install.mjs` to test a nested localhost deployment with a synthetic install event, offline reload and a waiting update. Physical Android installation remains unverified.
+
+## Try the simulator
+
+Open Settings and select **Try simulator**. No Bluetooth device or permission is needed. A yellow graph label identifies simulation. Choose Slow ramp, Hold or Turn, or close settings and draw your own loops. The ten temporary slots start empty and support Shuffle. Exiting discards simulated recordings and restores the normal slots and settings.
+
+Blue points show simulated target positions. Orange shows a delayed copy of the input when Measured position is on. Adjust the delay, freeze playback and advance the clock by 20 ms at a time. Link loss and 60 °C exercise the fault and Stop path. Exit and re-enter to reset a fault. To use hardware, exit, connect explicitly and start a new action. Simulation cannot verify motor behavior, physical safety or radio performance.
+
+![Simulated motion with feedback controls](docs/images/simulator.png)

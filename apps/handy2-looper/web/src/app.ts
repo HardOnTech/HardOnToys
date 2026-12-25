@@ -1,4 +1,5 @@
 import { enableInstallation } from "./install";
+import { Simulator, examples } from "./simulator";
 import { Handy } from "./ble";
 import { motorLevel, chargeLevel } from "./health";
 import {
@@ -32,10 +33,10 @@ const defaults = {
 };
 type Key = keyof typeof defaults;
 const settings = { ...defaults };
-const slots: (number[] | null)[] = Array(10).fill(null);
+let slots: (number[] | null)[] = Array(10).fill(null);
 const inputs = new Map<Key, HTMLInputElement>();
 const now = () => performance.now();
-let device: Handy | undefined,
+let device: Handy | Simulator | undefined,
   ready = false,
   busy = false,
   stopping = false,
@@ -57,11 +58,16 @@ let processed: Point[] = [],
   preview: Point[] = [],
   timeline: { t: number; phase: number; slot: number; loop: number[] }[] = [];
 const smoothed = new WeakMap<number[], number[]>();
+let simulating = false,
+  frozen = false;
+const savedSlots = slots;
+let savedSettings = { ...settings };
 const storageKey = "handy2-looper.web.1";
 function warn(text: string) {
   el("notice").textContent = text;
 }
 function save() {
+  if (simulating) return;
   try {
     localStorage.setItem(storageKey, JSON.stringify({ settings, slots }));
   } catch {
@@ -263,8 +269,16 @@ function status(text: string) {
           : "";
 }
 function update() {
+  el<HTMLButtonElement>("simulate").disabled = busy || stopping;
+  el("simulate").textContent = simulating ? "Exit simulator" : "Try simulator";
+  el("lab").hidden = !simulating;
+  document.body.classList.toggle("sim", simulating);
   const active = !!device?.active;
-  el("connect").textContent = ready ? "Disconnect" : "Connect";
+  el("connect").textContent = simulating
+    ? "Exit sim"
+    : ready
+      ? "Disconnect"
+      : "Connect";
   el<HTMLButtonElement>("connect").disabled = busy || stopping;
   el<HTMLButtonElement>("play").disabled =
     !ready || !current || active || busy || stopping;
@@ -429,7 +443,80 @@ async function stop(disconnect = false, message = "") {
 function fault(msg: string) {
   return stop(true, msg + " · Reconnect manually.");
 }
+async function toggleSimulation() {
+  if (busy || stopping) return;
+  if (device) await stop(true);
+  if (
+    device ||
+    (el("status").textContent === "Fault" &&
+      !simulating &&
+      el("notice").textContent?.includes("NOT confirmed"))
+  )
+    return;
+  if (simulating) {
+    simulating = false;
+    slots = savedSlots;
+    Object.assign(settings, savedSettings);
+    speed = settings.speed;
+    ramp();
+    for (const [k, input] of inputs) {
+      if (input.type === "checkbox") input.checked = !!settings[k];
+      else {
+        input.value = String(settings[k]);
+        input.dispatchEvent(new Event("input"));
+      }
+    }
+    warn("");
+    status("Offline");
+    update();
+    return;
+  }
+  savedSettings = { ...settings };
+  simulating = true;
+  frozen = false;
+  slots = Array(10).fill(null);
+  settings.measure = true;
+  inputs.get("measure")!.checked = true;
+  const sim = (device = new Simulator());
+  sim.onLoss = (message) => {
+    if (device === sim) void fault(message);
+  };
+  sim.delay = Number(el<HTMLInputElement>("delay").value);
+  el("freeze").textContent = "Freeze";
+  ready = true;
+  warn("Simulation only · No Bluetooth");
+  status("Ready");
+  update();
+}
+el("simulate").onclick = () => void toggleSimulation();
+for (const name of ["sweep", "hold", "turn"] as const)
+  el(name).onclick = () => {
+    if (device instanceof Simulator) begin(examples[name], -1, false);
+  };
+el("delay").oninput = () => {
+  if (device instanceof Simulator) {
+    device.delay = Number(el<HTMLInputElement>("delay").value);
+    el("delayLabel").textContent = device.delay + " ms";
+  }
+};
+el("freeze").onclick = () => {
+  frozen = !frozen;
+  el("freeze").textContent = frozen ? "Continue" : "Freeze";
+};
+el("step").onclick = () => {
+  if (device instanceof Simulator && frozen) device.advance(20);
+};
+el("hot").onclick = () => {
+  if (device instanceof Simulator) device.heat();
+};
+el("lost").onclick = () => {
+  if (device instanceof Simulator) device.fail("Bluetooth disconnected");
+};
 el("connect").onclick = async () => {
+  if (simulating) {
+    await toggleSimulation();
+    return;
+  }
   if (device) {
     await stop(true);
     return;
@@ -581,6 +668,12 @@ function draw() {
     ctx.setTransform(z, 0, 0, z, 0, 0);
   }
   ctx.clearRect(0, 0, w, h);
+  if (simulating) {
+    ctx.fillStyle = "#ffcd78";
+    ctx.font = "bold 12px system-ui";
+    ctx.textAlign = "left";
+    ctx.fillText("SIMULATION", 12, 20);
+  }
   const y = (v: number) => 14 + (1 - v) * (h - 28);
   ctx.fillStyle = "#061325aa";
   ctx.fillRect(
@@ -601,7 +694,14 @@ function draw() {
   const end = d?.sent.at(-1),
     right = w - 21;
   const to = end
-    ? Math.max(end.t, d?.active && d.origin ? now() - d.origin : 0)
+    ? Math.max(
+        end.t,
+        d instanceof Simulator
+          ? d.elapsed
+          : d?.active && d.origin
+            ? now() - d.origin
+            : 0,
+      )
     : 0;
   function trace(data: Point[], color: string) {
     ctx.strokeStyle = ctx.fillStyle = color;
@@ -642,6 +742,8 @@ function draw() {
 let lastFrame = 0;
 function frame(t: number) {
   if (t - lastFrame > 30) {
+    if (device instanceof Simulator && !frozen && device.active)
+      device.advance(Math.min(500, t - lastFrame));
     lastFrame = t;
     if (settings.auto && !dragging) {
       const v = Math.floor(

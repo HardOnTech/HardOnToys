@@ -63,6 +63,34 @@
       <div id="panel">
         <section id="speedPanel"></section>
         <section id="settings" hidden>
+          <button id="simulate">Try simulator</button>
+          <section id="lab" hidden>
+            <p>
+              No hardware commands. Blue shows targets, orange shows simulated
+              feedback. This model cannot verify physical safety. Slots here are
+              temporary.
+            </p>
+            <div class="examples">
+              <button id="sweep">Slow ramp</button
+              ><button id="hold">Hold</button><button id="turn">Turn</button>
+            </div>
+            <label class="control"
+              >Feedback delay <output id="delayLabel">120 ms</output
+              ><input
+                id="delay"
+                type="range"
+                min="0"
+                max="800"
+                value="120"
+                step="20"
+            /></label>
+            <div class="examples">
+              <button id="freeze">Freeze</button
+              ><button id="step">+20 ms</button
+              ><button id="lost">Link loss</button
+              ><button id="hot">60 °C</button>
+            </div>
+          </section>
           <div id="basic"></div>
           <button hidden id="install">Install app</button>
           <p id="installStatus"></p>
@@ -89,6 +117,12 @@
           ><button id="close" aria-label="Close help">×</button>
         </header>
         <article>
+          <h2>Simulator</h2>
+          <p>
+            Open Settings and choose Try simulator. Draw a loop or try a sample.
+            Freeze and step through playback or test a fault. Exit, then
+            explicitly connect to use hardware.
+          </p>
           <h2>Before connecting</h2>
           <p>
             For adults. Experimental controller for Handy2 with FW4. Use at your

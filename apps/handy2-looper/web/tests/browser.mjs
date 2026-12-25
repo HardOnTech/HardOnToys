@@ -14,6 +14,7 @@ try {
   page.setDefaultTimeout(5000);
   await page.addInitScript(() => {
     window.calls = [];
+    window.requests = 0;
     window.temperature = 24;
     const varint = (n) =>
       n < 128 ? [n] : [(n & 127) | 128, ...varint(n >>> 7)];
@@ -70,7 +71,12 @@ try {
     };
     const device = Object.assign(new EventTarget(), { gatt });
     Object.defineProperty(navigator, "bluetooth", {
-      value: { requestDevice: async () => device },
+      value: {
+        requestDevice: async () => {
+          window.requests++;
+          return device;
+        },
+      },
     });
   });
   await page.goto(pathToFileURL("dist/index.html").href);
@@ -80,6 +86,29 @@ try {
   await page.click("summary");
   assert.deepEqual(await box(), initial);
   await page.click("#options");
+  await page.click("#options");
+  await page.click("#simulate");
+  await page.click("#sweep");
+  await page.click("#freeze");
+  await page.click("#step");
+  assert.equal(await page.textContent("#status"), "Playing");
+  await page.click("#hot");
+  await page.waitForFunction(
+    () => document.querySelector("#status").textContent === "Fault",
+  );
+  await page.click("#connect");
+  await page.click("#simulate");
+  await page.click("#lost");
+  await page.waitForFunction(
+    () => document.querySelector("#status").textContent === "Fault",
+  );
+  await page.click("#connect");
+  await page.click("#options");
+  assert.deepEqual(
+    await page.evaluate(() => [window.requests, window.calls.length]),
+    [0, 0],
+  );
+  assert.equal(await page.locator("#slots .filled").count(), 0);
   await page.click("#connect");
   const state = (text) =>
     page.waitForFunction(
