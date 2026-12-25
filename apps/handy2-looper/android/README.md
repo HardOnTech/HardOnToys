@@ -51,7 +51,15 @@ Tap **?** for the [offline manual](docs/user-manual.md). Opening help leaves pla
 
 These screenshots show Handy2 Looper 1.1 on a Samsung Galaxy S25 Ultra connected to a Handy2 Pro running firmware 4.4.0. They show a saved 0.25× speed and full stroke range. New installs start at 1.00× and full range.
 
-The wide **Shuffle** button can start a prepared loop immediately. Turning Shuffle off leaves the current loop playing. Tap **Stop** to pause. Tap a numbered slot to play it directly. The active slot turns green. **Stop** pauses a saved loop and turns the slot amber. **Play** resumes it. The entire graph below the buttons is touch-sensitive, including the lower-left corner where older builds placed Stop.
+The screenshots above predate the two slowdown buttons. Phone verification is tracked in [#25](https://github.com/HardOnTech/HardOnToys/issues/25).
+
+**Edging** starts one random delay while a loop plays. Choose 5–15, 15–45 (default) or 30–90 seconds and a target of 25% (default), 50% or 75% under Advanced before tapping. Tap Cancel while waiting. The speed then eases down over two seconds and stays there. A higher target never speeds up a slower loop. Tap Restore to return to the previous speed, or move the speed slider to take over.
+
+**Finish** immediately cancels Edging and Shuffle. Over four seconds it slows toward 0.25× and narrows travel around the current commanded position, then requests Stop. Starting another loop requires your input. You decide when to tap Finish. There is no automatic detection.
+
+Both actions turn off Auto for this session and leave saved preferences and loops intact. Stop, disconnect and faults cancel pending actions. **Use Stop for an immediate stop request.** Bluetooth buffering, minimum speed and device limits affect the physical response. If motion continues, use the device Stop button.
+
+The **Shuffle** button can start a prepared loop immediately. Turning Shuffle off leaves the current loop playing. Tap **Stop** to pause. Tap a numbered slot to play it directly. The active slot turns green. **Stop** pauses a saved loop and turns the slot amber. **Play** resumes it. The entire graph below the buttons is touch-sensitive, including the lower-left corner where older builds placed Stop.
 
 During playback, blue dots show targets acknowledged by the device. The orange line connects sampled positions. Turn on **Measured position** under **Advanced** to compare the two. See [Bluetooth fault](#bluetooth-fault) if the phone cannot confirm a stop.
 
@@ -116,7 +124,7 @@ The application ID remains `app.handy.phone.direct`. Use the same signing key as
 7. The red square **Stop** button sends a device Stop and pauses the loop.
    The app prepares the device again without starting motion. **Play**
    resumes the loop near its paused phase; touching the stroke area or tapping a
-   slot starts new playback. The fixed row above the graph has a wide **Shuffle** button on the left,
+   slot starts new playback. The fixed row above the graph has **Shuffle**, **Edging** and **Finish**,
    followed by **Play** and **Stop** on your chosen side. The whole graph is touch-sensitive. Saved slots persist
    across Stop, disconnect, and app restarts.
    **Disconnect** attempts Stop first. The header shows battery and thermometer
@@ -186,7 +194,7 @@ slot also turns random selection off. Storage errors are displayed and block
 further slot changes to avoid overwriting the existing library.
 
 The stroke surface keeps 40% of the space below the header and warning bar, with
-Shuffle, Play and Stop in a separate row above it. Opening settings leaves the graph in place.
+Shuffle, Edging, Finish, Play and Stop in a separate row above it. Opening settings leaves the graph in place.
 Scroll above the graph to reach more controls. The blue circle on your chosen side
 matches the slider thumbs and shows the graph position, not a sensor measurement. The graph
 shows the latest 2.4 seconds of scheduled motion. Each outlined blue dot

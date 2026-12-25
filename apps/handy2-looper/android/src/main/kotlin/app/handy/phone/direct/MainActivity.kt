@@ -69,6 +69,9 @@ class MainActivity : Activity() {
     private val slots = ArrayList<Button>(LoopLibrary.CAPACITY)
     private lateinit var random: Button
     private lateinit var loopSpeed: SeekBar
+    private var displayedMode = Slowdown.Mode.Idle
+    private lateinit var edgeButton: Button
+    private lateinit var finishButton: Button
     private lateinit var loopSpeedLabel: TextView
     private lateinit var speedRamp: CheckBox
     private lateinit var bluetoothGap: SeekBar
@@ -196,7 +199,24 @@ class MainActivity : Activity() {
                                             else ", smoothing not ready"))))
                             )
                         }
-                        random.setEnabled(active)
+                        val mode = control?.slowdownMode() ?: Slowdown.Mode.Idle
+                        displayedMode = mode
+                        val finishing = mode == Slowdown.Mode.Finishing
+                        val available = phase == ControlService.Phase.Playing && !finishing
+                        edgeButton.isEnabled = available
+                        finishButton.isEnabled = available
+                        edgeButton.text = when (mode) {
+                            Slowdown.Mode.Waiting -> "Cancel"
+                            Slowdown.Mode.Slowing, Slowdown.Mode.Slow -> "Restore"
+                            else -> "Edging"
+                        }
+                        finishButton.text = if (finishing) "Easing" else "Finish"
+                        loopSpeed.isEnabled = !finishing && control != null
+                        speedRamp.isEnabled = loopSpeed.isEnabled
+                        strokeRange.isEnabled = loopSpeed.isEnabled
+                        strokeRangeTop.isEnabled = loopSpeed.isEnabled
+                        updateLoopSpeedLabel(currentSpeed)
+                        random.setEnabled(active && !finishing)
                         randomEnabled = randomOn
                         random.setSelected(randomOn)
                         random.setContentDescription(
@@ -240,6 +260,8 @@ class MainActivity : Activity() {
                 strokeRangeTop.setEnabled(false)
                 setMotionButtonState(play, false, 0xff15803d.toInt())
                 setMotionButtonState(stop, false, 0xffb91c1c.toInt())
+                edgeButton.isEnabled = false
+                finishButton.isEnabled = false
                 speedDragging = false
                 armed = false
                 connected = false
@@ -290,7 +312,7 @@ class MainActivity : Activity() {
                 addView(controls)
             }
         // Keep 40% of the space below the header for thumb travel, regardless
-        // of the settings height. Reserve a fixed row for Shuffle, Play and Stop.
+        // of the settings height. Reserve a fixed row for playback controls.
         val controlsArea =
             object : FrameLayout(this) {
                 override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -630,6 +652,47 @@ class MainActivity : Activity() {
         val playbackRow = LinearLayout(this)
         motionPane.addView(playbackRow, LinearLayout.LayoutParams(-1, transportSize))
         random = button("Shuffle", playbackRow)
+        edgeButton = button("Edging", playbackRow)
+        finishButton = button("Finish", playbackRow)
+        for (action in listOf(random, edgeButton, finishButton)) {
+            action.isAllCaps = false
+            action.setPadding(0, 0, 0, 0)
+            action.setSingleLine(true)
+            action.setAutoSizeTextTypeUniformWithConfiguration(
+                9, 15, 1, android.util.TypedValue.COMPLEX_UNIT_SP
+            )
+            action.isEnabled = false
+            action.setTextColor(Color.WHITE)
+            action.backgroundTintList = ColorStateList.valueOf(LooperColors.button)
+        }
+        finishButton.contentDescription = "Finish me, ease off and stop"
+        val windows = listOf(5 to 15, 15 to 45, 30 to 90)
+        val goals = listOf(25, 50, 75)
+        fun choice(key: String, labels: List<String>, default: Int): android.widget.Spinner {
+            val spinner = android.widget.Spinner(this)
+            spinner.adapter = android.widget.ArrayAdapter(
+                this, android.R.layout.simple_spinner_dropdown_item, labels
+            )
+            spinner.setSelection(preferences.getInt(key, default).coerceIn(labels.indices))
+            spinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+                override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
+                override fun onItemSelected(
+                    parent: android.widget.AdapterView<*>?, view: View?, index: Int, id: Long
+                ) {
+                    preferences.edit().putInt(key, index).apply()
+                }
+            }
+            advanced.addView(spinner, LinearLayout.LayoutParams(-1, dp(48)))
+            return spinner
+        }
+        val timer = choice("timer", windows.map { "Edging delay: ${it.first}–${it.second} s" }, 1)
+        val goal = choice("goal", goals.map { "Edging target: $it%" }, 0)
+        fun activate(finish: Boolean) {
+            val (low, high) = windows[timer.selectedItemPosition]
+            control?.slowPlayback(finish, displayedMode, low, high, goals[goal.selectedItemPosition])
+        }
+        edgeButton.setOnClickListener { activate(false) }
+        finishButton.setOnClickListener { activate(true) }
         random.setEnabled(false)
         random.setBackgroundTintList(ColorStateList.valueOf(LooperColors.button))
         random.setTextColor(Color.WHITE)
@@ -679,6 +742,8 @@ class MainActivity : Activity() {
             controlsArea.visibility = View.GONE
             panes.layoutParams = LinearLayout.LayoutParams(-1, transportSize)
             strokeArea.visibility = View.GONE
+            edgeButton.visibility = View.INVISIBLE
+            finishButton.visibility = View.INVISIBLE
             random.visibility = View.INVISIBLE
             play.visibility = View.INVISIBLE
             settings.visibility = View.GONE
@@ -690,6 +755,8 @@ class MainActivity : Activity() {
                 controlsArea.visibility = View.VISIBLE
                 panes.layoutParams = LinearLayout.LayoutParams(-1, 0, 1f)
                 strokeArea.visibility = View.VISIBLE
+                edgeButton.visibility = View.VISIBLE
+                finishButton.visibility = View.VISIBLE
                 random.visibility = View.VISIBLE
                 play.visibility = View.VISIBLE
                 settings.visibility = View.VISIBLE
@@ -1075,6 +1142,8 @@ class MainActivity : Activity() {
 
     private fun updateLoopSpeedLabel(percent: Int) {
         var label: String = String.format(Locale.ROOT, "Loop speed: %.2fx", percent / 100.0)
+        val mode = control?.slowdownMode() ?: Slowdown.Mode.Idle
+        if (mode != Slowdown.Mode.Idle) label += " · $mode"
         loopSpeedLabel.setText(label)
         loopSpeed.setContentDescription(label + ", range 0.25x to 2.00x")
     }
@@ -1580,6 +1649,7 @@ class MainActivity : Activity() {
                 return true
             }
             if (action == MotionEvent.ACTION_DOWN) {
+                if (control?.slowdownMode() == Slowdown.Mode.Finishing) return false
                 pointer = event.getPointerId(0)
                 getParent().requestDisallowInterceptTouchEvent(true)
                 main.removeCallbacks(keepalive)
