@@ -7,6 +7,36 @@ class StrokeRange {
     private var velocity: Double = 0.0
     private var frameVelocity: Double = 0.0
     private var transitioning: Boolean = false
+    private var anchor = Double.NaN
+    private var from = 0.0
+    private var destination = 0.0
+    private var step = 0
+
+    // Advance only when generating a new 20 ms target, never on a UI or wall-clock tick.
+    private fun anchorOffset(span: Double): Double {
+        val travel = 1.0 - span
+        if (travel == 0.0) {
+            anchor = Double.NaN
+            return 0.0
+        }
+        val requested = if (top) 1.0 else 0.0
+        if (anchor.isNaN()) {
+            // Start with the closest band containing the measured startup position.
+            anchor = requested.coerceIn(
+                ((position - span) / travel).coerceIn(0.0, 1.0),
+                (position / travel).coerceIn(0.0, 1.0),
+            )
+            destination = Double.NaN
+        }
+        if (requested != destination) {
+            from = anchor
+            destination = requested
+            step = 0
+        }
+        val t = minOf(++step, 100) / 100.0
+        anchor = from + (destination - from) * t * t * (3 - 2 * t)
+        return travel * anchor
+    }
 
     @Synchronized
     fun percent(): Int {
@@ -36,6 +66,7 @@ class StrokeRange {
         if (!(initial).isFinite() || initial < 0 || initial > 1) {
             throw IllegalArgumentException("Invalid initial position")
         }
+        anchor = Double.NaN
         position = initial
         velocity = 0.0
         frameVelocity = 0.0
@@ -58,7 +89,7 @@ class StrokeRange {
             throw IllegalArgumentException("Invalid position")
         }
         val span: Double = percent / 100.0
-        val target: Double = ((if (top) 1 - span else 0.0)) + span * logical
+        val target: Double = anchorOffset(span) + span * logical
         val nextVelocity: Double = (target - position) / 0.02
         val old: Double = position
         if (

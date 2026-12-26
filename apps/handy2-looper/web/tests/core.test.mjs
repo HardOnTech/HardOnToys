@@ -14,6 +14,7 @@ const api = await build({
   write: false,
 });
 const {
+  StrokeAnchor,
   motorReading,
   at,
   graphX,
@@ -132,6 +133,24 @@ test("failed or hot sensors prevent HSP playback", async () => {
     );
     assert.ok(!calls.includes(863));
   }
+});
+test("stroke anchor eases both directions and reverses from the current offset", () => {
+  for (const span of [0.5, 0.7, 1])
+    for (const top of [true, false]) {
+      const a = new StrokeAnchor();
+      let last = a.offset(span, top, 0.5);
+      assert.equal(last, top ? 1 - span : 0);
+      for (let i = 0; i < 100; i++) {
+        const next = a.offset(span, !top, 0.5);
+        assert.ok(Math.abs(next - last) <= 0.007501);
+        last = next;
+      }
+      assert.equal(last, top ? 0 : 1 - span);
+      for (let i = 0; i < 40; i++) last = a.offset(span, top, 0.5);
+      assert.ok(Math.abs(a.offset(span, !top, 0.5) - last) <= 0.007501);
+    }
+  assert.ok(new StrokeAnchor().offset(0.5, true, 0) < 0.001);
+  assert.ok(new StrokeAnchor().offset(0.5, false, 1) > 0.499);
 });
 test("display temperature follows regional preferences", () => {
   assert.equal(motorReading(60, "en-US"), "140.0°F");

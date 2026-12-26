@@ -257,7 +257,7 @@ class MainActivity : Activity() {
                         loopSpeed.isEnabled = !finishing && control != null
                         speedRamp.isEnabled = loopSpeed.isEnabled
                         strokeRange.isEnabled = loopSpeed.isEnabled
-                        strokeRangeTop.isEnabled = loopSpeed.isEnabled
+                        strokeRangeTop.isEnabled = loopSpeed.isEnabled && !recording && phase != ControlService.Phase.Stopping
                         updateLoopSpeedLabel(currentSpeed)
                         random.isEnabled = maySelect && (randomOn || readySlots.any { it })
                         randomEnabled = randomOn
@@ -629,8 +629,11 @@ class MainActivity : Activity() {
         strokeRangeRow.addView(strokeRange, LinearLayout.LayoutParams(0, -2, 1f))
         updateStrokeRangeLabel(100)
         strokeRangeTop.setOnCheckedChangeListener({ button, checked ->
+            control?.let { service ->
+                service.setStrokeRangeTop(checked)
+                if (checked != service.strokeRangeTop()) button.isChecked = service.strokeRangeTop()
+            }
             updateStrokeRangeLabel(strokeRange.getProgress() + 50)
-            control?.setStrokeRangeTop(checked)
         })
         strokeRange.setOnSeekBarChangeListener(
             object : SeekBar.OnSeekBarChangeListener {

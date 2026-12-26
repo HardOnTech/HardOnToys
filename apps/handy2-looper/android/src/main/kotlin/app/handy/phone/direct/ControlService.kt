@@ -426,7 +426,7 @@ class ControlService : Service() {
     }
 
     fun setStrokeRangeTop(top: Boolean) {
-        if (finishing()) return
+        if (finishing() || motion.touching() || stopping) return
         strokeRange.setTop(top)
         preferences.edit().putBoolean("strokeTop", top).apply()
     }

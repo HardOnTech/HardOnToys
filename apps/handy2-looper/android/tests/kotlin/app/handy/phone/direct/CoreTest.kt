@@ -417,6 +417,37 @@ class CoreTest {
     }
 
     @Test
+    fun anchorChangesUseGeneratedTime() {
+        for (percent in listOf(50, 70, 100)) for (top in listOf(true, false)) {
+            val r = StrokeRange()
+            r.setPercent(percent)
+            r.setTop(top)
+            val high = 1.0 - percent / 200.0
+            val low = percent / 200.0
+            r.reset(if (top) high else low)
+            var last = r.output(0.5)
+            r.setTop(!top)
+            repeat(100) {
+                val next = r.output(0.5)
+                check(kotlin.math.abs(next - last) <= 0.007501)
+                last = next
+            }
+            check(kotlin.math.abs(last - (if (top) low else high)) < 1e-8)
+            r.setTop(top)
+            repeat(40) { last = r.output(0.5) }
+            r.setTop(!top)
+            check(kotlin.math.abs(r.output(0.5) - last) <= 0.007501)
+            val stopped = if (top) low else high
+            r.reset(stopped)
+            check(kotlin.math.abs(r.output(0.5) - stopped) < 1e-8)
+            // If the measured position is outside the new band, enter from its nearest edge.
+            r.reset(if (top) 1.0 else 0.0)
+            val first = r.output(if (top) 1.0 else 0.0)
+            check(if (top) first > 0.999 else first < 0.001)
+        }
+    }
+
+    @Test
     fun testStrokeRange() {
         check(
             StrokeRange.trackInput(0.0, 50, true) == 1.0 &&

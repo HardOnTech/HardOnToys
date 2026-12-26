@@ -267,7 +267,7 @@ export class Handy {
     if (!this.active && now() - this.lastRead > 1200) await this.position();
   }
   async run(
-    sample: (t: number, sourceTime: number) => number,
+    sample: (t: number, sourceTime: number, position: number) => number,
     gap: () => number,
     measure: () => boolean,
   ) {
@@ -308,7 +308,7 @@ export class Handy {
             available - elapsed + tail - horizon,
             available,
           );
-          const goal = sample(tail, sourceTime);
+          const goal = sample(tail, sourceTime, y);
           if (!(goal >= 0 && goal <= 1)) throw Error("Invalid target");
           // Bound travel and change of velocity across switches and range changes.
           const before = y;

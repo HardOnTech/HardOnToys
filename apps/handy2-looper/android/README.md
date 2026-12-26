@@ -173,7 +173,7 @@ and bottom when unchecked. Changing either setting while playing applies after
 queued motion and transitions gradually. Until the transition completes, motion
 may remain outside the newly selected range. It is an app-level setting, not a
 hardware-enforced safety limit. Orange readings show sampled device positions.
-The outer frame always shows 100% of travel. The center guide follows the selected range. Before the first target, the handle marks that midpoint. Avoid switching the anchor while connected because the device may move abruptly. Below 100%, a blue inner frame marks the selected range at the top or bottom. Touches in the dimmed area still control motion and map to the nearest endpoint.
+The outer frame always shows 100% of travel. The center guide follows the selected range. Before the first target, the handle marks that midpoint. Switching T/B during playback eases the range offset over two seconds of generated targets. The graph shows the requested range immediately. Queued movement can continue outside it. T/B is locked during recording and Finish. Changing it while stopped does not start motion. Physical behavior is unverified. Stop first and keep clear of the full travel. Below 100%, a blue inner frame marks the selected range at the top or bottom. Touches in the dimmed area still control motion and map to the nearest endpoint.
 Range and top/bottom selection are saved on this phone. New installs use 100% and top.
 Saved loops are unchanged.
 

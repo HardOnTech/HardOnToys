@@ -22,7 +22,7 @@ Stop and disconnect before hiding the page or switching apps. The browser reques
 
 ### Maximum stroke range
 
-The outer frame always shows 100% of travel. The center guide follows the selected range. Before the first target, the handle marks that midpoint. Avoid switching the anchor while connected because the device may move abruptly. Below 100%, a blue inner frame marks the selected range at the top or bottom. Touches in the dimmed area still control motion and map to the nearest endpoint.
+The outer frame always shows 100% of travel. The center guide follows the selected range. Before the first target, the handle marks that midpoint. Switching Anchor at top during playback eases the range offset over two seconds of generated targets. The graph shows the requested range immediately. Queued movement can continue outside it. Anchor at top is locked during recording and Finish. Changing it while stopped does not start motion. Physical behavior is unverified. Stop first and keep clear of the full travel. Below 100%, a blue inner frame marks the selected range at the top or bottom. Touches in the dimmed area still control motion and map to the nearest endpoint.
 
 ![Top and bottom range examples](docs/images/ranges.png)
 
