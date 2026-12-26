@@ -2,7 +2,7 @@
 
 **Supported platforms** · [Android](android/README.md) and [Web](web/README.md) · Experimental
 
-Drag vertically with either thumb, then lift to loop. Tap a numbered slot to replay it or turn on Shuffle to change loops. **Play** resumes a paused loop. On first launch, choose a slot or draw a loop. The app remembers up to ten recordings locally. Android and browser storage are separate.
+Drag vertically with either thumb, then lift to loop. Tap a numbered slot to replay it or turn on Shuffle to change loops. **Play** resumes a paused loop. When Ready, Play starts the blue slot from the beginning. This is the last played saved loop, or the first available slot if that loop is missing. With no saved loops, draw one first. The app remembers up to ten recordings locally. Android and browser storage are separate.
 
 Read the [safety guide](docs/SAFETY.md) and [device requirements](docs/device-requirements.md) before connecting. Keep the physical Stop accessible. The full graph can start movement. Opening help leaves playback running.
 

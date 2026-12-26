@@ -161,6 +161,22 @@ try {
   await page.reload();
   await state("Offline");
   assert.equal(await page.locator("#slots .filled").count(), 1);
+  await page.click("#connect");
+  await state("Ready");
+  assert.equal(await page.locator("#slots .selected").count(), 1);
+  await page.waitForFunction(
+    () =>
+      document.querySelector("#status").textContent === "Ready" &&
+      document.body.innerText.includes("24.0°C"),
+  );
+  if (process.env.READY_PREVIEW)
+    await page.screenshot({ path: process.env.READY_PREVIEW });
+  assert.ok(!(await page.evaluate(() => window.calls)).includes(863));
+  await page.click("#play");
+  await state("Playing");
+  await page.waitForFunction(() => window.calls.includes(863));
+  await page.click("#stop");
+  await state("Paused");
   assert.deepEqual(errors, []);
   console.log(
     "Browser passed: settings, recording, HSP, help Stop, resume, thermal fault, local storage",

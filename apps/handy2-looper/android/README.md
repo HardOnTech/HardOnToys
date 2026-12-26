@@ -65,7 +65,7 @@ These views use the 1.2.0-beta.1 Android UI on a Galaxy S25 Ultra with synthetic
 
 Both actions turn off Auto for this session and leave saved preferences and loops intact. Stop, disconnect and faults cancel pending actions. **Use Stop for an immediate stop request.** Bluetooth buffering, minimum speed and device limits affect the physical response. If motion continues, use the device Stop button.
 
-The **Shuffle** button can start a prepared loop immediately. Turning Shuffle off leaves the current loop playing. Tap **Stop** to pause. Tap a numbered slot to play it directly. The active slot turns green. **Stop** pauses a saved loop and turns the slot amber. **Play** resumes it. After a fresh launch, start with a slot or the graph. The entire graph below the buttons is touch-sensitive, including the lower-left corner where older builds placed Stop.
+The **Shuffle** button can start a prepared loop immediately. Turning Shuffle off leaves the current loop playing. Tap **Stop** to pause. Tap a numbered slot to play it directly. The active slot turns green. **Stop** pauses a saved loop and turns the slot amber. **Play** resumes it. When Ready, Play starts the blue slot from the beginning. This is the last played saved loop, or the first available slot if that loop is missing. With no saved loops, draw one first. The entire graph below the buttons is touch-sensitive, including the lower-left corner where older builds placed Stop.
 
 During playback, blue dots show targets acknowledged by the device. The orange line connects sampled positions. Turn on **Measured position** under **Advanced** to compare the two. See [Bluetooth fault](#bluetooth-fault) if the phone cannot confirm a stop.
 

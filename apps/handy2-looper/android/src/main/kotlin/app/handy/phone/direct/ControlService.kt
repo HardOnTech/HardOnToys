@@ -75,6 +75,12 @@ class ControlService : Service() {
     private val random: Random = Random()
     @Volatile private var randomPlayback: Boolean = false
     @Volatile private var currentSlot: Int = -1
+        set(value) {
+            field = value
+            if (value >= 0) preferences.edit().putInt("lastSlot", value).apply()
+        }
+
+    private fun preferredSlot() = loops.preferredSlot(preferences.getInt("lastSlot", -1))
     private var pendingRecording: List<MotionEngine.Point>? = null
     private var pausedLoop: MotionEngine.LoopSnapshot? = null
     private var pausedRandom: Boolean = false
@@ -429,7 +435,8 @@ class ControlService : Service() {
             !busy &&
             !safety.requiresReconnect &&
             !motion.active() &&
-            pausedLoop != null
+            (pausedLoop?.let { it.smoothed != null || smoothingStrength == 0 }
+                ?: synchronized(loops) { preparedLoops.getOrNull(preferredSlot()) != null })
     }
 
     @Synchronized
@@ -531,7 +538,7 @@ class ControlService : Service() {
                 occupied,
                 ready,
                 randomPlayback,
-                currentSlot,
+                if (phase == Phase.Ready) preferredSlot() else currentSlot,
             )
         }
     }
@@ -1109,7 +1116,13 @@ class ControlService : Service() {
         if (motion.active()) {
             throw IllegalStateException("The device is already playing")
         }
-        val paused = pausedLoop ?: error("Select a loop or touch the stroke area first")
+        val paused = pausedLoop
+        if (paused == null) {
+            val selected = preferredSlot()
+            check(selected >= 0) { "Draw a loop first" }
+            selectLoop(selected)
+            return
+        }
         if (paused.smoothed == null && smoothingStrength > 0) {
             throw IllegalStateException("Loop smoothing is not ready; wait or set smoothing to 0%.")
         }

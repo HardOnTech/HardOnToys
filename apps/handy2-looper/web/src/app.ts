@@ -273,6 +273,23 @@ function status(text: string) {
           ? "#aabbd4"
           : "";
 }
+const selectionKey = storageKey + ".lastSlot";
+let lastSlot = -1;
+try {
+  lastSlot = Number(localStorage.getItem(selectionKey) ?? -1);
+} catch {}
+function rememberSlot(i: number) {
+  if (simulating || i < 0 || !slots[i] || lastSlot === i) return;
+  lastSlot = i;
+  try {
+    localStorage.setItem(selectionKey, String(i));
+  } catch {
+    warn("Could not save slot selection");
+  }
+}
+function preferredSlot() {
+  return !simulating && slots[lastSlot] ? lastSlot : slots.findIndex(Boolean);
+}
 function update() {
   document.body.classList.toggle("left", settings.leftHand);
   el<HTMLButtonElement>("simulate").disabled = busy || stopping;
@@ -286,8 +303,16 @@ function update() {
       ? "Disconnect"
       : "Connect";
   el<HTMLButtonElement>("connect").disabled = busy || stopping;
+  const selected =
+    ready && !active && !current && !busy && !stopping ? preferredSlot() : -1;
   el<HTMLButtonElement>("play").disabled =
-    !ready || !current || active || busy || stopping;
+    !ready || (!current && selected < 0) || active || busy || stopping;
+  el("play").title =
+    selected >= 0
+      ? "Play slot " + (selected + 1)
+      : !current && !slots.some(Boolean)
+        ? "Draw a loop first"
+        : "Play";
   el<HTMLButtonElement>("shuffle").disabled =
     !ready || !slots.some(Boolean) || busy || stopping;
   el("shuffle").setAttribute("aria-pressed", String(shuffle));
@@ -297,11 +322,18 @@ function update() {
   buttons.forEach((b, i) => {
     b.disabled = !ready || busy || stopping || !slots[i];
     b.className = slots[i] ? "filled" : "";
+    if (i === selected) b.classList.add("selected");
     if (slots[i] && i === slot && current && !touch)
       b.classList.add(active ? "playing" : "paused");
     b.setAttribute(
       "aria-label",
-      "Slot " + (i + 1) + (slots[i] ? " saved" : " empty"),
+      "Slot " +
+        (i + 1) +
+        (i === selected
+          ? " selected for Play"
+          : slots[i]
+            ? " saved"
+            : " empty"),
     );
   });
   el("version").textContent =
@@ -344,6 +376,7 @@ function sample(t: number, sourceTime = now()) {
         if (slots[i]) {
           slot = i;
           current = slots[i];
+          rememberSlot(i);
           prepare();
           update();
         } else shuffle = false;
@@ -377,6 +410,7 @@ function start() {
 function begin(a: number[], i: number, random: boolean, resume = false) {
   if (!ready || busy || stopping || touch || document.hidden) return;
   current = a;
+  rememberSlot(i);
   slot = i;
   shuffle = random;
   if (!resume) phase = 0;
@@ -579,7 +613,12 @@ el("help").onclick = () => help.showModal();
 el("close").onclick = () => help.close();
 el("stop").onclick = el("helpStop").onclick = () => void stop();
 el("play").onclick = () => {
+  if (device?.active) return;
   if (current) begin(current, slot, shuffle, true);
+  else {
+    const i = preferredSlot();
+    if (slots[i]) begin(slots[i], i, false);
+  }
 };
 el("shuffle").onclick = () => {
   if (device?.active) {
@@ -634,6 +673,7 @@ graph.onpointerup = (e) => {
     slot = slots.indexOf(null);
     if (slot >= 0) {
       slots[slot] = current;
+      rememberSlot(slot);
       save();
     } else warn("All slots full. This loop is temporary.");
     prepare();

@@ -138,6 +138,10 @@ button.playing {
   color: #09291f;
   background: var(--green);
 }
+button.selected {
+  background: #1d4ed8;
+  color: white;
+}
 button.paused {
   background: var(--gold);
   color: #322106;
