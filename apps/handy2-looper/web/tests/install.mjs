@@ -68,8 +68,24 @@ try {
   });
   await chrome.goto(url);
   await chrome.click("#options");
-  await chrome.click("#install");
-  assert.match(await chrome.textContent("#installGuide"), /Chrome:.*Install/);
+  const offer = () => {
+    const event = new Event("beforeinstallprompt", { cancelable: true });
+    event.prompt = async () => {};
+    return window.dispatchEvent(event);
+  };
+  assert.equal(await chrome.isVisible("#install"), false);
+  assert.equal(await chrome.evaluate(offer), true);
+  assert.equal(await chrome.isVisible("#install"), false);
+  assert.equal(await chrome.textContent("#installStatus"), "");
+  const other = await browser.newPage({ userAgent: "Desktop browser" });
+  await other.goto(url);
+  await other.click("#options");
+  assert.equal(await other.isVisible("#install"), false);
+  assert.equal(await other.evaluate(offer), false);
+  assert.equal(await other.isVisible("#install"), true);
+  await other.click("#install");
+  assert.equal(await other.isVisible("#install"), false);
+  await other.close();
   await chrome.close();
   await page.evaluate(() => {
     const e = new Event("beforeinstallprompt", { cancelable: true });

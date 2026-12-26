@@ -44,9 +44,11 @@ The synthetic fixture in `tests/android.json` contains 20 ms samples and expecte
 
 ## Install on Android
 
-1. Open the hosted app in a regular Chrome or Edge tab. Use HTTPS or the local development server on localhost. A downloaded HTML file cannot install itself.
+Chrome on Android hides the in-app install control. Edge on Android also supports installation through its menu. Elsewhere, Looper shows the button only when the browser offers an installation prompt.
+
+1. Open the hosted app in a regular Edge tab. Use HTTPS or the local development server on localhost. A downloaded HTML file cannot install itself.
 2. Stop and disconnect. Open **☰ → Install app** and accept the browser prompt.
-3. If there is no prompt, the button shows menu instructions. In [Chrome](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid), look under **⋮ → Install and create shortcut** or **Add to Home screen**, then choose **Install**. In Edge, look for **Add to phone** or **Install app**. Names vary by version. A shortcut may still open in a browser tab.
+3. If there is no prompt, use **Add to phone** or **Install app** in the Edge menu. A shortcut may still open in a browser tab.
 4. Launch Looper from the home screen and connect manually. Installation does not grant Bluetooth access. The development preview needs its USB connection for initial setup and updates. Offline launch depends on the cached app remaining on the phone.
 
 <img src="docs/images/install-settings.png" width="300" alt="Install app at the top of Looper settings, above Try simulator">
@@ -54,7 +56,7 @@ The synthetic fixture in `tests/android.json` contains 20 ms samples and expecte
 
 Open online once to cache the interface. Stop and disconnect before closing all app windows for an update. Reopen online to update the cached version. Startup never restores a connection or starts playback. To remove the app, use your device’s app settings. Removing site data may also delete loops and preferences.
 
-The hosted bundle needs index.html, sw.js, manifest.webmanifest and both PNG icons in the same project folder. Use a dedicated app subdirectory. The worker caches only the shell within its scope. Local validation uses `node tests/install.mjs` to test a nested localhost deployment with a synthetic install event, offline reload and a waiting update. Physical Android installation remains unverified.
+The hosted bundle needs index.html, sw.js, manifest.webmanifest and both PNG icons in the same project folder. Use a dedicated app subdirectory. The worker caches only the shell within its scope. Local validation uses `node tests/install.mjs` to test a nested localhost deployment with a synthetic install event, offline reload and a waiting update. The operator confirmed the install flow worked in Edge on Android. Offline relaunch on the phone still needs verification.
 
 ## Try the simulator
 

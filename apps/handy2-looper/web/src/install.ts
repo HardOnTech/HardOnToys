@@ -3,11 +3,13 @@ interface InstallPrompt extends Event {
 }
 export function enableInstallation(version: string, connected: () => boolean) {
   const guide = document.getElementById("installGuide")!;
-  const instructions = /EdgA\//.test(navigator.userAgent)
-    ? "Edge: open the browser menu and look for Add to phone or Install app. Choose Install if offered."
-    : /Android/.test(navigator.userAgent)
-      ? "Chrome: open ⋮ → Install and create shortcut (or Add to Home screen) → Install."
-      : "Open your browser menu and look for Install app, or use the install icon in the address bar.";
+  const android = /Android/i.test(navigator.userAgent);
+  const edgeAndroid = android && /EdgA\//i.test(navigator.userAgent);
+  const chromeAndroid =
+    android && !edgeAndroid && /Chrome\//i.test(navigator.userAgent);
+  const instructions =
+    "Edge: open the browser menu and look for Add to phone or Install app. Choose Install if offered.";
+  let menuAvailable = false;
   const action = document.getElementById("install") as HTMLButtonElement;
   const status = document.getElementById("installStatus")!;
   const standalone = matchMedia("(display-mode: standalone)");
@@ -15,11 +17,7 @@ export function enableInstallation(version: string, connected: () => boolean) {
     isSecureContext &&
     /^https?:$/.test(location.protocol) &&
     "serviceWorker" in navigator;
-  if (!hosted) {
-    status.textContent =
-      "To install, open the hosted HTTPS app in Chrome or Edge. Downloaded files cannot be installed.";
-    return;
-  }
+  if (!hosted) return;
   // Keep the downloadable document independent and never register a worker outside the app directory.
   if (
     !location.pathname.endsWith("/") &&
@@ -30,7 +28,7 @@ export function enableInstallation(version: string, connected: () => boolean) {
   let prompt: InstallPrompt | undefined,
     installed = standalone.matches;
   function refresh() {
-    action.hidden = installed;
+    action.hidden = installed || chromeAndroid || (!prompt && !menuAvailable);
     guide.hidden = true;
     action.setAttribute("aria-expanded", "false");
     status.textContent = installed
@@ -40,6 +38,12 @@ export function enableInstallation(version: string, connected: () => boolean) {
         : "";
   }
   window.addEventListener("beforeinstallprompt", (event) => {
+    if (
+      chromeAndroid ||
+      installed ||
+      typeof (event as InstallPrompt).prompt !== "function"
+    )
+      return;
     event.preventDefault();
     prompt = event as InstallPrompt;
     refresh();
@@ -54,7 +58,7 @@ export function enableInstallation(version: string, connected: () => boolean) {
     refresh();
   });
   action.onclick = async () => {
-    if (installed) return;
+    if (action.hidden) return;
     if (connected() || !prompt) {
       const text = connected()
         ? "Stop and disconnect before installing."
@@ -81,6 +85,13 @@ export function enableInstallation(version: string, connected: () => boolean) {
   navigator.serviceWorker
     .register("./sw.js", { scope: "./", updateViaCache: "none" })
     .then((reg) => {
+      if (edgeAndroid && "onbeforeinstallprompt" in window) {
+        void navigator.serviceWorker.ready.then(() => {
+          menuAvailable = true;
+          refresh();
+          explain();
+        });
+      }
       const explain = () => {
         if (reg.active && reg.waiting)
           status.textContent =
