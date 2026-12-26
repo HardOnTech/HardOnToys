@@ -20,6 +20,12 @@ Stop and disconnect before hiding the page or switching apps. The browser reques
 <img src="docs/images/ready.png" width="270" alt="Ready with the saved slot highlighted in blue for Play">
 <img src="docs/images/playing.png" width="270" alt="Web simulator with a repeating loop, blue targets and delayed orange feedback">
 
+### Maximum stroke range
+
+The outer frame always shows 100% of travel. The center guide follows the selected range. Before the first target, the handle marks that midpoint. Avoid switching the anchor while connected because the device may move abruptly. Below 100%, a blue inner frame marks the selected range at the top or bottom. Touches in the dimmed area still control motion and map to the nearest endpoint.
+
+![Top and bottom range examples](docs/images/ranges.png)
+
 ## Build and test
 
 See the [web release checklist](docs/releases/README.md) for versioning, source tags and publication.

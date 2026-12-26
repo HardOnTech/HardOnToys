@@ -42,6 +42,11 @@ Follow [CONTRIBUTING.md](CONTRIBUTING.md) for testing, privacy and hardware safe
 - Update affected documentation in the same PR as each feature or behavior change. Check repository, app and platform READMEs, user guides, offline help and release notes against the implemented controls and defaults.
 - Refresh affected screenshots, captions and alt text. Verify the rendered result. If a capture needs supervised hardware access, flag the stale image, link a follow-up ticket and state what remains unverified in the PR.
 
+## Handy2 developer references
+
+- Start Handyverse API work with the manufacturer's [agent documentation index](https://devs.handyfeeling.com/llms.txt). Follow the relevant API's instructions and OpenAPI specification for credentials, identifiers and supported operations.
+- Use [Using the docs with agents](https://devs.handyfeeling.com/guides/using-docs-with-agents/) for read-only MCP access, downloadable references and update checks. Check protocol compatibility before applying cloud API guidance to local Bluetooth code.
+
 ## CI and documentation checks
 
 - Keep Ubuntu and Windows required for Android CI. Hosted macOS builds are disabled pending [#16](https://github.com/HardOnTech/HardOnToys/issues/16). Continue supporting local builds on macOS.

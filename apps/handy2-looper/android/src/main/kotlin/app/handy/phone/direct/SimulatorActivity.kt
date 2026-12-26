@@ -330,6 +330,7 @@ class SimulatorActivity : Activity() {
     }
 
     private inner class Trace : View(this@SimulatorActivity) {
+        private val frame = RangeFrame(resources.displayMetrics.density)
         private val handle = getDrawable(R.drawable.motion_handle)!!
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             strokeWidth = dp(2).toFloat()
@@ -338,7 +339,11 @@ class SimulatorActivity : Activity() {
         }
         private var pointer = -1
         init {
-            setBackgroundColor(LooperColors.graph)
+            background = GradientDrawable().apply {
+                setColor(LooperColors.graph)
+                cornerRadius = dp(15).toFloat()
+            }
+            clipToOutline = true
             contentDescription = "Offline recording area"
         }
 
@@ -367,6 +372,8 @@ class SimulatorActivity : Activity() {
 
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
+            val center = frame.draw(canvas, width, height, lab.range.percent(), lab.range.top())
+            val placeholder = !lab.history.hasTarget()
             val samples = lab.history.samples()
             val newest = samples.lastOrNull()?.timeMs ?: 0L
             val start = if (leftHand) dp(42).toFloat() else 0f
@@ -376,7 +383,7 @@ class SimulatorActivity : Activity() {
             var prior = false
             fun point(time: Long, position: Double, paused: Boolean) {
                 val x = StrokeHistory.graphX(newest - time, start, end, leftHand)
-                val y = ((1 - position) * height).toFloat()
+                val y = if (paused && placeholder) center else ((1 - position) * height).toFloat()
                 if (prior && !paused) canvas.drawLine(px, py, x, y, paint)
                 canvas.drawCircle(x, y, dp(2).toFloat(), paint)
                 px = x
@@ -386,7 +393,7 @@ class SimulatorActivity : Activity() {
             paint.color = LooperColors.blue
             for (p in samples) point(p.timeMs, p.position, p.paused)
             val radius = minOf(dp(16).toFloat(), height / 2f)
-            val y = ((1 - lab.history.position()) * height).toFloat()
+            val y = if (placeholder) center else ((1 - lab.history.position()) * height).toFloat()
             handle.drawVertical(canvas, if (leftHand) dp(20).toFloat() else width - dp(20).toFloat(),
                 y.coerceIn(radius, height - radius), radius)
             paint.color = 0xffffb454.toInt()

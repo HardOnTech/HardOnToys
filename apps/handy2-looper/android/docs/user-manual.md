@@ -67,7 +67,7 @@ Edging and Finish turn off Auto for this session and leave saved preferences and
 
 **Auto** gradually increases speed to 2.00× over 5–12 minutes. Dragging the speed slider pauses the increase. Releasing it starts a new ramp. Auto increases speed only during loop playback. On connection with Auto enabled, playback speed starts at the saved manual speed or 1×, whichever is lower. Check the speed before starting or resuming. Turn Auto off for a fixed speed.
 
-**☰ → Maximum stroke range** scales motion into part of the travel. At 50%, check **T/B** for the upper half or uncheck it for the lower half. Shading indicates the inactive area. The range is a software setting. Queued movement may still travel outside it.
+**☰ → Maximum stroke range** scales motion into part of the travel. At 50%, check **T/B** for the upper half or uncheck it for the lower half. The outer frame always shows 100% of travel. The center guide follows the inner frame. Before the first target, the handle marks that midpoint. Avoid switching T/B while connected because the device may move abruptly. Below 100%, a blue inner frame marks the selected range at the top or bottom. Touches in the dimmed area still control motion and map to the nearest endpoint. The range is a software setting. Queued movement may still travel outside it.
 
 ## Read the graph and header
 

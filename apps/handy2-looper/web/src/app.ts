@@ -962,6 +962,23 @@ function draw() {
     ctx.setTransform(z, 0, 0, z, 0, 0);
   }
   ctx.clearRect(0, 0, w, h);
+  const reduced = settings.range < 100 && w > 8 && h > 8;
+  const span = (h * settings.range) / 100;
+  const inset = reduced ? 4 : 0;
+  const upper = settings.top ? inset : h - span;
+  const lower = settings.top ? span : h - inset;
+  const center = (upper + lower) / 2;
+  if (reduced) {
+    ctx.fillStyle = "#102036";
+    ctx.fillRect(0, 0, w, h);
+    ctx.beginPath();
+    ctx.roundRect(inset, upper, w - 2 * inset, lower - upper, 11);
+    ctx.fillStyle = "#142742";
+    ctx.fill();
+    ctx.strokeStyle = "#82c3ff";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
   if (simulating) {
     ctx.fillStyle = "#ffcd78";
     ctx.font = "bold 12px system-ui";
@@ -969,19 +986,13 @@ function draw() {
     ctx.fillText("SIMULATION", 12, 20);
   }
   const y = (v: number) => 15 + (1 - v) * (h - 30);
-  ctx.fillStyle = "#061325aa";
-  ctx.fillRect(
-    0,
-    settings.top ? y(1 - settings.range / 100) : 0,
-    w,
-    settings.range === 100 ? 0 : h * (1 - settings.range / 100),
-  );
   ctx.strokeStyle = "#294261";
   ctx.lineWidth = 1;
   ctx.beginPath();
   for (let i = 1; i < 4; i++) {
-    ctx.moveTo(0, y(i / 4));
-    ctx.lineTo(w, y(i / 4));
+    const guide = upper + ((lower - upper) * i) / 4;
+    ctx.moveTo(inset + 1, guide);
+    ctx.lineTo(w - inset - 1, guide);
   }
   ctx.stroke();
   const d = device;
@@ -1031,7 +1042,7 @@ function draw() {
     );
   }
   ctx.save();
-  ctx.translate(marker, y((end?.y ?? 50) / 100));
+  ctx.translate(marker, end ? y(end.y / 100) : center);
   ctx.rotate(Math.PI / 2);
   ctx.scale(30 / 32, 30 / 32);
   ctx.translate(-16, -16);

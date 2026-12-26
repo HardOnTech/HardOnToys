@@ -163,6 +163,39 @@ try {
   assert.deepEqual(await box(), initial);
   const dockBounds = () =>
     Promise.all(["#speedPanel", "#slotHint", "#slots"].map(bounds));
+  const fullGraph = await box();
+  const rangeFrame = async (percent, top) => {
+    await page.locator("#range").fill(String(percent));
+    await page.locator("#top").setChecked(top);
+    await page.waitForFunction(
+      ({ percent, top }) => {
+        const c = document.querySelector("#graph"),
+          ctx = c.getContext("2d");
+        const blue = (y) =>
+          ctx.getImageData(
+            Math.floor(c.width / 3),
+            Math.floor(y * c.height),
+            1,
+            1,
+          ).data[2];
+        if (percent === 100) return blue(0.1) === 0 && blue(0.9) === 0;
+        const middle = top
+          ? 0.25 + 2 / c.clientHeight
+          : 0.75 - 2 / c.clientHeight;
+        return (
+          blue(middle) > 66 &&
+          blue(0.1) === (top ? 66 : 54) &&
+          blue(0.9) === (top ? 54 : 66)
+        );
+      },
+      { percent, top },
+      { timeout: 3000 },
+    );
+    assert.deepEqual(await box(), fullGraph);
+  };
+  await rangeFrame(50, true);
+  await rangeFrame(50, false);
+  await rangeFrame(100, true);
   const anchored = await dockBounds();
   const scrollHandle = page.locator("#settingsScrollRail .scrollHandle");
   assert.ok(await scrollHandle.isVisible());
