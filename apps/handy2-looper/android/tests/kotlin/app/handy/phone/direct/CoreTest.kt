@@ -1025,11 +1025,15 @@ class CoreTest {
                 MotionEngine.Point(40, 0.1),
             )
         val library = LoopLibrary()
+        check(library.preferredSlot(3) == -1, "No loops available")
         for (i in 0 until LoopLibrary.CAPACITY) {
             check(library.save(low) == i, "Recording fills the lowest empty slot")
         }
         check(library.save(low) == -1, "A full library does not overwrite recordings")
+        check(library.preferredSlot(3) == 3, "Remember the last slot")
+        check(library.preferredSlot(99) == 0, "Unknown slot falls back to first")
         library.clear(3)
+        check(library.preferredSlot(3) == 0, "Deleted slot falls back to first")
         check(library.save(low) == 3, "A cleared slot is reused")
         val random = Random(7)
         for (i in 0 until 100) {
@@ -1067,7 +1071,10 @@ class CoreTest {
             }
         }
         check(library.randomNext(3, random) == 3, "One saved loop repeats")
+        check(library.preferredSlot(3) == 3, "Remember the last slot")
+        check(library.preferredSlot(99) == 3, "Unknown slot falls back to first")
         library.clear(3)
+        check(library.preferredSlot(3) == -1, "Last loop removed")
         check(
             library.randomNext(-1, random) == -1,
             "No random loop is selected from an empty library",

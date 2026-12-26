@@ -24,7 +24,7 @@ We tested the Handy2 Pro with firmware 4.4.0. The standard Handy2 is unverified.
 
 ## Playback controls
 
-The row above the graph stays in place while you scroll. From the right thumb side you reach Stop, Play, Finish, Edging and Shuffle. Left-handed mode reverses the row. On a fresh start, select a numbered slot or draw a loop. Play needs a paused loop.
+The row above the graph stays in place while you scroll. From the right thumb side you reach Stop, Play, Finish, Edging and Shuffle. Left-handed mode reverses the row. When Ready, Play starts the blue slot from the beginning. This is the last played saved loop, or the first available slot if that loop is missing. With no saved loops, draw one first. If the blue slot shows …, wait for smoothing and then press Play.
 
 **Shuffle** can start playback immediately. It picks a prepared loop at random. During playback it chooses the next loop at each cycle boundary. With one available loop, it repeats that loop. The button turns blue while Shuffle is on. Tap it again to keep repeating the current loop. Use Stop to pause motion.
 

@@ -170,6 +170,7 @@ class MainActivity : Activity() {
                             if (slots[i].getVisibility() != visibility) {
                                 slots[i].setVisibility(visibility)
                             }
+                            val selected = i == currentSlot && phase == ControlService.Phase.Ready
                             val playing: Boolean =
                                 i == currentSlot && phase === ControlService.Phase.Playing
                             val paused: Boolean =
@@ -181,13 +182,14 @@ class MainActivity : Activity() {
                             }
                             val tint: Int =
                                 (if (playing) 0xff15803d.toInt()
-                                else (if (paused) 0xff92400e.toInt() else LooperColors.button))
+                                else if (selected) 0xff1d4ed8.toInt()
+                                else if (paused) 0xff92400e.toInt() else LooperColors.button)
                             val colors: ColorStateList? = slots[i].getBackgroundTintList()
                             if (colors == null || colors.getDefaultColor() != tint) {
                                 slots[i].setBackgroundTintList(ColorStateList.valueOf(tint))
                                 slots[i].setTextColor(Color.WHITE)
                             }
-                            slots[i].setSelected(playing)
+                            slots[i].setSelected(playing || selected)
                             slots[i].setContentDescription(
                                 "Slot " +
                                     (i + 1) +
@@ -195,7 +197,8 @@ class MainActivity : Activity() {
                                     else
                                         (if (paused) ", paused"
                                         else
-                                            (if (readySlots[i]) ", ready"
+                                            (if (selected && readySlots[i]) ", selected for Play"
+                                            else if (readySlots[i]) ", ready"
                                             else ", smoothing not ready"))))
                             )
                         }
@@ -616,7 +619,7 @@ class MainActivity : Activity() {
         advanced.addView(measuredPosition)
         updateDeviceOptions(false)
         val help = TextView(this)
-        help.setText("Tap a slot to play; hold to clear.")
+        help.setText("Draw to save · Blue = Play · Hold to clear")
         help.setPadding(0, 8, 0, 12)
         controls.addView(help)
         for (row in 0 until 2) {

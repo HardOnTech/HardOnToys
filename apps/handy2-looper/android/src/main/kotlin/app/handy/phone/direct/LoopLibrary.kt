@@ -10,6 +10,10 @@ import java.util.Collections
 import java.util.Random
 
 class LoopLibrary {
+    @Synchronized
+    fun preferredSlot(last: Int): Int =
+        if (slots.getOrNull(last) != null) last else slots.indexOfFirst { it != null }
+
     private val slots: MutableList<List<MotionEngine.Point>?> =
         ArrayList(Collections.nCopies(CAPACITY, null))
 
