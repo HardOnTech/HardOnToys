@@ -33,6 +33,7 @@
 
 <!-- Report checks and results. Separate pending work, untested paths and known issues from fixes. -->
 
+- [ ] I checked the feature on every platform and documented any constraints, alternatives and follow-up issues.
 - [ ] I updated affected guides, in-app help, release notes and screenshots, and linked any pending supervised captures.
 
 ## Safety and privacy
