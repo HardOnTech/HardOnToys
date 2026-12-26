@@ -12,14 +12,18 @@ const { outputFiles } = await build({
   define: { VERSION: JSON.stringify(version) },
 });
 const css = await read("src/style.css");
+const icon =
+  "data:image/png;base64," +
+  (await readFile("icons/icon-192.png")).toString("base64");
 const html = (await read("src/index.html"))
   .replace("/* STYLE */", () => css)
   .replace("/* BUNDLE */", () => outputFiles[0].text);
-if (/<(?:script|img|link)\b[^>]+(?:src|href)=/i.test(html))
+if (/<(?:script|img|link)\b[^>]+(?:src|href)=(?!"LOOPER_ICON")/i.test(html))
   throw Error("External asset");
 await mkdir("dist", { recursive: true });
-await writeFile("dist/index.html", html);
-await writeFile("dist/handy2-looper-" + version + ".html", html);
+const standalone = html.replaceAll("LOOPER_ICON", icon);
+await writeFile("dist/index.html", standalone);
+await writeFile("dist/handy2-looper-" + version + ".html", standalone);
 
 import { createHash } from "node:crypto";
 const icons = await Promise.all(
@@ -28,7 +32,7 @@ const icons = await Promise.all(
 const manifest = await read("manifest.webmanifest");
 const worker = await read("worker/service.ts");
 const fingerprint = createHash("sha256")
-  .update(html)
+  .update(standalone)
   .update(manifest)
   .update(icons[0])
   .update(icons[1])

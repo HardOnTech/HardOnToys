@@ -129,8 +129,14 @@ test("one self-contained release file", async () => {
     a,
     await readFile("dist/handy2-looper-" + version + ".html", "utf8"),
   );
+  const logo =
+    "data:image/png;base64," +
+    (await readFile("icons/icon-192.png")).toString("base64");
+  assert.equal(a.split(logo).length, 3);
   assert.doesNotMatch(
-    a,
+    a
+      .replaceAll('href="' + logo + '"', "")
+      .replaceAll('src="' + logo + '"', ""),
     /<script[^>]+src=|<link[^>]+href=|<img[^>]+src=|@import\s|url\(/i,
   );
 });
