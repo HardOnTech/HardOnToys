@@ -15,6 +15,7 @@ const api = await build({
 });
 const {
   at,
+  graphX,
   AutoRamp,
   connectionSpeed,
   TouchClock,
@@ -219,6 +220,14 @@ test("Bluetooth queue sends a continuous diagonal across three live batches", as
   for (const p of d.sent) assert.equal(p.y, 20 + p.t / 10);
 });
 
+test("graph mirrors asymmetric sample ages beside the thumb", () => {
+  for (const width of [300, 740])
+    for (const age of [0, 160, 920, 2400]) {
+      const left = graphX(age, width, true);
+      assert.ok(Math.abs(left + graphX(age, width, false) - width) < 1e-8);
+      assert.ok(Math.abs((left - 39) / (width - 39) - age / 2400) < 1e-8);
+    }
+});
 test("Auto ignores idle time and caps each connection without raising slow speeds", () => {
   for (const manual of [25, 100, 175]) {
     const initial = Math.min(100, manual);

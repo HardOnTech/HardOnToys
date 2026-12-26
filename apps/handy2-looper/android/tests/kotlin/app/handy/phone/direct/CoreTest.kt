@@ -387,6 +387,18 @@ class CoreTest {
     }
 
     @Test
+    fun graphTimeFollowsTheThumb() {
+        for (width in listOf(300f, 740f)) {
+            for (age in listOf(0L, 160L, 920L, 2400L)) {
+                val a = StrokeHistory.graphX(age, 39f, width, true)
+                val b = StrokeHistory.graphX(age, 0f, width - 39f, false)
+                check(kotlin.math.abs(a + b - width) < 0.001f, "Mirror each sample")
+                check(kotlin.math.abs((a - 39) / (width - 39) - age / 2400f) < 0.001f, "Age")
+            }
+        }
+    }
+
+    @Test
     fun testStrokeRange() {
         check(
             StrokeRange.trackInput(0.0, 50, true) == 1.0 &&

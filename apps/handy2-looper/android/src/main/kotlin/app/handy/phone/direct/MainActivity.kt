@@ -1588,9 +1588,9 @@ class MainActivity : Activity() {
                     continue
                 }
                 canvas.drawLine(
-                    right - (newest - samples[i - 1].timeMs) * pixelsPerMs,
+                    StrokeHistory.graphX(newest - samples[i - 1].timeMs, left, right, leftHand),
                     ((1 - samples[i - 1].position)).toFloat() * getHeight(),
-                    right - (newest - sample.timeMs) * pixelsPerMs,
+                    StrokeHistory.graphX(newest - sample.timeMs, left, right, leftHand),
                     ((1 - sample.position)).toFloat() * getHeight(),
                     paint,
                 )
@@ -1598,7 +1598,7 @@ class MainActivity : Activity() {
             // Draw markers over the trace so the line cannot cover their outlines.
             for (i in 0 until samples.size) {
                 val sample: StrokeHistory.Sample = samples[i]
-                val x: Float = right - (newest - sample.timeMs) * pixelsPerMs
+                val x: Float = StrokeHistory.graphX(newest - sample.timeMs, left, right, leftHand)
                 val y: Float = ((1 - sample.position)).toFloat() * getHeight()
                 if (sample.paused) {
                     paint.setColor(0xff94a3b8.toInt())
@@ -1620,7 +1620,7 @@ class MainActivity : Activity() {
                     if (point.timeMs > newest) {
                         break
                     }
-                    val x: Float = right - (newest - point.timeMs) * pixelsPerMs
+                    val x: Float = StrokeHistory.graphX(newest - point.timeMs, left, right, leftHand)
                     val y: Float = ((1 - point.position)).toFloat() * getHeight()
                     if (previous != null && point.timeMs - previous.timeMs <= 250) {
                         canvas.drawLine(px, py, x, y, paint)

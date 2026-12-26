@@ -1,3 +1,8 @@
+export function graphX(ageMs: number, width: number, leftHand: boolean) {
+  const distance = ((width - 39) * ageMs) / 2400;
+  return leftHand ? 39 + distance : width - 39 - distance;
+}
+
 export type Point = { t: number; y: number };
 export const clamp = (n: number, min = 0, max = 1) =>
   Math.min(max, Math.max(min, n));

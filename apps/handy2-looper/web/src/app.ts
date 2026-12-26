@@ -1,4 +1,5 @@
 import { enableInstallation } from "./install";
+import { graphX } from "./motion";
 import { Simulator, examples } from "./simulator";
 import { Handy } from "./ble";
 import { motorLevel, chargeLevel } from "./health";
@@ -745,8 +746,7 @@ function draw() {
   ctx.stroke();
   const d = device;
   const end = d?.sent.at(-1),
-    marker = settings.leftHand ? 21 : w - 21,
-    start = settings.leftHand ? 39 : 0;
+    marker = settings.leftHand ? 21 : w - 21;
   const to = end
     ? Math.max(
         end.t,
@@ -763,13 +763,13 @@ function draw() {
     ctx.beginPath();
     for (const p of data) {
       if (to - p.t > 2400) continue;
-      const x = start + (w - 39) * (1 - (to - p.t) / 2400);
+      const x = graphX(to - p.t, w, settings.leftHand);
       ctx.lineTo(x, y(p.y / 100));
     }
     ctx.stroke();
     for (const p of data) {
       if (to - p.t > 2400) continue;
-      const x = start + (w - 39) * (1 - (to - p.t) / 2400);
+      const x = graphX(to - p.t, w, settings.leftHand);
       if (x < 0) continue;
       ctx.beginPath();
       ctx.arc(x, y(p.y / 100), 2.7, 0, Math.PI * 2);
