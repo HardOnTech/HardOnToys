@@ -10,7 +10,7 @@ No public hosted build is available yet. If you have the development preview, op
 
 1. For hardware, exit the simulator, disconnect other controllers and let startup travel finish. Use BLE mode. Secure the device unloaded and clear the entire travel path. Keep the physical Stop within reach.
 2. Tap **Connect**, choose your Handy2 and wait for **Ready**. Check motor temperature, range and speed. Auto increases speed only during loop playback. On connection with Auto enabled, playback speed starts at the saved manual speed or 1×, whichever is lower. Leave **Auto** off for a fixed speed.
-3. Drag vertically on the graph. Movement can start on contact. Lift to repeat. The first free slot stores the loop. A blue dash marks each saved loop. The destination glows while you record. The final 10 seconds count down on the graph. At 60 seconds the app keeps the take and requests Stop. Lift your finger and check that motion has stopped before pressing Play. If all ten slots are full, the take stays in memory. Stop first, then hold a slot you are willing to delete. Tap + to save the temporary take there. Save it before disconnecting or leaving. A new recording is blocked while a temporary take needs saving.
+3. Drag vertically on the graph. Movement can start on contact. Lift to repeat. The first free slot stores the loop. A disk marks a saved loop, a pulsing red dot marks the recording destination and a green triangle marks playback. Hold a saved slot for 1.6 seconds to delete it. The trash icon flashes faster as deletion approaches. Release while the trash icon is visible to cancel. The final 10 seconds count down on the graph. At 60 seconds the app keeps the take and requests Stop. Lift your finger and check that motion has stopped before pressing Play. If all ten slots are full, the take stays in memory. Stop first, then hold a slot you are willing to delete. Tap + to save the temporary take there. Save it before disconnecting or leaving. A new recording is blocked while a temporary take needs saving.
 4. Tap **Stop** to pause or discard a live drag. Check physical standstill. If movement continues, use the device Stop immediately. **Play** resumes a paused loop. When Ready, Play starts the blue slot from the beginning. This is the last played saved loop, or the first available slot if that loop is missing. With no saved loops, draw one first.
 5. Hold a slot to clear it. **Shuffle** can start a loop immediately. Turning it off leaves playback running. **?** opens offline help and leaves Stop accessible.
 
@@ -20,7 +20,15 @@ Stop and disconnect before hiding the page or switching apps. The browser reques
 <img src="docs/images/ready.png" width="270" alt="Ready with the saved slot highlighted in blue for Play">
 <img src="docs/images/playing.png" width="270" alt="Web simulator with a repeating loop, blue targets and delayed orange feedback">
 
+### Maximum stroke range
+
+The outer frame always shows 100% of travel. The center guide follows the selected range. Before the first target, the handle marks that midpoint. Avoid switching the anchor while connected because the device may move abruptly. Below 100%, a blue inner frame marks the selected range at the top or bottom. Touches in the dimmed area still control motion and map to the nearest endpoint.
+
+![Top and bottom range examples](docs/images/ranges.png)
+
 ## Build and test
+
+See the [web release checklist](docs/releases/README.md) for versioning, source tags and publication.
 
 Use Node.js 22.22 or compatible newer Node and npm. From this directory in Bash or Git Bash run
 
@@ -81,19 +89,21 @@ The header, browser tab and installed app use the Android launcher artwork. The 
 
 ## Playback controls
 
-During playback, **Edging** waits 5–15, 15–45 (default) or 30–90 seconds, then eases over two seconds to the lower of the current speed and your 25%, 50% or 75% target. Set these in Advanced. Tap Cancel during the delay or Restore afterwards. Moving the speed slider takes over. **Finish** cancels Edging and Shuffle, narrows the stroke and slows toward 0.25× over four seconds, then requests Stop. Both turn off Auto for this session. Use Stop for an immediate stop request. Verify physical standstill.
+Unavailable buttons are dimmed. During playback, **Edging** waits 5–15, 15–45 (default) or 30–90 seconds, then eases over two seconds to the lower of the current speed and your 25%, 50% or 75% target. Set these in Advanced. Tap Cancel during the delay or Restore afterwards. Moving the speed slider takes over. **Finish** cancels Edging and Shuffle, narrows the stroke and slows toward 0.25× over four seconds, then requests Stop. Both turn off Auto for this session. Use Stop for an immediate stop request. Verify physical standstill.
 
 ## Try the simulator
 
 Disconnect first. Open Settings and select **Try simulator**. No Bluetooth device or permission is needed. A yellow graph label identifies simulation. Choose Slow ramp, Hold or Turn, or close settings and draw your own loops. The ten temporary slots start empty and support Shuffle. Exiting discards simulated recordings and restores the normal slots and settings.
 
-Blue points show simulated target positions. Orange shows a delayed copy of the input when Measured position is on. Adjust the delay, freeze playback and advance the clock by 20 ms at a time. Link loss and 60 °C exercise the fault and Stop path. Exit and re-enter to reset a fault. To use hardware, exit, connect explicitly and start a new action. Simulation cannot verify motor behavior, physical safety or radio performance.
+Blue points show simulated target positions. Orange shows a delayed copy of the input when Measured position is on. Adjust the delay, freeze playback and advance the clock by 20 ms at a time. Link loss and 60 °C (140 °F) exercise the fault and Stop path. Exit and re-enter to reset a fault. To use hardware, exit, connect explicitly and start a new action. Simulation cannot verify motor behavior, physical safety or radio performance.
 
 ![Simulated motion with feedback controls](docs/images/simulator.png)
 
 ## Using either thumb
 
-Turn on **Left-handed** in Settings to move Stop and the graph marker to the left. The default is right-handed. New samples appear beside your thumb. Older samples move right in left-handed mode and left in right-handed mode. Both the blue targets and orange measurements follow this direction. Rotate to put playback and the graph on your chosen side, with settings and saved loops opposite. Changing sides or rotating during a drag discards that recording. Choose outside simulation to save the preference.
+Turn on **Left-handed** in Settings to move the graph marker and vertical scrollbars to the left and reverse the playback buttons. The default is right-handed. New samples appear beside your thumb. Older samples move right in left-handed mode and left in right-handed mode. Both the blue targets and orange measurements follow this direction. In landscape, your thumb side holds Loop speed, Auto, the recording hint and the graph. The other half holds Settings, slots and playback buttons. Left-handed mode swaps the halves. In portrait, two rows of saved slots, the taller playback row and the thumb graph stay together at the bottom. Loop speed and Auto stay together above the slot hint while Settings scrolls separately. Inset arrows show which way to drag each handle, including the scrollbar.
+
+Motor readings use the temperature unit in your regional settings when available. Otherwise, a US region uses °F and other regions use °C. The stop threshold stays at 60 °C (140 °F). Changing sides or rotating during a drag discards that recording. Choose outside simulation to save the preference.
 
 ![Left-handed landscape simulation](docs/images/left-landscape.png)
 

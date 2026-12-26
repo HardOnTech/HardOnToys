@@ -6,6 +6,7 @@ const browser = await chromium.launch({
 });
 try {
   const page = await browser.newPage({
+    locale: "en-US",
     viewport: { width: 390, height: 844 },
     hasTouch: true,
   });
@@ -124,23 +125,133 @@ try {
   await page.tap("#leftHand");
   await page.reload();
   const bounds = (id) => page.locator(id).boundingBox();
+  const checkScrollSide = async (side) => {
+    const direction = (selector) =>
+      page
+        .locator(selector)
+        .evaluate((node) => getComputedStyle(node).direction);
+    for (const selector of ["#settingsScroll", "article", "#notice"])
+      assert.equal(await direction(selector), side);
+    for (const selector of ["#speed", "#settings", "article p:first-of-type"])
+      assert.equal(await direction(selector), "ltr");
+  };
+  await checkScrollSide("rtl");
+  const checkDock = async () => {
+    const graph = await box();
+    const tiles = await page
+      .locator("#slots button")
+      .evaluateAll((buttons) =>
+        buttons.map((b) => b.getBoundingClientRect().toJSON()),
+      );
+    assert.equal(tiles.length, 10);
+    const expected = Math.min(
+      88,
+      Math.max(48, page.viewportSize().height * 0.07),
+    );
+    assert.ok(tiles.every((b) => Math.abs(b.height - expected) < 1));
+    const wide = page.viewportSize().width > page.viewportSize().height;
+    const pane = wide ? await bounds("#panel") : graph;
+    assert.ok(Math.abs(tiles[0].x - pane.x) < 1);
+    assert.ok(Math.abs(tiles[9].right - pane.x - pane.width) < 1);
+    const stop = await bounds("#stop");
+    assert.ok(tiles[9].bottom <= stop.y);
+    if (wide) {
+      const speed = await bounds("#speedPanel"),
+        hint = await bounds("#slotHint");
+      assert.ok(
+        Math.abs(speed.x - graph.x) < 1 && hint.y + hint.height <= graph.y,
+      );
+      assert.ok(Math.abs(stop.y + stop.height - graph.y - graph.height) < 1);
+      assert.ok(Math.abs(pane.width - graph.width) < 1);
+      assert.ok(graph.height > 110);
+    } else assert.ok(Math.abs(stop.y + stop.height - graph.y) < 1);
+    assert.ok(stop.height >= (page.viewportSize().height <= 540 ? 53 : 67));
+  };
+  await checkDock();
   assert.ok((await bounds("#stop")).x < (await bounds("#play")).x);
   await page.setViewportSize({ width: 640, height: 320 });
   await page.click("#options");
   assert.ok((await box()).x < (await bounds("#panel")).x);
+  await checkDock();
   assert.ok((await box()).height > 75);
   await page.uncheck("#leftHand");
+  await checkScrollSide("ltr");
+  await checkDock();
   assert.ok((await box()).x > (await bounds("#panel")).x);
   assert.ok((await bounds("#stop")).x + (await bounds("#stop")).width <= 640);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.click("summary");
   assert.deepEqual(await box(), initial);
+  const dockBounds = () =>
+    Promise.all(["#speedPanel", "#slotHint", "#slots"].map(bounds));
+  const fullGraph = await box();
+  const rangeFrame = async (percent, top) => {
+    await page.locator("#range").fill(String(percent));
+    await page.locator("#top").setChecked(top);
+    await page.waitForFunction(
+      ({ percent, top }) => {
+        const c = document.querySelector("#graph"),
+          ctx = c.getContext("2d");
+        const blue = (y) =>
+          ctx.getImageData(
+            Math.floor(c.width / 3),
+            Math.floor(y * c.height),
+            1,
+            1,
+          ).data[2];
+        if (percent === 100) return blue(0.1) === 0 && blue(0.9) === 0;
+        const middle = top
+          ? 0.25 + 2 / c.clientHeight
+          : 0.75 - 2 / c.clientHeight;
+        return (
+          blue(middle) > 66 &&
+          blue(0.1) === (top ? 66 : 54) &&
+          blue(0.9) === (top ? 54 : 66)
+        );
+      },
+      { percent, top },
+      { timeout: 3000 },
+    );
+    assert.deepEqual(await box(), fullGraph);
+  };
+  await rangeFrame(50, true);
+  await rangeFrame(50, false);
+  await rangeFrame(100, true);
+  const anchored = await dockBounds();
+  const scrollHandle = page.locator("#settingsScrollRail .scrollHandle");
+  assert.ok(await scrollHandle.isVisible());
+  await scrollHandle.press("End");
+  assert.ok(
+    await page.locator("#settingsScroll").evaluate((v) => v.scrollTop > 0),
+  );
+  await scrollHandle.press("Home");
+  assert.equal(anchored[0].y + anchored[0].height + 3, anchored[1].y);
+  await page
+    .locator("#settingsScroll")
+    .evaluate((p) => (p.scrollTop = p.scrollHeight));
+  assert.deepEqual(await dockBounds(), anchored);
+  await checkDock();
   await page.click("#options");
   await page.click("#options");
   await page.click("#simulate");
+  const unavailable = async (...ids) => {
+    for (const id of ids) assert.ok(await page.isDisabled("#" + id), id);
+  };
+  await unavailable(
+    "edge",
+    "finish",
+    "play",
+    "stop",
+    "shuffle",
+    "freeze",
+    "step",
+  );
   await page.click("#sweep");
+  await checkDock();
   await page.click("#freeze");
+  await unavailable("edge", "finish", "play");
   await page.click("#step");
+  await page.click("#freeze");
   assert.equal(await page.textContent("#status"), "Playing");
   await page.click("#edge");
   assert.equal(await page.textContent("#edge"), "Cancel");
@@ -150,12 +261,13 @@ try {
   await page.click("#finish");
   assert.equal(await page.textContent("#finish"), "Easing");
   assert.equal(await page.isDisabled("#speed"), true);
-  await page.click("#freeze");
+  await unavailable("edge", "finish", "shuffle", "turn");
   await page.waitForFunction(
     () => document.querySelector("#status").textContent === "Paused",
     null,
     { timeout: 8500 },
   );
+  await unavailable("edge", "finish", "stop", "step", "freeze");
   assert.equal(await page.inputValue("#speed"), "25");
   assert.equal(await page.isDisabled("#speed"), false);
   await page.click("#play");
@@ -190,6 +302,7 @@ try {
   await page.mouse.move(x, y);
   await page.mouse.down();
   await state("Recording");
+  await unavailable("edge", "finish", "shuffle", "play", "simulate");
   await page.setViewportSize({ width: 844, height: 390 });
   await page.waitForFunction(
     () => document.querySelector("#status").textContent !== "Recording",
@@ -203,6 +316,7 @@ try {
   await page.mouse.up();
   await state("Playing");
   await page.waitForFunction(() => window.calls.includes(863));
+  assert.ok(await page.locator("#slots .playing .triangle").isVisible());
   await page.click("#edge");
   assert.equal(await page.textContent("#edge"), "Cancel");
   await page.click("#edge");
@@ -220,6 +334,7 @@ try {
   await page.click("#edge");
   await page.evaluate(() => (window.temperature = 60));
   await state("Fault");
+  await unavailable("edge", "finish", "shuffle", "play", "stop");
   assert.equal(await page.evaluate(() => window.calls.at(-1)), 715);
   await page.reload();
   await state("Offline");
@@ -280,7 +395,7 @@ try {
   await page.waitForFunction(
     () =>
       document.querySelector("#status").textContent === "Ready" &&
-      document.body.innerText.includes("24.0°C"),
+      document.body.innerText.includes("75.2°F"),
   );
   if (process.env.READY_PREVIEW)
     await page.screenshot({ path: process.env.READY_PREVIEW });
@@ -288,6 +403,7 @@ try {
   await page.click("#play");
   await state("Playing");
   await page.waitForFunction(() => window.calls.includes(863));
+  assert.ok(await page.locator("#slots .playing .triangle").isVisible());
   await page.click("#stop");
   await state("Paused");
   // Jump only the recording clock, leaving the virtual device and event loop running.
@@ -308,6 +424,7 @@ try {
   };
   await drag();
   assert.equal(await page.locator("#slots .recording").textContent(), "1");
+  assert.ok(await page.locator("#slots .record-dot").first().isVisible());
   await page.evaluate(() => (window.offset = 50500));
   await page.waitForFunction(() =>
     document.querySelector("#slotHint").textContent.includes("Stops in"),
@@ -330,7 +447,15 @@ try {
   await state("Paused");
   assert.match(await page.textContent("#slotHint"), /Temporary/);
   const target = page.locator("#slots button").nth(4);
-  await target.click({ delay: 900 });
+  await target.hover();
+  await page.mouse.down();
+  await page.waitForSelector("#slots [data-clearing] .trash", {
+    state: "visible",
+  });
+  await page.mouse.up();
+  assert.equal(await page.textContent("#status"), "Paused");
+  assert.ok(await target.locator(".disk").isVisible());
+  await target.click({ delay: 1750 });
   assert.equal(await target.textContent(), "+");
   await target.click();
   assert.equal(await page.locator("#slots .filled").count(), 10);

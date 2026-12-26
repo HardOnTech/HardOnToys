@@ -29,7 +29,7 @@ The stock slider minimum on our test unit was 32 mm/s. To investigate slower tar
 | --- | --- |
 | Slider minimum | 32 mm/s initially, then 25 and 15 mm/s confirmed. The owner later reported 10 mm/s. The maximum remained 450 mm/s. |
 | Minimum motor drive | 45 initially, then 40 in a recorded run and later 30 in experiments. These are regulator output units, not speeds. |
-| Firmware thermal cut-out | 80 °C originally. The owner later reported lowering it to 70 °C. Thermal shutdown was not disabled. |
-| Looper temperature guard | Independently requests Stop at 60 °C or when required telemetry is stale or missing. A lost connection can prevent delivery. This guard does not run when another app controls the unit. |
+| Firmware thermal cut-out | 80 °C originally. The owner later reported lowering it to 70 °C (158 °F). Thermal shutdown was not disabled. |
+| Looper temperature guard | Independently requests Stop at 60 °C (140 °F) or when required telemetry is stale or missing. A lost connection can prevent delivery. This guard does not run when another app controls the unit. |
 
 These observations do not establish safe settings for another device. For a factory baseline, use Companion's slider reset and verify the resulting values before playback. The app does not restore or change these firmware limits. [Review the six recorded runs](motion-lab.md) for measured behaviour and the unresolved low-speed question.

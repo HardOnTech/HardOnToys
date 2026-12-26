@@ -26,10 +26,17 @@ class SimulatorActivity : Activity() {
     private lateinit var buttons: LinearLayout
     private lateinit var panel: LinearLayout
     private lateinit var root: LinearLayout
+    private lateinit var speedArea: LinearLayout
     private lateinit var stage: LinearLayout
+    private lateinit var dock: SlotDock
     private lateinit var speed: SeekBar
     private lateinit var automatic: CheckBox
     private lateinit var freeze: Button
+    private lateinit var shuffleButton: Button
+    private lateinit var playButton: Button
+    private lateinit var stopButton: Button
+    private lateinit var samples: LinearLayout
+    private lateinit var actions: LinearLayout
     private lateinit var edge: Button
     private lateinit var finishButton: Button
     private val tiles = mutableListOf<SlotButton>()
@@ -58,26 +65,32 @@ class SimulatorActivity : Activity() {
             }
             setOnClickListener { run(); refresh() }
         }
-        parent.addView(button, LinearLayout.LayoutParams(0, dp(46), 1f).apply {
+        if (button is SlotButton) dock.addTile(button, tiles.size)
+        else parent.addView(button, LinearLayout.LayoutParams(0, dp(if (::buttons.isInitialized && parent === buttons) 61 else 46), 1f).apply {
             setMargins(dp(2), dp(2), dp(2), dp(2))
         })
         return button
     }
 
-    private fun toggle(name: String, initial: Boolean, change: (Boolean) -> Unit): CheckBox {
+    private fun toggle(name: String, initial: Boolean, parent: LinearLayout = panel, change: (Boolean) -> Unit): CheckBox {
         val box = CheckBox(this)
         box.text = name
         box.isChecked = initial
         box.setOnClickListener { change(box.isChecked); refresh() }
-        panel.addView(box)
+        parent.addView(box)
         return box
     }
 
     private fun slider(name: String, bounds: IntRange, initial: Int,
-                       format: (Int) -> String, set: (Int) -> Unit): SeekBar {
+                       format: (Int) -> String, parent: LinearLayout = panel, set: (Int) -> Unit): SeekBar {
         val label = TextView(this)
-        panel.addView(label)
+        val group = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        parent.addView(group)
+        group.addView(label)
         val bar = SeekBar(this)
+        bar.useHandle()
+        bar.id = View.generateViewId()
+        label.labelFor = bar.id
         bar.contentDescription = name
         bar.min = bounds.first
         bar.max = bounds.last
@@ -98,7 +111,7 @@ class SimulatorActivity : Activity() {
                 if (view === speed) lab.auto.endDrag(lab.clock.toLong())
             }
         })
-        panel.addView(bar, LinearLayout.LayoutParams(-1, dp(44)))
+        group.addView(bar, LinearLayout.LayoutParams(-1, dp(44)))
         return bar
     }
 
@@ -122,49 +135,60 @@ class SimulatorActivity : Activity() {
         root = LinearLayout(this)
         shell.addView(root, LinearLayout.LayoutParams(-1, 0, 1f))
         val scroll = ScrollView(this)
-        root.addView(scroll)
+        val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(column)
+        column.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         scroll.addView(panel)
         stage = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(stage)
         graph = Trace()
         buttons = LinearLayout(this)
+        dock = SlotDock(this)
+        stage.addView(dock, LinearLayout.LayoutParams(-1, -2))
         stage.addView(buttons)
         stage.addView(graph, LinearLayout.LayoutParams(-1, 0, 1f))
-        action(buttons, "Shuffle") { lab.shuffle(!lab.shuffle) }
+        shuffleButton = action(buttons, "Shuffle") { lab.shuffle(!lab.shuffle) }
         edge = action(buttons, "Edging") { lab.effect(false, delays[windowIndex], targets[goal]) }
         finishButton = action(buttons, "Finish") { lab.effect(true, delays[windowIndex], targets[goal]) }
-        action(buttons, "Play") { lab.play() }
-        action(buttons, "Stop") { lab.stop() }
+        playButton = action(buttons, "Play") { lab.play() }
+        stopButton = action(buttons, "Stop") { lab.stop() }
         panel.addView(TextView(this).apply {
             text = "Offline · Draw or pick a sample. Exit discards all changes."
         })
-        val samples = row()
+        samples = row()
         listOf("Slow ramp", "Hold", "Turn").forEachIndexed { index, name ->
             action(samples, name) { lab.example(index) }
         }
-        val controls = row()
-        freeze = action(controls, "Freeze") { lab.frozen = !lab.frozen }
-        action(controls, "+20 ms") { if (lab.frozen) lab.step() }
-        action(controls, "Link loss") { lab.stop("Link lost") }
-        action(controls, "60 °C") { lab.stop("60 °C fault") }
-        speed = slider("Speed", 25..200, 100, { "${it / 100.0}×" }) {
+        actions = row()
+        freeze = action(actions, "Freeze") { lab.frozen = !lab.frozen }
+        action(actions, "+20 ms") { if (lab.frozen) lab.step() }
+        action(actions, "Link loss") { lab.stop("Link lost") }
+        action(actions, motorReading(60.0)) { lab.stop("${motorReading(60.0)} fault") }
+        val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        speedArea = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+            addView(row)
+            addView(TextView(context).apply { text = "Draw to save · Simulator only" })
+        }
+        column.addView(speedArea)
+        val speedGroup = LinearLayout(this)
+        row.addView(speedGroup, LinearLayout.LayoutParams(0, -2, 1f))
+        speed = slider("Loop speed", 25..200, 100, { "${it / 100.0}×" }, speedGroup) {
             lab.cancelEffect()
             lab.motion.setLoopSpeedPercent(lab.auto.setManual(it, lab.clock.toLong()))
         }
-        automatic = toggle("Auto", false) {
+        automatic = toggle("Auto", false, row) {
             lab.cancelEffect()
             lab.auto.setEnabled(it, lab.clock.toLong())
         }
-        repeat(2) {
-            val slots = row()
-            repeat(5) {
-                val index = tiles.size
-                val tile = SlotButton(this)
-                action(slots, (index + 1).toString(), tile) { lab.slot(index) }
-                tile.setOnLongClickListener { lab.clear(index); refresh(); true }
-                tiles.add(tile)
-            }
+        repeat(LoopLibrary.CAPACITY) { index ->
+            val tile = SlotButton(this)
+            action(dock, (index + 1).toString(), tile) { lab.slot(index) }
+            tile.setOnLongClickListener { lab.clear(index); refresh(); true }
+            tile.setPadding(0, 0, 0, dp(17))
+            tiles.add(tile)
         }
         toggle("Left-handed", leftHand) { leftHand = it; layout() }
         toggle("Measured position", true) { lab.measured = it; lab.history.clearMeasurements() }
@@ -192,10 +216,26 @@ class SimulatorActivity : Activity() {
         val wide = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         root.orientation = if (wide) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
         root.layoutDirection = if (wide && leftHand) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+        val column = root.getChildAt(0) as LinearLayout
+        column.getChildAt(0).verticalScrollbarPosition = scrollbarSide(leftHand)
+        if ((dock.parent === column) != wide) {
+            (dock.parent as LinearLayout).removeView(dock)
+            (buttons.parent as LinearLayout).removeView(buttons)
+            (speedArea.parent as LinearLayout).removeView(speedArea)
+            if (wide) {
+                column.addView(dock)
+                column.addView(buttons)
+                stage.addView(speedArea, 0)
+            } else {
+                column.addView(speedArea)
+                stage.addView(dock, 0)
+                stage.addView(buttons, 1)
+            }
+        }
         panel.layoutDirection = View.LAYOUT_DIRECTION_LTR
         buttons.layoutDirection = if (leftHand) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         for (i in 0..1) root.getChildAt(i).layoutParams =
-            if (wide) LinearLayout.LayoutParams(0, -1, 1f) else LinearLayout.LayoutParams(-1, 0, 1f)
+            if (wide) LinearLayout.LayoutParams(0, -1, 1f) else LinearLayout.LayoutParams(-1, 0, if (i == 0) 0.34f else 0.66f)
     }
 
     override fun onConfigurationChanged(config: Configuration) {
@@ -218,13 +258,24 @@ class SimulatorActivity : Activity() {
         graph.invalidate()
         if (key == lastControls) return
         lastControls = key
-        (buttons.getChildAt(0) as Button).isSelected = lab.shuffle
-        buttons.getChildAt(0).backgroundTintList = android.content.res.ColorStateList.valueOf(
+        shuffleButton.isSelected = lab.shuffle
+        shuffleButton.backgroundTintList = android.content.res.ColorStateList.valueOf(
             if (lab.shuffle) LooperColors.selected else LooperColors.button
         )
         freeze.text = if (lab.frozen) "Continue" else "Freeze"
-        edge.isEnabled = lab.playing && !lab.finishing
-        finishButton.isEnabled = edge.isEnabled
+        fun View.available(enabled: Boolean) {
+            isEnabled = enabled
+            alpha = if (enabled) 1f else 0.45f
+        }
+        edge.available(lab.canSlow)
+        finishButton.available(lab.canSlow)
+        playButton.available(lab.canPlay)
+        stopButton.available(lab.motion.active())
+        shuffleButton.available(lab.canSelect && lab.slots.occupied().any { it })
+        freeze.available(lab.playing)
+        actions.getChildAt(1).available(lab.canStep)
+        for (i in 2 until actions.childCount) actions.getChildAt(i).available(lab.fault.isEmpty())
+        for (i in 0 until samples.childCount) samples.getChildAt(i).available(lab.canSelect)
         edge.text = when (lab.slowdown.mode) {
             Slowdown.Mode.Waiting -> "Cancel"
             Slowdown.Mode.Slowing, Slowdown.Mode.Slow -> "Restore"
@@ -235,13 +286,14 @@ class SimulatorActivity : Activity() {
         val free = lab.free
         tiles.forEachIndexed { i, tile ->
             tile.saved = occupied[i]
-            tile.pulse(lab.recording && i == free)
-            tile.isEnabled = !lab.recording && !lab.finishing && (tile.saved || lab.unsaved && i == free)
+            tile.recording = lab.recording && i == free
+            tile.playing = i == lab.selected && lab.playing
+            tile.isEnabled = lab.canSelect && (tile.saved || lab.unsaved && i == free)
             tile.text = if (lab.unsaved && free == i) "+" else (i + 1).toString()
             tile.setTextColor(if (occupied[i] || lab.unsaved && free == i) Color.WHITE else Color.LTGRAY)
             tile.backgroundTintList = android.content.res.ColorStateList.valueOf(when {
                 lab.recording && i == free -> 0xffbe7000.toInt()
-                i == lab.selected && lab.playing -> 0xff15803d.toInt()
+                i == lab.selected && lab.playing -> LooperColors.mint
                 i == lab.selected -> 0xff92400e.toInt()
                 lab.unsaved && free == i -> LooperColors.selected
                 else -> LooperColors.button
@@ -278,6 +330,8 @@ class SimulatorActivity : Activity() {
     }
 
     private inner class Trace : View(this@SimulatorActivity) {
+        private val frame = RangeFrame(resources.displayMetrics.density)
+        private val handle = getDrawable(R.drawable.motion_handle)!!
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             strokeWidth = dp(2).toFloat()
             textSize = dp(13).toFloat()
@@ -285,7 +339,11 @@ class SimulatorActivity : Activity() {
         }
         private var pointer = -1
         init {
-            setBackgroundColor(LooperColors.graph)
+            background = GradientDrawable().apply {
+                setColor(LooperColors.graph)
+                cornerRadius = dp(15).toFloat()
+            }
+            clipToOutline = true
             contentDescription = "Offline recording area"
         }
 
@@ -314,6 +372,8 @@ class SimulatorActivity : Activity() {
 
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
+            val center = frame.draw(canvas, width, height, lab.range.percent(), lab.range.top())
+            val placeholder = !lab.history.hasTarget()
             val samples = lab.history.samples()
             val newest = samples.lastOrNull()?.timeMs ?: 0L
             val start = if (leftHand) dp(42).toFloat() else 0f
@@ -323,7 +383,7 @@ class SimulatorActivity : Activity() {
             var prior = false
             fun point(time: Long, position: Double, paused: Boolean) {
                 val x = StrokeHistory.graphX(newest - time, start, end, leftHand)
-                val y = ((1 - position) * height).toFloat()
+                val y = if (paused && placeholder) center else ((1 - position) * height).toFloat()
                 if (prior && !paused) canvas.drawLine(px, py, x, y, paint)
                 canvas.drawCircle(x, y, dp(2).toFloat(), paint)
                 px = x
@@ -332,8 +392,10 @@ class SimulatorActivity : Activity() {
             }
             paint.color = LooperColors.blue
             for (p in samples) point(p.timeMs, p.position, p.paused)
-            canvas.drawCircle(if (leftHand) dp(20).toFloat() else width - dp(20).toFloat(),
-                ((1 - lab.history.position()) * height).toFloat(), dp(14).toFloat(), paint)
+            val radius = minOf(dp(16).toFloat(), height / 2f)
+            val y = if (placeholder) center else ((1 - lab.history.position()) * height).toFloat()
+            handle.drawVertical(canvas, if (leftHand) dp(20).toFloat() else width - dp(20).toFloat(),
+                y.coerceIn(radius, height - radius), radius)
             paint.color = 0xffffb454.toInt()
             prior = false
             for (p in lab.history.measurements()) point(p.timeMs, p.position, false)

@@ -66,6 +66,7 @@ class MainActivity : Activity() {
     private lateinit var connect: Button
     private lateinit var play: Button
     private lateinit var stop: Button
+    private lateinit var simulate: Button
     private lateinit var slotHint: TextView
     private val slots = ArrayList<Button>(LoopLibrary.CAPACITY)
     private lateinit var random: Button
@@ -156,7 +157,7 @@ class MainActivity : Activity() {
                         setMotionButtonState(play, control?.canPlay() == true, 0xff15803d.toInt())
                         setMotionButtonState(
                             stop,
-                            ready && (!active || playbackActive),
+                            ready && phase != ControlService.Phase.Stopping && (!active || playbackActive),
                             0xffb91c1c.toInt(),
                         )
                         val currentSpeed: Int = control?.loopSpeedPercent() ?: speedPercent
@@ -167,6 +168,14 @@ class MainActivity : Activity() {
                         speedRamp.setChecked(control?.speedRampEnabled() ?: rampOn)
                         updatingSpeedRamp = false
                         val recording = phase == ControlService.Phase.Recording
+                        val mode = control?.slowdownMode() ?: Slowdown.Mode.Idle
+                        val finishing = mode == Slowdown.Mode.Finishing
+                        val maySelect = active && !finishing && (phase == ControlService.Phase.Ready ||
+                            phase == ControlService.Phase.Paused || phase == ControlService.Phase.Playing)
+                        simulate.isEnabled = !ready && control?.availableForSimulation() == true
+                        simulate.alpha = if (simulate.isEnabled) 1f else 0.45f
+                        connect.isEnabled = phase != ControlService.Phase.Connecting &&
+                            phase != ControlService.Phase.Stopping
                         val free = occupied.indexOfFirst { !it }
                         val temporary = control?.hasTemporary() == true
                         val remaining = control?.remainingSeconds() ?: 60
@@ -185,13 +194,14 @@ class MainActivity : Activity() {
                         for (i in 0 until slots.size) {
                             val target = recording && i == free
                             val saveHere = !recording && temporary && free == i
-                            slots[i].isEnabled = !recording && (occupied[i] || saveHere)
+                            slots[i].isEnabled = maySelect && (readySlots[i] || saveHere)
                             val tile = slots[i] as SlotButton
                             tile.saved = occupied[i]
-                            tile.pulse(target)
+                            tile.recording = target
                             val selected = i == currentSlot && phase == ControlService.Phase.Ready
                             val playing: Boolean =
                                 i == currentSlot && phase === ControlService.Phase.Playing
+                            tile.playing = playing
                             val paused: Boolean =
                                 i == currentSlot && phase === ControlService.Phase.Paused
                             val label = when {
@@ -232,12 +242,12 @@ class MainActivity : Activity() {
                                             else ", smoothing not ready"))))
                             )
                         }
-                        val mode = control?.slowdownMode() ?: Slowdown.Mode.Idle
                         displayedMode = mode
-                        val finishing = mode == Slowdown.Mode.Finishing
                         val available = phase == ControlService.Phase.Playing && !finishing
-                        edgeButton.isEnabled = available
-                        finishButton.isEnabled = available
+                        for (action in listOf(edgeButton, finishButton)) {
+                            action.isEnabled = available
+                            action.alpha = if (available) 1f else 0.45f
+                        }
                         edgeButton.text = when (mode) {
                             Slowdown.Mode.Waiting -> "Cancel"
                             Slowdown.Mode.Slowing, Slowdown.Mode.Slow -> "Restore"
@@ -249,7 +259,7 @@ class MainActivity : Activity() {
                         strokeRange.isEnabled = loopSpeed.isEnabled
                         strokeRangeTop.isEnabled = loopSpeed.isEnabled
                         updateLoopSpeedLabel(currentSpeed)
-                        random.setEnabled(active && !finishing)
+                        random.isEnabled = maySelect && (randomOn || readySlots.any { it })
                         randomEnabled = randomOn
                         random.setSelected(randomOn)
                         random.setContentDescription(
@@ -261,7 +271,7 @@ class MainActivity : Activity() {
                             )
                         )
                         random.setTextColor(Color.WHITE)
-                        random.setAlpha((if (active) 1f else 0.5f))
+                        random.alpha = if (random.isEnabled) 1f else 0.45f
                         updateDeviceOptions(ready)
                         stroke.updateGraph(history)
                         if (active) {
@@ -295,6 +305,12 @@ class MainActivity : Activity() {
                 setMotionButtonState(stop, false, 0xffb91c1c.toInt())
                 edgeButton.isEnabled = false
                 finishButton.isEnabled = false
+                for (button in listOf(random, edgeButton, finishButton)) {
+                    button.isEnabled = false
+                    button.alpha = 0.45f
+                }
+                slots.forEach { it.isEnabled = false }
+                connect.isEnabled = true
                 speedDragging = false
                 armed = false
                 connected = false
@@ -332,7 +348,8 @@ class MainActivity : Activity() {
         leftHand = preferences.getBoolean("leftHand", false)
         val panes = LinearLayout(this)
         val motionPane = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val transportSize = dp(64)
+        val transportSize = dp(85)
+        val dock = SlotDock(this)
         val settingsPanel = ExpandablePanel(this)
         val controls = LinearLayout(this)
         controls.orientation = LinearLayout.VERTICAL
@@ -341,28 +358,31 @@ class MainActivity : Activity() {
             ScrollView(this).apply {
                 isFillViewport = true
                 isVerticalScrollBarEnabled = false
-                setPadding(0, 0, scrollWidth, 0)
                 addView(controls)
             }
-        // Keep 40% of the space below the header for thumb travel, regardless
-        // of the settings height. Reserve a fixed row for playback controls.
+        // Reserve up to 40% below the header for thumb travel, regardless
+        // of settings height. Only Settings scrolls.
         val controlsArea =
-            object : FrameLayout(this) {
+            object : LinearLayout(this) {
                 override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
                     val available = MeasureSpec.getSize(heightMeasureSpec)
-                    val strokeHeight = available * 2 / 5
+                    val remaining = available - transportSize - dock.dockHeight()
+                    val strokeHeight = minOf(available * 2 / 5, (remaining - dp(156)).coerceAtLeast(dp(84)))
                     val viewport =
                         if (panes.orientation == LinearLayout.HORIZONTAL) available
-                        else (available - strokeHeight - transportSize).coerceAtLeast(0)
+                        else (remaining - strokeHeight).coerceAtLeast(0)
                     super.onMeasure(
                         widthMeasureSpec,
                         MeasureSpec.makeMeasureSpec(viewport, MeasureSpec.EXACTLY),
                     )
                 }
             }
-        controlsArea.addView(top, FrameLayout.LayoutParams(-1, -1))
+        controlsArea.orientation = LinearLayout.VERTICAL
+        val viewport = FrameLayout(this)
+        controlsArea.addView(viewport, LinearLayout.LayoutParams(-1, 0, 1f))
+        viewport.addView(top, FrameLayout.LayoutParams(-1, -1))
         val scrollThumb = ScrollThumb(top, controls)
-        controlsArea.addView(scrollThumb, FrameLayout.LayoutParams(scrollWidth, -1, Gravity.RIGHT))
+        viewport.addView(scrollThumb, FrameLayout.LayoutParams(scrollWidth, -1))
         top.setOnScrollChangeListener({ view, x, y, oldX, oldY -> scrollThumb.invalidate() })
         controls.addOnLayoutChangeListener({
             view,
@@ -438,10 +458,15 @@ class MainActivity : Activity() {
             top.smoothScrollTo(0, 0)
         }
         loopSpeedLabel = TextView(this)
-        controls.addView(loopSpeedLabel)
+        val speedGroup = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+        }
+        controlsArea.addView(speedGroup)
+        speedGroup.addView(loopSpeedLabel)
         val speedRow = LinearLayout(this)
         speedRow.setGravity(Gravity.CENTER_VERTICAL)
-        controls.addView(speedRow, LinearLayout.LayoutParams(-1, -2, 0.5f))
+        speedGroup.addView(speedRow, LinearLayout.LayoutParams(-1, -2))
         speedRamp = CheckBox(this)
         speedRamp.setText("Auto")
         speedRamp.setContentDescription("Automatically increase loop speed to 2 times")
@@ -454,6 +479,8 @@ class MainActivity : Activity() {
         })
         loopSpeed = SeekBar(this)
         enlargeThumb(loopSpeed)
+        loopSpeed.id = View.generateViewId()
+        loopSpeedLabel.labelFor = loopSpeed.id
         loopSpeed.setMax(175)
         loopSpeed.setProgress(75)
         loopSpeed.setEnabled(false)
@@ -485,6 +512,8 @@ class MainActivity : Activity() {
         advanced.addView(smoothingLabel)
         smoothingStrength = SeekBar(this)
         enlargeThumb(smoothingStrength)
+        smoothingStrength.id = View.generateViewId()
+        smoothingLabel.labelFor = smoothingStrength.id
         smoothingStrength.setMax(100)
         smoothingStrength.setProgress(100)
         smoothingStrength.setEnabled(false)
@@ -508,6 +537,8 @@ class MainActivity : Activity() {
         advanced.addView(reductionLabel)
         reduction = SeekBar(this)
         enlargeThumb(reduction)
+        reduction.id = View.generateViewId()
+        reductionLabel.labelFor = reduction.id
         reduction.setMax(200)
         reduction.setProgress(PlaybackSettings.DEFAULT_REDUCTION)
         reduction.setEnabled(false)
@@ -531,6 +562,8 @@ class MainActivity : Activity() {
         advanced.addView(minimumSpeedLabel)
         minimumSpeed = SeekBar(this)
         enlargeThumb(minimumSpeed)
+        minimumSpeed.id = View.generateViewId()
+        minimumSpeedLabel.labelFor = minimumSpeed.id
         minimumSpeed.setMax(20)
         minimumSpeed.setProgress(0)
         minimumSpeed.setEnabled(false)
@@ -554,6 +587,8 @@ class MainActivity : Activity() {
         advanced.addView(bluetoothGapLabel)
         bluetoothGap = SeekBar(this)
         enlargeThumb(bluetoothGap)
+        bluetoothGap.id = View.generateViewId()
+        bluetoothGapLabel.labelFor = bluetoothGap.id
         bluetoothGap.setMax(BlePointReducer.progressFor(BlePointReducer.MAX_GAP_MS))
         bluetoothGap.setProgress(BlePointReducer.progressFor(PlaybackSettings.DEFAULT_INTERVAL))
         bluetoothGap.setEnabled(false)
@@ -586,6 +621,8 @@ class MainActivity : Activity() {
         strokeRangeRow.addView(strokeRangeTop)
         strokeRange = SeekBar(this)
         enlargeThumb(strokeRange)
+        strokeRange.id = View.generateViewId()
+        strokeRangeLabel.labelFor = strokeRange.id
         strokeRange.setMax(50)
         strokeRange.setProgress(50)
         strokeRange.setEnabled(false)
@@ -652,20 +689,18 @@ class MainActivity : Activity() {
         slotHint = help
         help.setText("Draw to save · Blue = Play · Hold to clear")
         help.setPadding(0, 8, 0, 12)
-        controls.addView(help)
+        speedGroup.addView(help)
         for (row in 0 until 2) {
-            val slotRow = LinearLayout(this)
-            controls.addView(slotRow, LinearLayout.LayoutParams(-1, -2, 1f))
             for (column in 0 until 5) {
                 val slot: Int = row * 5 + column
                 val tile = SlotButton(this)
                 tile.text = (slot + 1).toString()
                 tile.isEnabled = false
                 tile.setTextColor(0xff8da1bb.toInt())
-                tile.setPadding(0, 0, 0, 0)
+                tile.setPadding(0, 0, 0, dp(17))
                 tile.backgroundTintList = ColorStateList.valueOf(LooperColors.button)
                 slots.add(tile)
-                slotRow.addView(tile, LinearLayout.LayoutParams(0, -1, 1f))
+                dock.addTile(tile, slot)
                 slots[slot].setOnClickListener({ view ->
                     try {
                         val service = control ?: error("Connect Bluetooth first")
@@ -693,6 +728,7 @@ class MainActivity : Activity() {
             }
         }
         val playbackRow = LinearLayout(this)
+        motionPane.addView(dock, LinearLayout.LayoutParams(-1, -2))
         motionPane.addView(playbackRow, LinearLayout.LayoutParams(-1, transportSize))
         random = button("Shuffle", playbackRow)
         edgeButton = button("Edging", playbackRow)
@@ -705,6 +741,7 @@ class MainActivity : Activity() {
                 9, 15, 1, android.util.TypedValue.COMPLEX_UNIT_SP
             )
             action.isEnabled = false
+            action.alpha = 0.45f
             action.setTextColor(Color.WHITE)
             action.backgroundTintList = ColorStateList.valueOf(LooperColors.button)
         }
@@ -758,14 +795,14 @@ class MainActivity : Activity() {
         play.setTextColor(Color.WHITE)
         play.setPadding(0, 0, 0, 0)
         setMotionButtonState(play, false, 0xff15803d.toInt())
-        playbackRow.addView(play, LinearLayout.LayoutParams(transportSize, transportSize))
+        playbackRow.addView(play, LinearLayout.LayoutParams(dp(64), transportSize))
         stop = Button(this)
         stop.setText("Stop")
         stop.setTextColor(Color.WHITE)
         stop.setTextSize(16f)
         stop.setPadding(0, 0, 0, 0)
         setMotionButtonState(stop, false, 0xffb91c1c.toInt())
-        playbackRow.addView(stop, LinearLayout.LayoutParams(transportSize, transportSize))
+        playbackRow.addView(stop, LinearLayout.LayoutParams(dp(64), transportSize))
         // Show help above the same Stop button without exposing the motion controls.
         val manual by lazy {
             UserManual(this).also {
@@ -782,21 +819,28 @@ class MainActivity : Activity() {
                 return@setOnClickListener
             }
             if (stroke.pointer != -1) return@setOnClickListener
-            controlsArea.visibility = View.GONE
+            viewport.visibility = View.GONE
+            speedGroup.visibility = View.GONE
+            if (panes.orientation == LinearLayout.VERTICAL) controlsArea.visibility = View.GONE
             panes.layoutParams = LinearLayout.LayoutParams(-1, transportSize)
+            dock.visibility = View.GONE
             strokeArea.visibility = View.GONE
             edgeButton.visibility = View.INVISIBLE
             finishButton.visibility = View.INVISIBLE
             random.visibility = View.INVISIBLE
             play.visibility = View.INVISIBLE
             settings.visibility = View.GONE
+            manual.verticalScrollbarPosition = scrollbarSide(leftHand)
             manual.visibility = View.VISIBLE
             helpButton.text = "×"
             helpButton.contentDescription = "Close user manual"
             closeHelp = {
                 manual.visibility = View.GONE
+                viewport.visibility = View.VISIBLE
+                speedGroup.visibility = View.VISIBLE
                 controlsArea.visibility = View.VISIBLE
                 panes.layoutParams = LinearLayout.LayoutParams(-1, 0, 1f)
+                dock.visibility = View.VISIBLE
                 strokeArea.visibility = View.VISIBLE
                 edgeButton.visibility = View.VISIBLE
                 finishButton.visibility = View.VISIBLE
@@ -824,9 +868,36 @@ class MainActivity : Activity() {
         fun arrange(wide: Boolean) {
             cancelGraphGesture()
             val side = if (leftHand) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+            top.setPadding(if (leftHand) scrollWidth else 0, 0, if (leftHand) 0 else scrollWidth, 0)
+            scrollThumb.layoutParams = FrameLayout.LayoutParams(
+                scrollWidth, -1, if (leftHand) Gravity.LEFT else Gravity.RIGHT
+            )
+            status.verticalScrollbarPosition = scrollbarSide(leftHand)
             playbackRow.layoutDirection = side
             panes.layoutDirection = side
             controlsArea.layoutDirection = View.LAYOUT_DIRECTION_LTR
+            val buttonsParent = if (wide) controlsArea else motionPane
+            if (dock.parent !== buttonsParent) {
+                (dock.parent as LinearLayout).removeView(dock)
+                (playbackRow.parent as LinearLayout).removeView(playbackRow)
+                (speedGroup.parent as LinearLayout).removeView(speedGroup)
+                if (wide) {
+                    motionPane.addView(speedGroup, 0)
+                    controlsArea.addView(dock)
+                    controlsArea.addView(playbackRow)
+                } else {
+                    controlsArea.addView(speedGroup)
+                    motionPane.addView(dock, 0)
+                    motionPane.addView(playbackRow, 1)
+                }
+            }
+            if (closeHelp != null) controlsArea.visibility = if (wide) View.VISIBLE else View.GONE
+            val compact = wide && resources.configuration.screenHeightDp < 400
+            playbackRow.layoutParams = LinearLayout.LayoutParams(-1, if (compact) dp(55) else transportSize)
+            for (button in listOf(play, stop)) {
+                button.layoutParams = if (wide) LinearLayout.LayoutParams(0, -1, 1f)
+                    else LinearLayout.LayoutParams(dp(64), -1)
+            }
             panes.orientation = if (wide) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
             controlsArea.layoutParams =
                 if (wide) LinearLayout.LayoutParams(0, -1, 1f)
@@ -841,7 +912,7 @@ class MainActivity : Activity() {
         hand.setTextColor(Color.WHITE)
         hand.isChecked = leftHand
         settingsPanel.addView(hand, 0)
-        val simulate = Button(this).apply {
+        simulate = Button(this).apply {
             text = "Try simulator"
             backgroundTintList = ColorStateList.valueOf(LooperColors.button)
             setOnClickListener {
@@ -1068,7 +1139,7 @@ class MainActivity : Activity() {
         reading(
             temperature,
             "Motor temperature",
-            (if (valid) String.format(java.util.Locale.ROOT, "%.1f\u00b0C", c) else "\u2014"),
+            (if (valid) motorReading(c) else "\u2014"),
             (if (!valid) -1 else (if (c >= 70) 2 else (if (c >= Rpc.MOTOR_STOP_C) 1 else 0))),
         )
     }
@@ -1079,32 +1150,25 @@ class MainActivity : Activity() {
 
     private fun setMotionButtonState(button: Button, enabled: Boolean, color: Int) {
         button.setEnabled(enabled)
+        button.alpha = if (enabled) 1f else 0.5f
         button.backgroundTintList =
             ColorStateList.valueOf(if (enabled) color else LooperColors.button)
     }
 
-    private val thumbColor = LooperColors.blue
     private val thumbDiameter
         get() = dp(32)
 
     private fun enlargeThumb(bar: SeekBar) {
-        val thumb = GradientDrawable()
-        thumb.setShape(GradientDrawable.OVAL)
-        thumb.setSize(thumbDiameter, thumbDiameter)
-        thumb.setColor(thumbColor)
-        bar.setThumb(thumb)
-        bar.thumbTintList = ColorStateList.valueOf(thumbColor)
+        bar.useHandle()
         bar.progressTintList = ColorStateList.valueOf(LooperColors.mint)
         bar.progressBackgroundTintList = ColorStateList.valueOf(LooperColors.track)
-        bar.setThumbOffset(thumbDiameter / 2)
-        bar.setPadding(dp(16), 0, dp(16), 0)
         bar.setMinimumHeight(dp(48))
     }
 
     private inner class ScrollThumb : View {
         private val scroll: ScrollView
         private val content: View
-        private val paint: Paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val handle = getDrawable(R.drawable.scroll_handle)!!
         private var dragOffset: Float = 0f
 
         constructor(scroll: ScrollView, content: View) : super(this@MainActivity) {
@@ -1123,14 +1187,8 @@ class MainActivity : Activity() {
         }
 
         private fun thumbHeight(): Float {
-            val range: Int = scrollRange()
-            return Math.min(
-                (getHeight()).toFloat(),
-                Math.max(
-                    (dp(48)).toFloat(),
-                    (getHeight()).toFloat() * getHeight() / (getHeight() + range),
-                ),
-            )
+            val proportional = height.toFloat() * height / (height + scrollRange()).coerceAtLeast(1)
+            return minOf(maxOf(dp(52).toFloat(), proportional), height * 0.7f)
         }
 
         protected override fun onDraw(canvas: Canvas) {
@@ -1139,19 +1197,11 @@ class MainActivity : Activity() {
             if (range == 0) {
                 return
             }
-            var height: Float = thumbHeight()
+            val height = thumbHeight()
             val top: Float = (getHeight() - height) * scroll.getScrollY() / range
-            paint.setColor(LooperColors.blue)
-            val inset: Float = (getWidth() - dp(24)) / 2f
-            canvas.drawRoundRect(
-                inset,
-                top,
-                getWidth() - inset,
-                top + height,
-                (dp(12)).toFloat(),
-                (dp(12)).toFloat(),
-                paint,
-            )
+            val half = minOf(dp(12), (height / 3).toInt())
+            handle.setBounds(width / 2 - half, top.toInt(), width / 2 + half, (top + height).toInt())
+            handle.draw(canvas)
         }
 
         override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -1159,7 +1209,7 @@ class MainActivity : Activity() {
             if (range == 0) {
                 return false
             }
-            var height: Float = thumbHeight()
+            val height = thumbHeight()
             val travel: Float = getHeight() - height
             when (event.getActionMasked()) {
                 MotionEvent.ACTION_DOWN -> {
@@ -1305,7 +1355,8 @@ class MainActivity : Activity() {
                 cornerRadius = dp(13).toFloat()
                 setColor(Color.WHITE)
             }
-            view.background = android.graphics.drawable.InsetDrawable(shape, dp(3))
+            view.background = if (view is SlotButton) shape
+                else android.graphics.drawable.InsetDrawable(shape, dp(3))
             view.backgroundTintList = tint
             view.isAllCaps = false
             view.setTypeface(view.typeface, android.graphics.Typeface.BOLD)
@@ -1554,6 +1605,8 @@ class MainActivity : Activity() {
     }
 
     private inner class StrokeView : View {
+        private val frame = RangeFrame(resources.displayMetrics.density)
+        private val handle = getDrawable(R.drawable.motion_handle)!!
         private val paint: Paint = Paint(Paint.ANTI_ALIAS_FLAG)
         var history = StrokeHistory()
         private val caption = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -1591,7 +1644,6 @@ class MainActivity : Activity() {
         constructor() : super(this@MainActivity) {
             background = GradientDrawable().apply {
                 setColor(LooperColors.graph)
-                setStroke(dp(1), LooperColors.track)
                 cornerRadius = dp(15).toFloat()
             }
             clipToOutline = true
@@ -1640,19 +1692,8 @@ class MainActivity : Activity() {
             val span: Float = getHeight() * rangePercent / 100f
             val trackTop: Float = (if (rangeTop) 0f else getHeight() - span)
             val trackBottom: Float = (if (rangeTop) span else (getHeight()).toFloat())
-            paint.setColor(LooperColors.background)
-            if (trackTop > 0) {
-                canvas.drawRect(0f, 0f, (getWidth()).toFloat(), trackTop, paint)
-            }
-            if (trackBottom < getHeight()) {
-                canvas.drawRect(
-                    0f,
-                    trackBottom,
-                    (getWidth()).toFloat(),
-                    (getHeight()).toFloat(),
-                    paint,
-                )
-            }
+            val center = frame.draw(canvas, width, height, rangePercent, rangeTop)
+            val placeholder = !history.hasTarget()
             paint.setColor(LooperColors.track)
             paint.setStrokeWidth((dp(2)).toFloat())
             canvas.drawLine(trackX, trackTop, trackX, trackBottom, paint)
@@ -1683,7 +1724,7 @@ class MainActivity : Activity() {
             for (i in 0 until samples.size) {
                 val sample: StrokeHistory.Sample = samples[i]
                 val x: Float = StrokeHistory.graphX(newest - sample.timeMs, left, right, leftHand)
-                val y: Float = ((1 - sample.position)).toFloat() * getHeight()
+                val y = if (placeholder) center else (1 - sample.position).toFloat() * height
                 if (sample.paused) {
                     paint.setColor(0xff94a3b8.toInt())
                     canvas.drawCircle(x, y, radius * 0.65f, paint)
@@ -1715,10 +1756,9 @@ class MainActivity : Activity() {
                     py = y
                 }
             }
-            paint.color = thumbColor
-            val y = (1 - history.position()).toFloat() * height
+            val y = if (placeholder) center else (1 - history.position()).toFloat() * height
             val inset = minOf(thumbRadius, height / 2f)
-            canvas.drawCircle(trackX, y.coerceIn(inset, height - inset), thumbRadius, paint)
+            handle.drawVertical(canvas, trackX, y.coerceIn(inset, height - inset), thumbRadius)
             if (pointer >= 0) {
                 canvas.drawText(slotHint.text.toString(), width / 2f, dp(22).toFloat(), caption)
             }

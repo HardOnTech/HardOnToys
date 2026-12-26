@@ -2,7 +2,7 @@
 
 **Supported platforms** · [Android](android/README.md) and [Web](web/README.md) · Experimental
 
-Drag vertically with either thumb, then lift to loop. Tap a numbered slot to replay it or turn on Shuffle to change loops. **Play** resumes a paused loop. When Ready, Play starts the blue slot from the beginning. This is the last played saved loop, or the first available slot if that loop is missing. With no saved loops, draw one first. The app remembers up to ten recordings locally. A blue dash marks each saved loop. The destination glows while you record. The final 10 seconds count down on the graph. At 60 seconds the app keeps the take and requests Stop. Lift your finger and check that motion has stopped before pressing Play. Android and browser storage are separate.
+Drag vertically with either thumb, then lift to loop. Tap a numbered slot to replay it or turn on Shuffle to change loops. **Play** resumes a paused loop. When Ready, Play starts the blue slot from the beginning. This is the last played saved loop, or the first available slot if that loop is missing. With no saved loops, draw one first. The app remembers up to ten recordings locally. A disk marks a saved loop, a pulsing red dot marks the recording destination and a green triangle marks playback. Hold a saved slot for 1.6 seconds to delete it. The trash icon flashes faster as deletion approaches. Release while the trash icon is visible to cancel. The final 10 seconds count down on the graph. At 60 seconds the app keeps the take and requests Stop. Lift your finger and check that motion has stopped before pressing Play. Android and browser storage are separate.
 
 Read the [safety guide](docs/SAFETY.md) and [device requirements](docs/device-requirements.md) before connecting. Keep the physical Stop accessible. The full graph can start movement. Opening help leaves playback running.
 
@@ -12,7 +12,7 @@ Read the [safety guide](docs/SAFETY.md) and [device requirements](docs/device-re
 | --- | --- | --- |
 | Preview | <img src="android/docs/images/handy2-looper.png" width="208" alt="Android playback with a synthetic loop"> | <img src="web/docs/images/playing.png" width="208" alt="Web simulation with a synthetic loop"> |
 | Getting started | [APK and updates](android/README.md#install-on-your-android-phone) · [First loop](android/README.md#your-first-loop) | [Build and open](web/README.md#build-and-test) · [Browser guide](web/README.md#first-loop) |
-| One-handed use | Left or right, portrait or landscape | Left or right, portrait or landscape |
+| One-handed use | Either hand, fixed slots above playback | Either hand, fixed slots above playback |
 | Recording and playback | Drag, lift, slots, Shuffle, Play and Stop | Same controls, plus mouse input and Escape to stop |
 | Motion settings | Speed, Auto, range, smoothing, reduction, minimum speed and Bluetooth interval | Same controls. Browser timing can differ. |
 | Feedback | Battery, motor temperature, target dots and optional measured positions | Same readings on compatible hardware. Simulator feedback is synthetic. |

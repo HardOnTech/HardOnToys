@@ -6,7 +6,9 @@ HardOnTech is an independent open-source project. It is not affiliated with, end
 
 ## Locate Stop before starting
 
-**Stop** is above the graph on your chosen side (right by default). While reading **?** help, it remains at the bottom on that side. The entire graph is touch-sensitive, including the former Stop location. A numbered slot or **Shuffle** can start playback immediately. Turning Shuffle off does not pause motion.
+**Avoid switching the stroke anchor (T/B) while connected.** A user reported sudden movement when changing the anchor at reduced range. See [#64](https://github.com/HardOnTech/HardOnToys/issues/64).
+
+In portrait, **Stop** is above the graph. In landscape, **Stop** is at the bottom of the button panel, nearest the graph. While reading **?** help, look for **Stop** at the bottom. The entire graph is touch-sensitive, including the former Stop location. A numbered slot or **Shuffle** can start playback immediately. Turning Shuffle off does not pause motion.
 
 Check the saved speed, Auto and stroke range before each use. Auto increases speed only during loop playback. On connection with Auto enabled, playback speed starts at the saved manual speed or 1×, whichever is lower. Turn it off for a fixed speed. Opening settings or help does not stop a loop.
 
@@ -28,7 +30,7 @@ Let the device finish its startup travel before connecting. During preparation, 
 
 ## Limits of the Android safeguards
 
-Handy2 Looper requests Stop at a reported motor temperature of 60 °C or if required temperature data is missing or stale during playback. A Bluetooth failure can prevent the request from reaching the device. The displayed value is motor telemetry. It does not measure skin or contact surface temperature.
+Handy2 Looper requests Stop at a reported motor temperature of 60 °C (140 °F) or if required temperature data is missing or stale during playback. A Bluetooth failure can prevent the request from reaching the device. The displayed value is motor telemetry. It does not measure skin or contact surface temperature.
 
 The app's threshold is independent of the firmware cut-out. It applies only while this app controls playback. Other controllers have their own behaviour. Do not resume after a fault until the device has stopped and the cause has been resolved. Disconnect and reconnect manually after a fault. A later successful Stop does not clear the fault during that session.
 

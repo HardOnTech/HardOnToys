@@ -1,0 +1,12 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#82C3FF" />
+            <corners android:radius="8dp" />
+            <size android:width="24dp" android:height="48dp" />
+        </shape>
+    </item>
+    <item android:gravity="center" android:width="22dp" android:height="22dp">
+        <rotate android:drawable="@drawable/motion_handle" android:fromDegrees="90" android:toDegrees="90" />
+    </item>
+</layer-list>

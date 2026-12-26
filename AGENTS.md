@@ -17,9 +17,12 @@ Follow [CONTRIBUTING.md](CONTRIBUTING.md) for testing, privacy and hardware safe
 - Update the board at each transition. Use Backlog for proposed work, Ready for selected work, In progress for implementation and draft PRs, In review for review-ready PRs and tickets awaiting review or verification, and Done for merged PRs and completed issues. Move work back to In progress when revisions begin.
 - Label issues and PRs that cannot progress without the maintainer. Use `blocked/OpenQuestion` for an unanswered decision, `blocked/NeedsHardwareTest` for hands-on testing and `blocked/NeedsReleaseGoAhead` for a release waiting for explicit permission to publish. Apply each relevant label to the blocked items, including both the ticket and PR when both are waiting. Record the exact question, check or approval needed and what resumes afterward. Review these items in handoffs and remove each label promptly when resolved. Keep CI waits, technical investigation and ordinary review separate. Continue independent work.
 - Color labels by the prefix before the first slash. All `blocked/` labels share vivid red (`#E00024`), `platform/` blue (`#0969DA`) and `toy/` purple (`#7900E6`). Reuse the prefix color for new labels. Give each new prefix a distinct color. Leave unprefixed labels unchanged.
+- During project upkeep, archive Done issue cards more than three days after completion from HardOnToys KANBAN. Check the issue is closed and its latest completion is over 72 hours old. Keep recent, reopened and non-Done issues and all PR cards. Archive the board item only, preserving the GitHub issue.
 - Track PRs and tickets independently. Keep a ticket open while acceptance criteria remain, even if a related PR merges. Verify assignees and board status after updates. Board updates do not authorize a merge.
 
 ## App headings in PRs and release notes
+
+- Tag the exact tested commit for every release using `<app-folder>-<platform>-v<version>` (for example `handy2-looper-android-v1.2.0-beta.1` or `handy2-looper-web-v0.1.0-beta.1`). Git tags cover a repository commit. Use separate tags for independent platform versions, including when both ship from one commit. Never move a published tag. A merge alone must not publish a release.
 
 - Start every PR description and release note with the app’s display name as a level-one heading, such as `# Handy2 Looper`. Reserve level one for app names. Put platform and version information below the heading.
 - For changes spanning multiple apps, repeat the complete section for each app. Keep each app’s TL;DR, features, fixes, breaking changes and verification details under its own heading. Include the relevant PR links under each app in release notes. Keep the bracketed folder prefix in PR titles.
@@ -38,6 +41,11 @@ Follow [CONTRIBUTING.md](CONTRIBUTING.md) for testing, privacy and hardware safe
 
 - Update affected documentation in the same PR as each feature or behavior change. Check repository, app and platform READMEs, user guides, offline help and release notes against the implemented controls and defaults.
 - Refresh affected screenshots, captions and alt text. Verify the rendered result. If a capture needs supervised hardware access, flag the stale image, link a follow-up ticket and state what remains unverified in the PR.
+
+## Handy2 developer references
+
+- Start Handyverse API work with the manufacturer's [agent documentation index](https://devs.handyfeeling.com/llms.txt). Follow the relevant API's instructions and OpenAPI specification for credentials, identifiers and supported operations.
+- Use [Using the docs with agents](https://devs.handyfeeling.com/guides/using-docs-with-agents/) for read-only MCP access, downloadable references and update checks. Check protocol compatibility before applying cloud API guidance to local Bluetooth code.
 
 ## CI and documentation checks
 
