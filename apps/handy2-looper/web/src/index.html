@@ -97,7 +97,6 @@
             <p id="version"></p>
           </details>
         </section>
-        <div id="slots"></div>
         <div class="hint" id="slotHint" aria-live="polite">
           Draw to save · Blue = Play · Hold to clear
         </div>
@@ -107,6 +106,7 @@
         ><button id="finish">Finish</button><button id="play">▶ Play</button
         ><button class="stop" id="stop">■ Stop</button>
       </nav>
+      <div id="slots"></div>
       <canvas
         aria-label="Drag up or down to record and lift to loop"
         id="graph"
@@ -168,12 +168,14 @@
           </p>
           <h2>Hand and orientation</h2>
           <p>
-            Choose Left-handed in Settings to move Stop and the marker to the
-            left. New samples appear beside your thumb. Older samples move right
-            in left-handed mode and left in right-handed mode. Both the blue
-            targets and orange measurements follow this direction. Rotate for
-            side-by-side controls. Resizing during a drag discards that
-            recording.
+            The ten saved slots sit in two fixed rows against the top of the
+            graph. The playback buttons stay just above the slots. Only the
+            settings and speed controls scroll. Choose Left-handed in Settings
+            to move Stop and the marker to the left. New samples appear beside
+            your thumb. Older samples move right in left-handed mode and left in
+            right-handed mode. Both the blue targets and orange measurements
+            follow this direction. Rotate for side-by-side controls. Resizing
+            during a drag discards that recording.
           </p>
           <h2>Reading the graph</h2>
           <p>

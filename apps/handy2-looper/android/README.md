@@ -2,7 +2,7 @@
 
 HardOnTech is an independent open-source project. It is not affiliated with, endorsed by, or sponsored by any device manufacturer. All trademarks and product names belong to their respective owners.
 
-Handy2 Looper is designed to make it easy to control the device with the thumb of the hand holding your phone. Turn on **Left-handed** in Settings to move Stop and the graph marker to the left. The default is right-handed. New samples appear beside your thumb. Older samples move right in left-handed mode and left in right-handed mode. Both the blue targets and orange measurements follow this direction. Rotate to put playback and the graph on your chosen side, with settings and saved loops opposite. Changing sides or rotating during a drag discards that recording. Move your thumb up and down on the graph to record a motion, then lift your thumb to loop it. Touching the graph can start movement immediately.
+Handy2 Looper is designed to make it easy to control the device with the thumb of the hand holding your phone. Turn on **Left-handed** in Settings to move Stop and the graph marker to the left. The default is right-handed. New samples appear beside your thumb. Older samples move right in left-handed mode and left in right-handed mode. Both the blue targets and orange measurements follow this direction. Rotate to put playback and the graph on your chosen side, with settings on the opposite side. The ten saved slots sit in two fixed rows against the top of the graph. The playback buttons stay just above the slots. Only the settings and speed controls scroll. Changing sides or rotating during a drag discards that recording. Move your thumb up and down on the graph to record a motion, then lift your thumb to loop it. Touching the graph can start movement immediately.
 
 The Kotlin Android app stores up to ten loops locally. It communicates directly with the Handy2 over FW4 HSP.
 
@@ -30,7 +30,7 @@ You’ll need Android 8 or later, Bluetooth Low Energy and a Handy2. We tested t
 1. Read the [safety guide](../docs/SAFETY.md). Secure the device, leave it unloaded, clear the full travel path and keep its physical Stop control within reach.
 2. Close other controller apps. Turn on Bluetooth on your phone. Wait for the Handy2 to finish starting up and select **BLE** or **Wi-Fi + BLE** on the device.
 3. Open Handy2 Looper, tap **Connect**, allow the requested permissions and choose your Handy2. Wait for **Ready**.
-4. Find **Stop** on your chosen side above the graph. Leave **Auto** off. **Touching the graph can start movement immediately.** Drag your thumb up and down a short distance, then lift it to repeat the motion.
+4. Find **Stop** on your chosen side above the saved slots. Leave **Auto** off. **Touching the graph can start movement immediately.** Drag your thumb up and down a short distance, then lift it to repeat the motion.
 5. Tap **Stop** and check that motion has ceased. If it continues or the app says **Stop NOT confirmed**, use the physical Stop immediately. Tap **Disconnect** when finished.
 
 Tap **?** for the [offline manual](docs/user-manual.md). Opening help leaves playback running.
@@ -55,7 +55,7 @@ These views use the 1.2.0-beta.1 Android UI on a Galaxy S25 Ultra with synthetic
 | --- | --- | --- |
 | <img src="docs/images/looper-help-playing.png" width="270" alt="Stop remains red and accessible in help"> | <img src="docs/images/looper-help.png" width="270" alt="Offline manual showing the Paused status"> | <img src="docs/images/bluetooth-fault.png" width="270" alt="Bluetooth fault with an unconfirmed Stop warning"> |
 
-These Android captures predate the rounded slot controls and recording countdown. See the [web recording preview](../web/docs/images/recording.png) for the destination and timer. Updated phone captures are tracked in [#25](https://github.com/HardOnTech/HardOnToys/issues/25).
+These Android captures predate the fixed rows of rounded slots between the playback buttons and graph, and the recording countdown. See the [web recording preview](../web/docs/images/recording.png) for the destination and timer. Updated phone captures are tracked in [#25](https://github.com/HardOnTech/HardOnToys/issues/25).
 
 ![Left-handed landscape layout with Stop and the graph on the left](docs/images/looper-landscape.png)
 
@@ -135,7 +135,7 @@ The application ID remains `app.handy.phone.direct`. Use the same signing key as
 7. The red square **Stop** button sends a device Stop and pauses the loop.
    The app prepares the device again without starting motion. **Play**
    resumes the loop near its paused phase; touching the stroke area or tapping a
-   slot starts new playback. The fixed row above the graph has **Shuffle**, **Edging** and **Finish**,
+   slot starts new playback. The fixed row above the saved slots has **Shuffle**, **Edging** and **Finish**,
    followed by **Play** and **Stop** on your chosen side. The whole graph is touch-sensitive. Saved slots persist
    across Stop, disconnect, and app restarts.
    **Disconnect** attempts Stop first. The header shows battery and thermometer
@@ -205,7 +205,7 @@ slot also turns random selection off. Storage errors are displayed and block
 further slot changes to avoid overwriting the existing library.
 
 The stroke surface keeps 40% of the space below the header and warning bar, with
-Shuffle, Edging, Finish, Play and Stop in a separate row above it. Opening settings leaves the graph in place.
+Shuffle, Edging, Finish, Play and Stop in a fixed row above the two rows of saved slots. Opening settings leaves the graph in place.
 Scroll above the graph to reach more controls. The blue circle on your chosen side
 matches the slider thumbs and shows the graph position, not a sensor measurement. The graph
 shows the latest 2.4 seconds of scheduled motion. Each outlined blue dot

@@ -27,6 +27,7 @@ class SimulatorActivity : Activity() {
     private lateinit var panel: LinearLayout
     private lateinit var root: LinearLayout
     private lateinit var stage: LinearLayout
+    private lateinit var dock: SlotDock
     private lateinit var speed: SeekBar
     private lateinit var automatic: CheckBox
     private lateinit var freeze: Button
@@ -58,7 +59,8 @@ class SimulatorActivity : Activity() {
             }
             setOnClickListener { run(); refresh() }
         }
-        parent.addView(button, LinearLayout.LayoutParams(0, dp(46), 1f).apply {
+        if (button is SlotButton) dock.addTile(button, tiles.size)
+        else parent.addView(button, LinearLayout.LayoutParams(0, dp(46), 1f).apply {
             setMargins(dp(2), dp(2), dp(2), dp(2))
         })
         return button
@@ -130,6 +132,8 @@ class SimulatorActivity : Activity() {
         graph = Trace()
         buttons = LinearLayout(this)
         stage.addView(buttons)
+        dock = SlotDock(this)
+        stage.addView(dock, LinearLayout.LayoutParams(-1, -2))
         stage.addView(graph, LinearLayout.LayoutParams(-1, 0, 1f))
         action(buttons, "Shuffle") { lab.shuffle(!lab.shuffle) }
         edge = action(buttons, "Edging") { lab.effect(false, delays[windowIndex], targets[goal]) }
@@ -156,15 +160,11 @@ class SimulatorActivity : Activity() {
             lab.cancelEffect()
             lab.auto.setEnabled(it, lab.clock.toLong())
         }
-        repeat(2) {
-            val slots = row()
-            repeat(5) {
-                val index = tiles.size
-                val tile = SlotButton(this)
-                action(slots, (index + 1).toString(), tile) { lab.slot(index) }
-                tile.setOnLongClickListener { lab.clear(index); refresh(); true }
-                tiles.add(tile)
-            }
+        repeat(LoopLibrary.CAPACITY) { index ->
+            val tile = SlotButton(this)
+            action(dock, (index + 1).toString(), tile) { lab.slot(index) }
+            tile.setOnLongClickListener { lab.clear(index); refresh(); true }
+            tiles.add(tile)
         }
         toggle("Left-handed", leftHand) { leftHand = it; layout() }
         toggle("Measured position", true) { lab.measured = it; lab.history.clearMeasurements() }
@@ -195,7 +195,7 @@ class SimulatorActivity : Activity() {
         panel.layoutDirection = View.LAYOUT_DIRECTION_LTR
         buttons.layoutDirection = if (leftHand) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         for (i in 0..1) root.getChildAt(i).layoutParams =
-            if (wide) LinearLayout.LayoutParams(0, -1, 1f) else LinearLayout.LayoutParams(-1, 0, 1f)
+            if (wide) LinearLayout.LayoutParams(0, -1, 1f) else LinearLayout.LayoutParams(-1, 0, if (i == 0) 0.34f else 0.66f)
     }
 
     override fun onConfigurationChanged(config: Configuration) {

@@ -12,7 +12,7 @@ Read the [safety guide](docs/SAFETY.md) and [device requirements](docs/device-re
 | --- | --- | --- |
 | Preview | <img src="android/docs/images/handy2-looper.png" width="208" alt="Android playback with a synthetic loop"> | <img src="web/docs/images/playing.png" width="208" alt="Web simulation with a synthetic loop"> |
 | Getting started | [APK and updates](android/README.md#install-on-your-android-phone) · [First loop](android/README.md#your-first-loop) | [Build and open](web/README.md#build-and-test) · [Browser guide](web/README.md#first-loop) |
-| One-handed use | Left or right, portrait or landscape | Left or right, portrait or landscape |
+| One-handed use | Either hand, fixed slots against the graph | Either hand, fixed slots against the graph |
 | Recording and playback | Drag, lift, slots, Shuffle, Play and Stop | Same controls, plus mouse input and Escape to stop |
 | Motion settings | Speed, Auto, range, smoothing, reduction, minimum speed and Bluetooth interval | Same controls. Browser timing can differ. |
 | Feedback | Battery, motor temperature, target dots and optional measured positions | Same readings on compatible hardware. Simulator feedback is synthetic. |

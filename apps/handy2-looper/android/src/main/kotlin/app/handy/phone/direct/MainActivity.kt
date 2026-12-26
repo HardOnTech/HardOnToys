@@ -333,6 +333,7 @@ class MainActivity : Activity() {
         val panes = LinearLayout(this)
         val motionPane = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val transportSize = dp(64)
+        val dock = SlotDock(this)
         val settingsPanel = ExpandablePanel(this)
         val controls = LinearLayout(this)
         controls.orientation = LinearLayout.VERTICAL
@@ -345,7 +346,7 @@ class MainActivity : Activity() {
                 addView(controls)
             }
         // Keep 40% of the space below the header for thumb travel, regardless
-        // of the settings height. Reserve a fixed row for playback controls.
+        // of settings height. Only the controls above playback and slots scroll.
         val controlsArea =
             object : FrameLayout(this) {
                 override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -353,7 +354,7 @@ class MainActivity : Activity() {
                     val strokeHeight = available * 2 / 5
                     val viewport =
                         if (panes.orientation == LinearLayout.HORIZONTAL) available
-                        else (available - strokeHeight - transportSize).coerceAtLeast(0)
+                        else (available - strokeHeight - transportSize - dock.dockHeight()).coerceAtLeast(0)
                     super.onMeasure(
                         widthMeasureSpec,
                         MeasureSpec.makeMeasureSpec(viewport, MeasureSpec.EXACTLY),
@@ -654,8 +655,6 @@ class MainActivity : Activity() {
         help.setPadding(0, 8, 0, 12)
         controls.addView(help)
         for (row in 0 until 2) {
-            val slotRow = LinearLayout(this)
-            controls.addView(slotRow, LinearLayout.LayoutParams(-1, -2, 1f))
             for (column in 0 until 5) {
                 val slot: Int = row * 5 + column
                 val tile = SlotButton(this)
@@ -665,7 +664,7 @@ class MainActivity : Activity() {
                 tile.setPadding(0, 0, 0, 0)
                 tile.backgroundTintList = ColorStateList.valueOf(LooperColors.button)
                 slots.add(tile)
-                slotRow.addView(tile, LinearLayout.LayoutParams(0, -1, 1f))
+                dock.addTile(tile, slot)
                 slots[slot].setOnClickListener({ view ->
                     try {
                         val service = control ?: error("Connect Bluetooth first")
@@ -784,6 +783,7 @@ class MainActivity : Activity() {
             if (stroke.pointer != -1) return@setOnClickListener
             controlsArea.visibility = View.GONE
             panes.layoutParams = LinearLayout.LayoutParams(-1, transportSize)
+            dock.visibility = View.GONE
             strokeArea.visibility = View.GONE
             edgeButton.visibility = View.INVISIBLE
             finishButton.visibility = View.INVISIBLE
@@ -797,6 +797,7 @@ class MainActivity : Activity() {
                 manual.visibility = View.GONE
                 controlsArea.visibility = View.VISIBLE
                 panes.layoutParams = LinearLayout.LayoutParams(-1, 0, 1f)
+                dock.visibility = View.VISIBLE
                 strokeArea.visibility = View.VISIBLE
                 edgeButton.visibility = View.VISIBLE
                 finishButton.visibility = View.VISIBLE
@@ -820,6 +821,7 @@ class MainActivity : Activity() {
                 }
             }
         }
+        motionPane.addView(dock, LinearLayout.LayoutParams(-1, -2))
         motionPane.addView(strokeArea, LinearLayout.LayoutParams(-1, 0, 1f))
         fun arrange(wide: Boolean) {
             cancelGraphGesture()
@@ -872,6 +874,7 @@ class MainActivity : Activity() {
             }
         }
         polish(root)
+        dock.requestLayout()
         root.setFitsSystemWindows(true)
         setContentView(root)
         connect.setOnClickListener(
@@ -1305,7 +1308,8 @@ class MainActivity : Activity() {
                 cornerRadius = dp(13).toFloat()
                 setColor(Color.WHITE)
             }
-            view.background = android.graphics.drawable.InsetDrawable(shape, dp(3))
+            view.background = if (view is SlotButton) shape
+                else android.graphics.drawable.InsetDrawable(shape, dp(3))
             view.backgroundTintList = tint
             view.isAllCaps = false
             view.setTypeface(view.typeface, android.graphics.Typeface.BOLD)
