@@ -613,7 +613,32 @@ function begin(a: number[], i: number, random: boolean, resume = false) {
   prepare();
   start();
 }
+// A press that began before Stop must not become a new start on release.
+let playbackEpoch = 0;
+for (const button of document.querySelectorAll<HTMLElement>("#shuffle, #play, #slots button")) {
+  const presses = new Map<number, number>();
+  let keyEpoch: number | undefined;
+  button.addEventListener("pointerdown", (e) => {
+    presses.set(e.pointerId, playbackEpoch);
+  });
+  button.addEventListener("pointercancel", (e) => presses.delete(e.pointerId));
+  button.addEventListener("keydown", (e) => {
+    if (!e.repeat && (e.key === " " || e.key === "Enter")) keyEpoch = playbackEpoch;
+  });
+  button.addEventListener("click", (e) => {
+    const id = (e as PointerEvent).pointerId;
+    const began = e.detail ? presses.get(id) : keyEpoch;
+    if (e.detail) presses.delete(id);
+    else keyEpoch = undefined;
+    if (began !== undefined && began !== playbackEpoch) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+  }, true);
+}
+
 function drop() {
+  playbackEpoch++;
   slowdown.cancel();
   device?.close();
   device = undefined;
@@ -630,6 +655,7 @@ function drop() {
   update();
 }
 async function stop(disconnect = false, message = "") {
+  playbackEpoch++;
   const d = device;
   if (!d) return;
   if (stopping) {

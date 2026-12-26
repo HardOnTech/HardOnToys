@@ -6,7 +6,13 @@ Use semantic versions for this app. Increment the patch for fixes, the minor for
 
 Git tags identify repository commits. Android uses `handy2-looper-android-v<version>`. [Web releases](../../../web/docs/releases/README.md) use a separate version and tag. Use the same commit for both tags only when both builds were tested from it.
 
-## One-time setup
+## Local signing
+
+With the repository variable `LOOPER_CI_SIGNING_ENABLED` unset, a tag runs the unsigned build only. Sign the verified build outside the repository with the pinned release identity. Verify with apksigner, compare the certificate SHA-256 against the workflow, verify the package and version, and attach the APK, checksum, license and notices to the matching tagged prerelease. Keep passwords out of command arguments and logs.
+
+## One-time setup for CI signing
+
+Set the repository variable `LOOPER_CI_SIGNING_ENABLED` to `true` only after configuring the protected environments below.
 
 Create two protected GitHub environments under **Settings → Environments**. Allow only tags matching handy2-looper-android-v* and require maintainer review on each. A solo maintainer must be able to approve their own deployment. Restrict creation, modification and deletion of these tags to trusted maintainers. Review the workflow at the target commit before approving access.
 

@@ -323,6 +323,27 @@ try {
   await state("Playing");
   await page.waitForFunction(() => window.calls.includes(863));
   assert.ok(await page.locator("#slots .playing .triangle").isVisible());
+  // Release a press that began before Stop, including a real touch sequence.
+  const cdp = await page.context().newCDPSession(page);
+  for (const selector of ["#shuffle", "#slots button:first-child"]) {
+    const b = await page.locator(selector).boundingBox();
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ x: b.x + 10, y: b.y + 10 }],
+    });
+    await page.evaluate(() => document.querySelector("#stop").click());
+    await state("Paused");
+    const starts = () => page.evaluate(() => window.calls.filter(n => n === 863).length);
+    const before = await starts();
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await page.waitForTimeout(500);
+    assert.equal(await page.textContent("#status"), "Paused");
+    assert.equal(await starts(), before);
+    await page.click("#play");
+    await state("Playing");
+    await page.waitForFunction(n => window.calls.filter(v => v === 863).length > n, before);
+  }
+  await cdp.detach();
   await page.click("#edge");
   assert.equal(await page.textContent("#edge"), "Cancel");
   await page.click("#edge");

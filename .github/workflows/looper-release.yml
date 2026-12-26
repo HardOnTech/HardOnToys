@@ -70,7 +70,7 @@ jobs:
           if-no-files-found: error
 
   sign:
-    if: github.event_name == 'push' && github.repository == 'HardOnTech/HardOnToys'
+    if: github.event_name == 'push' && github.repository == 'HardOnTech/HardOnToys' && vars.LOOPER_CI_SIGNING_ENABLED == 'true'
     needs: build
     runs-on: ubuntu-latest
     environment: handy2-looper-release

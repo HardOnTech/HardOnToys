@@ -46,7 +46,7 @@ Unavailable buttons are dimmed. Edging and Finish require active loop playback.
 
 **Finish** immediately cancels Edging and Shuffle. Over four seconds it slows toward 0.25× and narrows travel around the current commanded position, then requests Stop. Starting another loop requires your input. You decide when to tap Finish. There is no automatic detection.
 
-Edging and Finish turn off Auto for this session and leave saved preferences and loops intact. Stop, disconnect and faults cancel pending actions. **Use Stop for an immediate stop request.** Bluetooth buffering, minimum speed and device limits affect the physical response. If motion continues, use the device Stop button.
+Edging and Finish turn off Auto for this session and leave saved preferences and loops intact. Stop, disconnect and faults cancel pending actions. **Use Stop for an immediate stop request.** Release all controls after Stop. Use a fresh tap to start again. Shuffle can start motion immediately when paused. Bluetooth buffering, minimum speed and device limits affect the physical response. If motion continues, use the device Stop button.
 
 ## Record your first loop
 

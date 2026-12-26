@@ -22,8 +22,8 @@ android {
         applicationId = "app.handy.phone.direct"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.2.0-beta.1"
+        versionCode = 4
+        versionName = "1.2.0-beta.2"
     }
 
     compileOptions {
