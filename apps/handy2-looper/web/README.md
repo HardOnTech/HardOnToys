@@ -93,7 +93,7 @@ Blue points show simulated target positions. Orange shows a delayed copy of the 
 
 ## Using either thumb
 
-Turn on **Left-handed** in Settings to move Stop and the graph marker to the left. The default is right-handed. New samples appear beside your thumb. Older samples move right in left-handed mode and left in right-handed mode. Both the blue targets and orange measurements follow this direction. Rotate to put playback and the graph on your chosen side, with settings and saved loops opposite. Changing sides or rotating during a drag discards that recording. Choose outside simulation to save the preference.
+Turn on **Left-handed** in Settings to move Stop and the graph marker to the left. The default is right-handed. New samples appear beside your thumb. Older samples move right in left-handed mode and left in right-handed mode. Both the blue targets and orange measurements follow this direction. Rotate to put playback and the graph on your chosen side, with settings on the opposite side. The ten saved slots sit in two fixed rows against the top of the graph. The playback buttons stay just above the slots. Only the settings and speed controls scroll. Changing sides or rotating during a drag discards that recording. Choose outside simulation to save the preference.
 
 ![Left-handed landscape simulation](docs/images/left-landscape.png)
 

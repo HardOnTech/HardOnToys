@@ -103,21 +103,45 @@ try {
   await page.tap("#leftHand");
   await page.reload();
   const bounds = (id) => page.locator(id).boundingBox();
+  const checkDock = async () => {
+    const graph = await box();
+    const tiles = await page
+      .locator("#slots button")
+      .evaluateAll((buttons) =>
+        buttons.map((b) => b.getBoundingClientRect().toJSON()),
+      );
+    assert.equal(tiles.length, 10);
+    const expected = Math.min(
+      88,
+      Math.max(48, page.viewportSize().height * 0.07),
+    );
+    assert.ok(tiles.every((b) => Math.abs(b.height - expected) < 1));
+    assert.ok(Math.abs(tiles[0].x - graph.x) < 1);
+    assert.ok(Math.abs(tiles[9].right - graph.x - graph.width) < 1);
+    assert.ok(Math.abs(tiles[9].bottom - graph.y) < 1);
+    assert.ok((await bounds("#stop")).y < tiles[0].y);
+  };
+  await checkDock();
   assert.ok((await bounds("#stop")).x < (await bounds("#play")).x);
   await page.setViewportSize({ width: 640, height: 320 });
   await page.click("#options");
   assert.ok((await box()).x < (await bounds("#panel")).x);
+  await checkDock();
   assert.ok((await box()).height > 75);
   await page.uncheck("#leftHand");
+  await checkDock();
   assert.ok((await box()).x > (await bounds("#panel")).x);
   assert.ok((await bounds("#stop")).x + (await bounds("#stop")).width <= 640);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.click("summary");
   assert.deepEqual(await box(), initial);
+  await page.locator("#panel").evaluate((p) => (p.scrollTop = p.scrollHeight));
+  await checkDock();
   await page.click("#options");
   await page.click("#options");
   await page.click("#simulate");
   await page.click("#sweep");
+  await checkDock();
   await page.click("#freeze");
   await page.click("#step");
   assert.equal(await page.textContent("#status"), "Playing");
