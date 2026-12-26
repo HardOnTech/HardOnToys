@@ -179,7 +179,14 @@ try {
             1,
           ).data[2];
         if (percent === 100) return blue(0.1) === 0 && blue(0.9) === 0;
-        return blue(0.1) === (top ? 66 : 54) && blue(0.9) === (top ? 54 : 66);
+        const middle = top
+          ? 0.25 + 2 / c.clientHeight
+          : 0.75 - 2 / c.clientHeight;
+        return (
+          blue(middle) > 66 &&
+          blue(0.1) === (top ? 66 : 54) &&
+          blue(0.9) === (top ? 54 : 66)
+        );
       },
       { percent, top },
       { timeout: 3000 },

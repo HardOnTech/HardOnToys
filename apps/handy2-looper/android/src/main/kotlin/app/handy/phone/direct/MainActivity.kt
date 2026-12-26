@@ -1692,7 +1692,8 @@ class MainActivity : Activity() {
             val span: Float = getHeight() * rangePercent / 100f
             val trackTop: Float = (if (rangeTop) 0f else getHeight() - span)
             val trackBottom: Float = (if (rangeTop) span else (getHeight()).toFloat())
-            frame.draw(canvas, width, height, rangePercent, rangeTop)
+            val center = frame.draw(canvas, width, height, rangePercent, rangeTop)
+            val placeholder = !history.hasTarget()
             paint.setColor(LooperColors.track)
             paint.setStrokeWidth((dp(2)).toFloat())
             canvas.drawLine(trackX, trackTop, trackX, trackBottom, paint)
@@ -1723,7 +1724,7 @@ class MainActivity : Activity() {
             for (i in 0 until samples.size) {
                 val sample: StrokeHistory.Sample = samples[i]
                 val x: Float = StrokeHistory.graphX(newest - sample.timeMs, left, right, leftHand)
-                val y: Float = ((1 - sample.position)).toFloat() * getHeight()
+                val y = if (placeholder) center else (1 - sample.position).toFloat() * height
                 if (sample.paused) {
                     paint.setColor(0xff94a3b8.toInt())
                     canvas.drawCircle(x, y, radius * 0.65f, paint)
@@ -1755,7 +1756,7 @@ class MainActivity : Activity() {
                     py = y
                 }
             }
-            val y = (1 - history.position()).toFloat() * height
+            val y = if (placeholder) center else (1 - history.position()).toFloat() * height
             val inset = minOf(thumbRadius, height / 2f)
             handle.drawVertical(canvas, trackX, y.coerceIn(inset, height - inset), thumbRadius)
             if (pointer >= 0) {

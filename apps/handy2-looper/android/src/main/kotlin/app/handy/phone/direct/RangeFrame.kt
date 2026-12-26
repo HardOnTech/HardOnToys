@@ -7,7 +7,7 @@ import android.graphics.Paint
 internal class RangeFrame(private val density: Float) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
 
-    fun draw(canvas: Canvas, width: Int, height: Int, percent: Int, top: Boolean) {
+    fun draw(canvas: Canvas, width: Int, height: Int, percent: Int, top: Boolean): Float {
         val w = width.toFloat()
         val h = height.toFloat()
         val reduced = percent < 100
@@ -23,10 +23,16 @@ internal class RangeFrame(private val density: Float) {
         val rim = density / 2
         frame(rim, rim, h - rim, 15 * density,
             if (reduced) 0xff102036.toInt() else LooperColors.graph, LooperColors.track)
-        if (!reduced) return
-        val inset = 4 * density
+        val inset = if (reduced) 4 * density else rim
         val span = h * percent / 100f
-        frame(inset, if (top) inset else h - span, if (top) span else h - inset,
-            11 * density, LooperColors.graph, LooperColors.blue)
+        val upper = if (top) inset else h - span
+        val lower = if (top) span else h - inset
+        if (reduced) {
+            frame(inset, upper, lower, 11 * density, LooperColors.graph, LooperColors.blue)
+        }
+        val center = (upper + lower) / 2f
+        paint.color = 0xff385676.toInt()
+        canvas.drawLine(inset + rim, center, w - inset - rim, center, paint)
+        return center
     }
 }

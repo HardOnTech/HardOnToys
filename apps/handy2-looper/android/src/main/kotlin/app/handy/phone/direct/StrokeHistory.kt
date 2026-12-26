@@ -53,6 +53,9 @@ class StrokeHistory {
     private var timeMs: Long = 0L
 
     @Synchronized
+    fun hasTarget(): Boolean = previousTarget >= 0
+
+    @Synchronized
     fun position(): Double {
         return position
     }
