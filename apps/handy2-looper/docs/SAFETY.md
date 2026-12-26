@@ -6,7 +6,7 @@ HardOnTech is an independent open-source project. It is not affiliated with, end
 
 ## Locate Stop before starting
 
-In portrait, **Stop** is above the graph. In landscape, **Stop** is at the bottom of the buttons half, nearest the graph. While reading **?** help, look for **Stop** at the bottom. The entire graph is touch-sensitive, including the former Stop location. A numbered slot or **Shuffle** can start playback immediately. Turning Shuffle off does not pause motion.
+In portrait, **Stop** is above the graph. In landscape, **Stop** is at the bottom of the button panel, nearest the graph. While reading **?** help, look for **Stop** at the bottom. The entire graph is touch-sensitive, including the former Stop location. A numbered slot or **Shuffle** can start playback immediately. Turning Shuffle off does not pause motion.
 
 Check the saved speed, Auto and stroke range before each use. Auto increases speed only during loop playback. On connection with Auto enabled, playback speed starts at the saved manual speed or 1×, whichever is lower. Turn it off for a fixed speed. Opening settings or help does not stop a loop.
 

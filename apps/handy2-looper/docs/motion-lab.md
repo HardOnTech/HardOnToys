@@ -16,7 +16,7 @@ Open **☰ → Advanced** and enable **Measured position** to see the orange tra
 | --- | --- | --- |
 | Recorded points | Where and when the user moved a finger | How the motor responded |
 | Blue dots during hardware playback | Acknowledged targets at whole percentages of travel, including queued targets | Whether the slider reached them |
-| Large blue circle at the selected edge | Current graph position | A measured slider position |
+| Blue up/down handle at the selected edge | Current graph position | A measured slider position |
 | Small grey dots on Android | The last target extended during a pause | A new Bluetooth command |
 | Orange trace | Sampled slider positions on an estimated device clock | Continuous movement between readings |
 

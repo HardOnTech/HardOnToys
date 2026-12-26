@@ -32,7 +32,7 @@ You’ll need Android 8 or later, Bluetooth Low Energy and a Handy2. We tested t
 1. Read the [safety guide](../docs/SAFETY.md). Secure the device, leave it unloaded, clear the full travel path and keep its physical Stop control within reach.
 2. Close other controller apps. Turn on Bluetooth on your phone. Wait for the Handy2 to finish starting up and select **BLE** or **Wi-Fi + BLE** on the device.
 3. Open Handy2 Looper, tap **Connect**, allow the requested permissions and choose your Handy2. Wait for **Ready**.
-4. In portrait, **Stop** is above the graph. In landscape, **Stop** is at the bottom of the buttons half, nearest the graph. Leave **Auto** off. **Touching the graph can start movement immediately.** Drag your thumb up and down a short distance, then lift it to repeat the motion.
+4. In portrait, **Stop** is above the graph. In landscape, **Stop** is at the bottom of the button panel, nearest the graph. Leave **Auto** off. **Touching the graph can start movement immediately.** Drag your thumb up and down a short distance, then lift it to repeat the motion.
 5. Tap **Stop** and check that motion has ceased. If it continues or the app says **Stop NOT confirmed**, use the physical Stop immediately. Tap **Disconnect** when finished.
 
 Tap **?** for the [offline manual](docs/user-manual.md). Opening help leaves playback running.

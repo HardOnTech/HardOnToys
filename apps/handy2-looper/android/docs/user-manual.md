@@ -2,7 +2,7 @@
 
 ## Before you start
 
-In portrait, **Stop** is above the graph. In landscape, **Stop** is at the bottom of the buttons half, nearest the graph. Touching any part of the graph can start movement immediately, including the lower-left corner where Stop used to be.
+In portrait, **Stop** is above the graph. In landscape, **Stop** is at the bottom of the button panel, nearest the graph. Touching any part of the graph can start movement immediately, including the lower-left corner where Stop used to be.
 
 For your first test, secure the device, leave it unloaded and clear the full travel path. Keep the physical Stop control within reach. Use factory settings. You do not need to enable overclocking.
 
@@ -71,7 +71,7 @@ Edging and Finish turn off Auto for this session and leave saved preferences and
 
 ## Read the graph and header
 
-**The large blue circle** on your chosen side shows the graph position. It matches the slider thumbs. Use the orange trace to see sensor readings.
+**The blue up/down handle** on your chosen side shows the graph position. It matches the slider thumbs. Use the orange trace to see sensor readings.
 
 **Small blue dots** mark acknowledged Bluetooth targets. They may be ahead of the physical slider. Grey dots extend the last target during pauses. The graph shows about 2.4 seconds of scheduled motion.
 
