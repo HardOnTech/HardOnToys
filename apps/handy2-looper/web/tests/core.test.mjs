@@ -14,6 +14,8 @@ const api = await build({
   write: false,
 });
 const {
+  at,
+  TouchClock,
   smooth,
   curve,
   retime,
@@ -155,4 +157,62 @@ test("simulation advances in reproducible frames, delays feedback and clears que
     assert.ok(valid(a));
     assert.equal(a[0], a.at(-1));
   }
+});
+
+test("live diagonal interpolates through BLE refills, holds and reversals", () => {
+  const history = [
+    { t: 0, y: 0.2 },
+    { t: 150, y: 0.35 },
+    { t: 300, y: 0.5 },
+    { t: 400, y: 0.5 },
+    { t: 500, y: 0.4 },
+  ];
+  const clock = new TouchClock();
+  const actual = [];
+  for (const end of [100, 200, 300, 400, 500]) {
+    const inputs = history.filter((p) => p.t <= end + 100);
+    for (let t = end - 80; t <= end; t += 20) {
+      actual.push(at(inputs, clock.time(t, end + 100)));
+    }
+  }
+  for (const [i, y] of actual.entries()) {
+    const t = (i + 1) * 20;
+    const goal =
+      t <= 300 ? 0.2 + t / 1000 : t <= 400 ? 0.5 : 0.5 - (t - 400) / 1000;
+    assert.ok(Math.abs(y - goal) < 1e-8);
+  }
+  assert.equal(clock.time(610, 620), 521);
+  assert.equal(clock.time(490, 620), 540);
+  assert.equal(clock.time(620, 551), 551);
+  assert.equal(at(history, 900), 0.4);
+});
+
+test("Bluetooth queue sends a continuous diagonal across three live batches", async (t) => {
+  let wall = 1300,
+    batches = 0;
+  t.mock.method(performance, "now", () => wall);
+  const d = new Handy();
+  const drag = [
+    { t: 1000, y: 0.2 },
+    { t: 1500, y: 0.7 },
+  ];
+  d.call = async (method) => {
+    if (method === 842)
+      return { has: () => true, num: (k) => (k === 3 ? 25 : 0.2) };
+    if (method === 863) wall += 100;
+    if (method === 861) {
+      batches++;
+      if (batches === 4) d.active = false;
+      if (batches > 1) wall += 100;
+      return fields();
+    }
+  };
+  await d.run(
+    (_, source) => at(drag, source),
+    () => 80,
+    () => false,
+  );
+  assert.equal(batches, 4);
+  assert.equal(d.sent.at(-1).t, 500);
+  for (const p of d.sent) assert.equal(p.y, 20 + p.t / 10);
 });

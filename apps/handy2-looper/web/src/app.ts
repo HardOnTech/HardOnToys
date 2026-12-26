@@ -324,14 +324,14 @@ function choose() {
     available.length > 1 ? available.filter((i) => i !== slot) : available;
   return choices[Math.floor(Math.random() * choices.length)];
 }
-function sample(t: number) {
+function sample(t: number, sourceTime = now()) {
   const elapsed = t - lastTime;
   lastTime = t;
   const span = settings.range / 100;
   let y = 0;
   if (touch) {
     if (now() - downAt > 60000) throw Error("Recording limit reached");
-    y = touch.at(-1)!.y;
+    y = at(touch, sourceTime - downAt);
   } else if (current) {
     phase += (elapsed * speed) / 100;
     const duration = processed.at(-1)!.t;
@@ -592,7 +592,7 @@ function input(e: PointerEvent) {
   const y = clamp(
     (1 - (e.clientY - r.top) / r.height - (settings.top ? 1 - span : 0)) / span,
   );
-  const t = Math.max(0, Math.round(now() - downAt));
+  const t = Math.max(0, Math.round(e.timeStamp - downAt));
   if (touch && (!touch.length || t > touch.at(-1)!.t))
     touch.push({ t: touch.length ? t : 0, y });
 }
@@ -610,12 +610,14 @@ graph.onpointerdown = (e) => {
   slot = -1;
   shuffle = false;
   touch = [];
-  downAt = now();
+  downAt = e.timeStamp;
   input(e);
   start();
 };
 graph.onpointermove = (e) => {
-  if (e.pointerId === pointer) input(e);
+  if (e.pointerId !== pointer) return;
+  for (const point of e.getCoalescedEvents?.() ?? []) input(point);
+  input(e);
 };
 graph.onpointerup = (e) => {
   if (!touch || e.pointerId !== pointer) return;
