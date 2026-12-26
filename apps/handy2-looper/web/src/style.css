@@ -116,14 +116,19 @@ header {
   overscroll-behavior: contain;
 }
 #slots {
-  /* Cancel only the gutter above the graph, leaving the button hit areas separate. */
-  margin-bottom: calc(-1 * var(--row-gap));
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: 7px;
 }
 #slots button {
-  min-height: clamp(48px, 7dvh, 88px);
+  height: clamp(48px, 7dvh, 88px);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  line-height: 1.1;
   position: relative;
   font-size: 1.14rem;
 }
@@ -133,29 +138,64 @@ header {
   opacity: 1;
   box-shadow: inset 0 0 0 2px #fff3cc;
 }
+#slots svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+#slots svg > * {
+  display: none;
+}
+#slots .filled:not(.playing):not([data-clearing]) .disk,
+#slots .playing:not([data-clearing]) .triangle,
+#slots .recording .record-dot,
+#slots [data-clearing] .trash {
+  display: block;
+}
+.triangle {
+  fill: #066334;
+  stroke: none;
+}
+.record-dot {
+  fill: #bf102f;
+  stroke: none;
+}
+.trash {
+  stroke: #ed394b;
+}
 @media (prefers-reduced-motion: no-preference) {
-  #slots button.recording {
-    animation: pulse 650ms ease-in-out infinite alternate;
+  #slots .recording .record-dot {
+    animation: breathe 800ms ease-in-out infinite alternate;
+  }
+  #slots [data-clearing] .trash {
+    animation: clear-pulse 1350ms ease-in-out;
   }
 }
-@keyframes pulse {
+@keyframes breathe {
   to {
-    opacity: 0.64;
-    box-shadow: 0 0 12px var(--gold);
+    opacity: 0.26;
+  }
+}
+@keyframes clear-pulse {
+  0%,
+  50%,
+  78%,
+  100% {
+    opacity: 1;
+  }
+  31%,
+  65%,
+  90% {
+    opacity: 0.26;
   }
 }
 #slotHint.recording {
   color: var(--gold);
-}
-#slots button.filled:after {
-  content: "";
-  position: absolute;
-  bottom: 6px;
-  left: 45%;
-  width: 10%;
-  height: 3px;
-  border-radius: 4px;
-  background: var(--blue);
 }
 button.playing {
   color: #09291f;
@@ -242,9 +282,10 @@ input[type="checkbox"] {
 nav button {
   flex: 1;
   padding-inline: 5px;
-  min-height: 50px;
+  min-height: 67px;
 }
 nav {
+  margin-bottom: calc(-1 * var(--row-gap));
   gap: 4px;
 }
 nav button {
@@ -326,6 +367,12 @@ h2 {
     margin-right: auto;
   }
 }
+@media (orientation: portrait) and (max-height: 640px) {
+  main {
+    grid-template-rows: auto auto 1.4rem minmax(0, 1fr) auto auto 30%;
+    --row-gap: 2px;
+  }
+}
 @media (max-height: 540px) {
   main {
     --row-gap: 2px;
@@ -333,7 +380,7 @@ h2 {
     padding-block: 4px;
   }
   nav button {
-    min-height: 40px;
+    min-height: 53px;
   }
 }
 #sensors > span {
@@ -403,9 +450,15 @@ main {
     padding-block: max(4px, env(safe-area-inset-top))
       max(4px, env(safe-area-inset-bottom));
   }
-  main > header,
-  #sensors,
   #notice {
+    grid-column: 1;
+    grid-row: 3;
+  }
+  .left #notice {
+    grid-column: 2;
+  }
+  main > header,
+  #sensors {
     grid-column: 1/-1;
   }
   #panel {
@@ -419,10 +472,10 @@ main {
     min-width: 0;
   }
   nav {
-    grid-row: 4;
+    grid-row: 5;
   }
   #slots {
-    grid-row: 5;
+    grid-row: 3/5;
   }
   #graph {
     grid-row: 6;

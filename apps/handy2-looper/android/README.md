@@ -2,7 +2,7 @@
 
 HardOnTech is an independent open-source project. It is not affiliated with, endorsed by, or sponsored by any device manufacturer. All trademarks and product names belong to their respective owners.
 
-Handy2 Looper is designed to make it easy to control the device with the thumb of the hand holding your phone. Turn on **Left-handed** in Settings to move Stop and the graph marker to the left. The default is right-handed. New samples appear beside your thumb. Older samples move right in left-handed mode and left in right-handed mode. Both the blue targets and orange measurements follow this direction. Rotate to put playback and the graph on your chosen side, with settings on the opposite side. The ten saved slots sit in two fixed rows against the top of the graph. The playback buttons stay just above the slots. Only the settings and speed controls scroll. Changing sides or rotating during a drag discards that recording. Move your thumb up and down on the graph to record a motion, then lift your thumb to loop it. Touching the graph can start movement immediately.
+Handy2 Looper is designed to make it easy to control the device with the thumb of the hand holding your phone. Turn on **Left-handed** in Settings to move Stop and the graph marker to the left. The default is right-handed. New samples appear beside your thumb. Older samples move right in left-handed mode and left in right-handed mode. Both the blue targets and orange measurements follow this direction. Rotate to put playback and the graph on your chosen side, with settings on the opposite side. Two rows of saved slots, the taller playback row and the thumb graph stay together at the bottom. Only the settings and speed controls scroll. Changing sides or rotating during a drag discards that recording. Move your thumb up and down on the graph to record a motion, then lift your thumb to loop it. Touching the graph can start movement immediately.
 
 The Kotlin Android app stores up to ten loops locally. It communicates directly with the Handy2 over FW4 HSP.
 
@@ -30,7 +30,7 @@ You’ll need Android 8 or later, Bluetooth Low Energy and a Handy2. We tested t
 1. Read the [safety guide](../docs/SAFETY.md). Secure the device, leave it unloaded, clear the full travel path and keep its physical Stop control within reach.
 2. Close other controller apps. Turn on Bluetooth on your phone. Wait for the Handy2 to finish starting up and select **BLE** or **Wi-Fi + BLE** on the device.
 3. Open Handy2 Looper, tap **Connect**, allow the requested permissions and choose your Handy2. Wait for **Ready**.
-4. Find **Stop** on your chosen side above the saved slots. Leave **Auto** off. **Touching the graph can start movement immediately.** Drag your thumb up and down a short distance, then lift it to repeat the motion.
+4. Find **Stop** on your chosen side above the graph. Leave **Auto** off. **Touching the graph can start movement immediately.** Drag your thumb up and down a short distance, then lift it to repeat the motion.
 5. Tap **Stop** and check that motion has ceased. If it continues or the app says **Stop NOT confirmed**, use the physical Stop immediately. Tap **Disconnect** when finished.
 
 Tap **?** for the [offline manual](docs/user-manual.md). Opening help leaves playback running.
@@ -55,7 +55,7 @@ These views use the 1.2.0-beta.1 Android UI on a Galaxy S25 Ultra with synthetic
 | --- | --- | --- |
 | <img src="docs/images/looper-help-playing.png" width="270" alt="Stop remains red and accessible in help"> | <img src="docs/images/looper-help.png" width="270" alt="Offline manual showing the Paused status"> | <img src="docs/images/bluetooth-fault.png" width="270" alt="Bluetooth fault with an unconfirmed Stop warning"> |
 
-These Android captures predate the fixed rows of rounded slots between the playback buttons and graph, and the recording countdown. See the [web recording preview](../web/docs/images/recording.png) for the destination and timer. Updated phone captures are tracked in [#25](https://github.com/HardOnTech/HardOnToys/issues/25).
+These Android captures predate the fixed rows of rounded slots above the playback buttons, and the recording countdown. See the [web recording preview](../web/docs/images/recording.png) for the destination and timer. Updated phone captures are tracked in [#25](https://github.com/HardOnTech/HardOnToys/issues/25).
 
 ![Left-handed landscape layout with Stop and the graph on the left](docs/images/looper-landscape.png)
 
@@ -64,6 +64,8 @@ These Android captures predate the fixed rows of rounded slots between the playb
 Start with Bluetooth disconnected. Open Settings and choose **Try simulator**. Pick Slow ramp, Hold or Turn, or draw on the graph. Use Freeze and +20 ms to inspect playback, adjust feedback delay or simulate link loss and a 60 °C fault. Exit sim discards the temporary slots and settings. Reopen it for a fresh session. The simulator never connects to a device. Its orange line is delayed synthetic feedback. Physical verification is tracked in [#25](https://github.com/HardOnTech/HardOnToys/issues/25).
 
 ## Playback controls
+
+Unavailable buttons are dimmed. Edging and Finish require active loop playback.
 
 **Edging** starts one random delay while a loop plays. Choose 5–15, 15–45 (default) or 30–90 seconds and a target of 25% (default), 50% or 75% under Advanced before tapping. While Waiting, tap Cancel to keep the current speed. Otherwise the slider shows the speed easing down over two seconds, then holding steady. Shuffle can still change loops. A higher target never speeds up a slower loop. Tap Restore to return to the previous speed, or move the speed slider to take over.
 
@@ -121,7 +123,7 @@ The application ID remains `app.handy.phone.direct`. Use the same signing key as
    is prepared automatically. Connecting does not start motion.
 5. Touch the stroke area below the controls to record; lift to loop. Each
    recording fills the lowest empty slot, up to 10. A new touch replaces playback
-   without restarting the device stream. A blue dash marks each saved loop. The destination glows while you record. The final 10 seconds count down on the graph. At 60 seconds the app keeps the take and requests Stop. Lift your finger and check that motion has stopped before pressing Play. If all ten slots are full, the take stays in memory. Stop first, then hold a slot you are willing to delete. Tap + to save the temporary take there. Save it before disconnecting or leaving. A new recording is blocked while a temporary take needs saving.
+   without restarting the device stream. A disk marks a saved loop, a pulsing red dot marks the recording destination and a green triangle marks playback. Hold a saved slot for 1.6 seconds to delete it. The trash icon flashes faster as deletion approaches. Release while the trash icon is visible to cancel. The final 10 seconds count down on the graph. At 60 seconds the app keeps the take and requests Stop. Lift your finger and check that motion has stopped before pressing Play. If all ten slots are full, the take stays in memory. Stop first, then hold a slot you are willing to delete. Tap + to save the temporary take there. Save it before disconnecting or leaving. A new recording is blocked while a temporary take needs saving.
 6. Tap a slot to play it; hold a slot to clear it. Turn **Shuffle** on to choose
    another saved loop after each cycle; the button is highlighted while on.
    Turn it off or tap a slot to stop random selection. Loop changes blend from
@@ -135,7 +137,7 @@ The application ID remains `app.handy.phone.direct`. Use the same signing key as
 7. The red square **Stop** button sends a device Stop and pauses the loop.
    The app prepares the device again without starting motion. **Play**
    resumes the loop near its paused phase; touching the stroke area or tapping a
-   slot starts new playback. The fixed row above the saved slots has **Shuffle**, **Edging** and **Finish**,
+   slot starts new playback. The fixed row above the graph has **Shuffle**, **Edging** and **Finish**,
    followed by **Play** and **Stop** on your chosen side. The whole graph is touch-sensitive. Saved slots persist
    across Stop, disconnect, and app restarts.
    **Disconnect** attempts Stop first. The header shows battery and thermometer
@@ -205,7 +207,7 @@ slot also turns random selection off. Storage errors are displayed and block
 further slot changes to avoid overwriting the existing library.
 
 The stroke surface keeps 40% of the space below the header and warning bar, with
-Shuffle, Edging, Finish, Play and Stop in a fixed row above the two rows of saved slots. Opening settings leaves the graph in place.
+Shuffle, Edging, Finish, Play and Stop in a fixed row below the two rows of saved slots. Opening settings leaves the graph in place.
 Scroll above the graph to reach more controls. The blue circle on your chosen side
 matches the slider thumbs and shows the graph position, not a sensor measurement. The graph
 shows the latest 2.4 seconds of scheduled motion. Each outlined blue dot

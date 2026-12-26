@@ -118,8 +118,10 @@ try {
     assert.ok(tiles.every((b) => Math.abs(b.height - expected) < 1));
     assert.ok(Math.abs(tiles[0].x - graph.x) < 1);
     assert.ok(Math.abs(tiles[9].right - graph.x - graph.width) < 1);
-    assert.ok(Math.abs(tiles[9].bottom - graph.y) < 1);
-    assert.ok((await bounds("#stop")).y < tiles[0].y);
+    const stop = await bounds("#stop");
+    assert.ok(tiles[9].bottom <= stop.y);
+    assert.ok(Math.abs(stop.y + stop.height - graph.y) < 1);
+    assert.ok(stop.height >= (page.viewportSize().height <= 540 ? 53 : 67));
   };
   await checkDock();
   assert.ok((await bounds("#stop")).x < (await bounds("#play")).x);
@@ -140,10 +142,24 @@ try {
   await page.click("#options");
   await page.click("#options");
   await page.click("#simulate");
+  const unavailable = async (...ids) => {
+    for (const id of ids) assert.ok(await page.isDisabled("#" + id), id);
+  };
+  await unavailable(
+    "edge",
+    "finish",
+    "play",
+    "stop",
+    "shuffle",
+    "freeze",
+    "step",
+  );
   await page.click("#sweep");
   await checkDock();
   await page.click("#freeze");
+  await unavailable("edge", "finish", "play");
   await page.click("#step");
+  await page.click("#freeze");
   assert.equal(await page.textContent("#status"), "Playing");
   await page.click("#edge");
   assert.equal(await page.textContent("#edge"), "Cancel");
@@ -153,12 +169,13 @@ try {
   await page.click("#finish");
   assert.equal(await page.textContent("#finish"), "Easing");
   assert.equal(await page.isDisabled("#speed"), true);
-  await page.click("#freeze");
+  await unavailable("edge", "finish", "shuffle", "turn");
   await page.waitForFunction(
     () => document.querySelector("#status").textContent === "Paused",
     null,
     { timeout: 8500 },
   );
+  await unavailable("edge", "finish", "stop", "step", "freeze");
   assert.equal(await page.inputValue("#speed"), "25");
   assert.equal(await page.isDisabled("#speed"), false);
   await page.click("#play");
@@ -193,6 +210,7 @@ try {
   await page.mouse.move(x, y);
   await page.mouse.down();
   await state("Recording");
+  await unavailable("edge", "finish", "shuffle", "play", "simulate");
   await page.setViewportSize({ width: 844, height: 390 });
   await page.waitForFunction(
     () => document.querySelector("#status").textContent !== "Recording",
@@ -206,6 +224,7 @@ try {
   await page.mouse.up();
   await state("Playing");
   await page.waitForFunction(() => window.calls.includes(863));
+  assert.ok(await page.locator("#slots .playing .triangle").isVisible());
   await page.click("#edge");
   assert.equal(await page.textContent("#edge"), "Cancel");
   await page.click("#edge");
@@ -223,6 +242,7 @@ try {
   await page.click("#edge");
   await page.evaluate(() => (window.temperature = 60));
   await state("Fault");
+  await unavailable("edge", "finish", "shuffle", "play", "stop");
   assert.equal(await page.evaluate(() => window.calls.at(-1)), 715);
   await page.reload();
   await state("Offline");
@@ -241,6 +261,7 @@ try {
   await page.click("#play");
   await state("Playing");
   await page.waitForFunction(() => window.calls.includes(863));
+  assert.ok(await page.locator("#slots .playing .triangle").isVisible());
   await page.click("#stop");
   await state("Paused");
   // Jump only the recording clock, leaving the virtual device and event loop running.
@@ -261,6 +282,7 @@ try {
   };
   await drag();
   assert.equal(await page.locator("#slots .recording").textContent(), "1");
+  assert.ok(await page.locator("#slots .record-dot").first().isVisible());
   await page.evaluate(() => (window.offset = 50500));
   await page.waitForFunction(() =>
     document.querySelector("#slotHint").textContent.includes("Stops in"),
@@ -283,7 +305,15 @@ try {
   await state("Paused");
   assert.match(await page.textContent("#slotHint"), /Temporary/);
   const target = page.locator("#slots button").nth(4);
-  await target.click({ delay: 900 });
+  await target.hover();
+  await page.mouse.down();
+  await page.waitForSelector("#slots [data-clearing] .trash", {
+    state: "visible",
+  });
+  await page.mouse.up();
+  assert.equal(await page.textContent("#status"), "Paused");
+  assert.ok(await target.locator(".disk").isVisible());
+  await target.click({ delay: 1750 });
   assert.equal(await target.textContent(), "+");
   await target.click();
   assert.equal(await page.locator("#slots .filled").count(), 10);

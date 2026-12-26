@@ -331,26 +331,50 @@ for (const [k, input] of inputs)
   }
 const buttons = slots.map((_, i) => {
   const btn = document.createElement("button");
-  btn.textContent = String(i + 1);
+  btn.innerHTML = `<span></span><svg viewBox="-8 -8 16 16" aria-hidden="true">
+    <path class="disk" d="M-6-6H3L6-3V6H-6Z M-3-6V-2H2V-6 M-3 6V1H3V6"/>
+    <path class="triangle" d="M-5-7L7 0L-5 7Z"/>
+    <circle class="record-dot" r="6"/>
+    <path class="trash" d="M-6-4H6 M-2-6.5H2 M-5-4L-4 6H4L5-4 M-1.5-1.5V3 M1.5-1.5V3"/>
+  </svg>`.replace(/>\s+</g, "><");
   el("slots").append(btn);
   let timer = 0,
+    preview = 0,
     held = false;
+  function cancelHold() {
+    clearTimeout(timer);
+    clearTimeout(preview);
+    delete btn.dataset.clearing;
+  }
   btn.oncontextmenu = (e) => e.preventDefault();
-  btn.onpointerdown = () => {
+  btn.onpointerdown = (event) => {
+    if (!event.isPrimary || event.button !== 0) return;
+    cancelHold();
     held = false;
     if (!slots[i] || touch) return;
-    timer = window.setTimeout(() => {
-      if (touch) return;
+    const candidate = slots[i];
+    preview = window.setTimeout(() => {
+      if (btn.disabled || !slots[i] || slots[i] !== candidate) return;
       held = true;
+      btn.dataset.clearing = "true";
+    }, 250);
+    timer = window.setTimeout(() => {
+      const confirmed =
+        btn.dataset.clearing === "true" &&
+        !btn.disabled &&
+        !document.hidden &&
+        slots[i] === candidate &&
+        !touch;
+      cancelHold();
+      if (!confirmed) return;
       slots[i] = null;
       save();
       update();
-    }, 800);
+    }, 1600);
   };
-  btn.onpointerup =
-    btn.onpointercancel =
-    btn.onpointerleave =
-      () => clearTimeout(timer);
+  btn.onpointerup = btn.onpointercancel = btn.onpointerleave = cancelHold;
+  window.addEventListener("blur", cancelHold);
+  document.addEventListener("visibilitychange", cancelHold);
   btn.onclick = (e) => {
     if (held && e.detail) {
       held = false;
@@ -402,13 +426,33 @@ function preferredSlot() {
 function update() {
   recordingHint();
   document.body.classList.toggle("left", settings.leftHand);
-  el<HTMLButtonElement>("simulate").disabled = busy || stopping;
+  el<HTMLButtonElement>("simulate").disabled =
+    busy || stopping || (!!device && !simulating);
   el("simulate").textContent = simulating ? "Exit simulator" : "Try simulator";
   el("lab").hidden = !simulating;
   document.body.classList.toggle("sim", simulating);
   const active = !!device?.active;
   const canSlow =
-    active && !!current && !touch && !busy && !stopping && !finishing();
+    active &&
+    !!current &&
+    !touch &&
+    !busy &&
+    !stopping &&
+    !finishing() &&
+    !(simulating && frozen);
+  const allowStop = !stopping && (active || (busy && !ready));
+  for (const id of ["stop", "helpStop"])
+    el<HTMLButtonElement>(id).disabled = !allowStop;
+  const simulationRunning = device instanceof Simulator && ready && !stopping;
+  for (const id of ["turn", "sweep", "hold"])
+    el<HTMLButtonElement>(id).disabled =
+      !simulationRunning || !!touch || finishing();
+  for (const id of ["hot", "lost"])
+    el<HTMLButtonElement>(id).disabled = !simulationRunning;
+  el<HTMLButtonElement>("freeze").disabled =
+    !simulationRunning || !active || !!touch;
+  el<HTMLButtonElement>("step").disabled =
+    !simulationRunning || !active || !frozen || !!touch;
   el<HTMLButtonElement>("edge").disabled = !canSlow;
   el<HTMLButtonElement>("finish").disabled = !canSlow;
   el("edge").textContent =
@@ -437,7 +481,12 @@ function update() {
         ? "Draw a loop first"
         : "Play";
   el<HTMLButtonElement>("shuffle").disabled =
-    !ready || !slots.some(Boolean) || busy || stopping || finishing();
+    !ready ||
+    (!slots.some(Boolean) && !shuffle) ||
+    busy ||
+    stopping ||
+    finishing() ||
+    !!touch;
   el("shuffle").setAttribute("aria-pressed", String(shuffle));
   for (const k of ["script", "jitter"] as const)
     inputs.get(k)!.disabled =
@@ -452,7 +501,7 @@ function update() {
       !!touch ||
       finishing() ||
       (!slots[i] && !saveHere);
-    b.textContent = saveHere ? "+" : String(i + 1);
+    b.querySelector("span")!.textContent = saveHere ? "+" : String(i + 1);
 
     b.className = slots[i] ? "filled" : "";
     if (destination && touch) b.classList.add("destination", "recording");
@@ -468,11 +517,15 @@ function update() {
           ? " save temporary recording"
           : destination && touch
             ? " recording"
-            : i === selected
-              ? " selected for Play"
-              : slots[i]
-                ? " saved"
-                : " empty"),
+            : b.classList.contains("playing")
+              ? " playing"
+              : b.classList.contains("paused")
+                ? " paused"
+                : i === selected
+                  ? " selected for Play"
+                  : slots[i]
+                    ? " saved"
+                    : " empty"),
     );
   });
   el("version").textContent =
@@ -590,6 +643,8 @@ async function stop(disconnect = false, message = "") {
     return;
   }
   const running = d.active;
+  frozen = false;
+  el("freeze").textContent = "Freeze";
   slowdown.cancel();
   ramp();
   stopping = true;
@@ -700,6 +755,7 @@ el("delay").oninput = () => {
 el("freeze").onclick = () => {
   frozen = !frozen;
   el("freeze").textContent = frozen ? "Continue" : "Freeze";
+  update();
 };
 el("step").onclick = () => {
   if (device instanceof Simulator && frozen) device.advance(20);
@@ -774,17 +830,6 @@ el("play").onclick = () => {
   if (current) begin(current, slot, shuffle, true);
   else {
     const i = preferredSlot();
-    if (!slots[i] && temporary && !touch) {
-      slots[i] = temporary;
-      if (current === temporary) {
-        slot = i;
-        rememberSlot(i);
-      }
-      temporary = null;
-      save();
-      update();
-      return;
-    }
     if (slots[i]) begin(slots[i], i, false);
   }
 };
@@ -823,6 +868,8 @@ graph.onpointerdown = (e) => {
   }
   limitReached = false;
   slowdown.cancel();
+  frozen = false;
+  el("freeze").textContent = "Freeze";
   graph.setPointerCapture(e.pointerId);
   pointer = e.pointerId;
   current = null;

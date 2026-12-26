@@ -33,6 +33,11 @@ internal class OfflineSession {
     var shuffle = false
         private set
     val finishing get() = slowdown.mode == Slowdown.Mode.Finishing
+    val canPlay get() = fault.isEmpty() && !motion.active() &&
+        (paused != null || slots.preferredSlot(selected) >= 0)
+    val canSelect get() = fault.isEmpty() && !recording && !finishing
+    val canSlow get() = playing && !finishing && !frozen && fault.isEmpty()
+    val canStep get() = playing && frozen && fault.isEmpty()
     val recording get() = motion.touching()
     val playing get() = motion.active() && !recording
     val free get() = slots.occupied().indexOfFirst { !it }
