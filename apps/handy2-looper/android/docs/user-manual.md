@@ -22,6 +22,10 @@ We tested the Handy2 Pro with firmware 4.4.0. The standard Handy2 is unverified.
 2. Tap **Connect**. Grant the requested Bluetooth and notification permissions. On Android 8–11, scanning may also require location permission and Location switched on.
 3. Select your device. Wait for **Ready**. Connecting prepares the controller without starting playback. On later launches the app tries to reconnect to the last device. After a control fault, reconnect manually.
 
+## Offline simulator
+
+Start with Bluetooth disconnected. Open Settings and choose **Try simulator**. Pick Slow ramp, Hold or Turn, or draw on the graph. Use Freeze and +20 ms to inspect playback, adjust feedback delay or simulate link loss and a 60 °C fault. Exit sim discards the temporary slots and settings. Reopen it for a fresh session. The simulator never connects to a device. Its orange line is delayed synthetic feedback. The simulator pauses when you leave it. Live device playback can continue in the background.
+
 ## Playback controls
 
 The row above the graph stays in place while you scroll. From the right thumb side you reach Stop, Play, Finish, Edging and Shuffle. Left-handed mode reverses the row. When Ready, Play starts the blue slot from the beginning. This is the last played saved loop, or the first available slot if that loop is missing. With no saved loops, draw one first. If the blue slot shows …, wait for smoothing and then press Play.

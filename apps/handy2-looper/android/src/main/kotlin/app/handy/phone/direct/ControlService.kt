@@ -316,6 +316,10 @@ class ControlService : Service() {
         }
     }
 
+    @Synchronized
+    internal fun availableForSimulation() =
+        !connected && !armed && !busy && !stopping && !disconnecting && !safety.requiresReconnect
+
     internal fun slowdownMode() = slowdown.mode
 
     private fun finishing() = slowdown.mode == Slowdown.Mode.Finishing

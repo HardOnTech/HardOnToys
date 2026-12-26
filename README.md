@@ -21,7 +21,7 @@ Both screenshots use synthetic data. [Compare features and browser compatibility
 
 The first signed Android installer and hosted web preview are still in testing. No public download is available yet. Once published, choose an option below.
 
-- **Android** — Open [Releases](https://github.com/HardOnTech/HardOnToys/releases) on your phone, expand **Assets** and download the Handy2 Looper **.apk**. The native app includes Edging, Finish and a notification Stop control.
+- **Android** — Open [Releases](https://github.com/HardOnTech/HardOnToys/releases) on your phone, expand **Assets** and download the Handy2 Looper **.apk**. The native app includes a notification Stop control. Both development builds include Edging, Finish and an offline simulator.
 - **Web** — Open the hosted page in Edge or Chrome on Android. In Edge, use **☰ → Install app** when offered. Try the simulator without connecting hardware. [Windows Bluetooth is under investigation](https://github.com/HardOnTech/HardOnToys/issues/33).
 
 **Before connecting**, read the [safety guide and disclaimer](apps/handy2-looper/docs/SAFETY.md) and [device requirements](apps/handy2-looper/docs/device-requirements.md). Touching the graph, selecting a loop or tapping Shuffle can start movement immediately. Locate Stop and keep the physical control within reach. Use at your own risk.

@@ -16,8 +16,8 @@ Read the [safety guide](docs/SAFETY.md) and [device requirements](docs/device-re
 | Recording and playback | Drag, lift, slots, Shuffle, Play and Stop | Same controls, plus mouse input and Escape to stop |
 | Motion settings | Speed, Auto, range, smoothing, reduction, minimum speed and Bluetooth interval | Same controls. Browser timing can differ. |
 | Feedback | Battery, motor temperature, target dots and optional measured positions | Same readings on compatible hardware. Simulator feedback is synthetic. |
-| Slowdown controls | [Edging and Finish](android/docs/user-manual.md#playback-controls) | [Pending](https://github.com/HardOnTech/HardOnToys/issues/40) |
-| Simulation | [Pending](https://github.com/HardOnTech/HardOnToys/issues/40) | [Offline examples, stepping and fault tests](web/README.md#try-the-simulator) |
+| Slowdown controls | [Edging and Finish](android/docs/user-manual.md#playback-controls) | [Edging and Finish](web/README.md#playback-controls) |
+| Simulation | [Offline simulator](android/docs/user-manual.md#offline-simulator) | [Offline examples, stepping and fault tests](web/README.md#try-the-simulator) |
 | Leaving the app | Background playback can continue. Stop is available in the notification. | Keep the tab visible. Hiding it requests Stop. |
 | Help | **?** opens the [bundled manual](android/docs/user-manual.md) | **?** opens the built-in browser guide |
 | Preview notes | [Android 1.2.0-beta.1](android/docs/releases/1.2.0-beta.1.md) | [Web 0.1.0-beta.1](web/docs/releases/0.1.0-beta.1.md) |

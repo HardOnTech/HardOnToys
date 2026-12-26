@@ -182,6 +182,12 @@ try {
   await page.mouse.up();
   await state("Playing");
   await page.waitForFunction(() => window.calls.includes(863));
+  await page.click("#edge");
+  assert.equal(await page.textContent("#edge"), "Cancel");
+  await page.click("#edge");
+  await page.click("#finish");
+  assert.equal(await page.textContent("#finish"), "Easing");
+  assert.equal(await page.isDisabled("#shuffle"), true);
   if (process.env.PREVIEW) await page.screenshot({ path: process.env.PREVIEW });
   await page.click("#help");
   await page.click("#helpStop");
@@ -190,6 +196,7 @@ try {
   assert.equal(await page.evaluate(() => window.calls.at(-1)), 715);
   await page.click("#play");
   await state("Playing");
+  await page.click("#edge");
   await page.evaluate(() => (window.temperature = 60));
   await state("Fault");
   assert.equal(await page.evaluate(() => window.calls.at(-1)), 715);

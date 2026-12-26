@@ -64,7 +64,7 @@ const slowdown = new Slowdown();
 let suppressedAuto = false,
   commanded = 0.5;
 const finishing = () => slowdown.mode === "finishing";
-const clock = () => (device instanceof Simulator ? device.elapsed : now());
+const clock = () => (device instanceof Simulator ? device.sessionTime : now());
 function showSpeed(v: number) {
   if (v === speed) return;
   speed = v;
@@ -633,6 +633,10 @@ function fault(msg: string) {
 }
 async function toggleSimulation() {
   if (busy || stopping) return;
+  if (device && !simulating) {
+    warn("Disconnect and confirm Stop before trying the simulator.");
+    return;
+  }
   if (device) await stop(true);
   if (
     device ||
@@ -647,7 +651,6 @@ async function toggleSimulation() {
     suppressedAuto = savedSuppression;
     slots = savedSlots;
     Object.assign(settings, savedSettings);
-    resetConnectionSpeed();
     for (const [k, input] of inputs) {
       if (input.type === "checkbox") input.checked = !!settings[k];
       else {
@@ -1014,9 +1017,13 @@ function frame(t: number) {
         !touch &&
         !stopping &&
         !document.hidden &&
-        (device instanceof Simulator ? !frozen : device.origin)
+        (device instanceof Simulator || device.origin)
       );
-      const v = autoRamp.advance(t, speed, playing);
+      const v = autoRamp.advance(
+        device instanceof Simulator ? device.sessionTime : t,
+        speed,
+        playing,
+      );
       if (speed !== v) {
         speed = v;
         inputs.get("speed")!.value = String(v);
