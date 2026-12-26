@@ -57,7 +57,7 @@ Edging and Finish turn off Auto for this session and leave saved preferences and
 
 **Loop speed** adjusts recorded playback from 0.25× to 2.00×. It does not change the stored recording or live touch speed. Changes take effect after motion already queued on the device.
 
-**Auto** gradually increases speed to 2.00× over 5–12 minutes. Dragging the speed slider pauses the increase. Releasing it starts a new ramp. Auto can advance while idle, paused, disconnected or in the background. Check the speed before starting or resuming. Turn Auto off for a fixed speed.
+**Auto** gradually increases speed to 2.00× over 5–12 minutes. Dragging the speed slider pauses the increase. Releasing it starts a new ramp. Auto increases speed only during loop playback. On connection with Auto enabled, playback speed starts at the saved manual speed or 1×, whichever is lower. Check the speed before starting or resuming. Turn Auto off for a fixed speed.
 
 **☰ → Maximum stroke range** scales motion into part of the travel. At 50%, check **T/B** for the upper half or uncheck it for the lower half. Shading indicates the inactive area. The range is a software setting. Queued movement may still travel outside it.
 
@@ -75,7 +75,7 @@ Edging and Finish turn off Auto for this session and leave saved preferences and
 
 Tap **☰** to open or close settings. The button turns blue while open. Tap **Advanced** for more controls. Its button also turns blue when expanded. Swipe vertically inside the settings list or drag the scrollbar on the right. In portrait, the graph keeps about 40% of the space below the header and warning bar. Dragging on the graph controls motion.
 
-New installations start at 1.00× speed, full travel, top selected and Auto off. The app saves your stroke range, top or bottom choice, manual loop speed, Auto and Advanced settings on this phone. Auto starts a new ramp from the saved speed when the service restarts. Restoring settings does not start playback.
+New installations start at 1.00× speed, full travel, top selected and Auto off. The app saves your stroke range, top or bottom choice, manual loop speed, Auto and Advanced settings on this phone. Auto starts a new ramp when playback resumes. Restoring settings does not start playback.
 
 ## Advanced settings
 

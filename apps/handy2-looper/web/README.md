@@ -9,7 +9,7 @@ Manual testing on Android Chrome and Edge confirmed playback. The operator also 
 No public hosted build is available yet. If you have the development preview, open it in a regular browser tab and start with **☰ → Try simulator**. You can experiment with the graph and playback without pairing anything.
 
 1. For hardware, exit the simulator, disconnect other controllers and let startup travel finish. Use BLE mode. Secure the device unloaded and clear the entire travel path. Keep the physical Stop within reach.
-2. Tap **Connect**, choose your Handy2 and wait for **Ready**. Check motor temperature, range and speed. Leave **Auto** off for a fixed speed.
+2. Tap **Connect**, choose your Handy2 and wait for **Ready**. Check motor temperature, range and speed. Auto increases speed only during loop playback. On connection with Auto enabled, playback speed starts at the saved manual speed or 1×, whichever is lower. Leave **Auto** off for a fixed speed.
 3. Drag vertically on the graph. Movement can start on contact. Lift to repeat. The first free slot stores the loop. If all ten slots are full, the new loop is temporary.
 4. Tap **Stop** to pause or discard a live drag. Check physical standstill. If movement continues, use the device Stop immediately. **Play** resumes a paused loop. On first launch, tap a saved slot or draw a loop.
 5. Hold a slot to clear it. **Shuffle** can start a loop immediately. Turning it off leaves playback running. **?** opens offline help and leaves Stop accessible.

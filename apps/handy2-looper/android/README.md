@@ -125,8 +125,7 @@ The application ID remains `app.handy.phone.direct`. Use the same signing key as
    already queued Bluetooth motion. Check **Auto** to increase the speed
    linearly to 2.00x over a random 5–12 minutes. Dragging pauses the increase;
    releasing the slider starts a new random 5–12 minute ramp from that speed.
-   Auto stays checked at 2.00x until turned off. It continues while paused or
-   in the background for as long as the service remains running.
+   Auto stays checked at 2.00x until turned off. Auto increases speed only during loop playback. On connection with Auto enabled, playback speed starts at the saved manual speed or 1×, whichever is lower.
 7. The red square **Stop** button sends a device Stop and pauses the loop.
    The app prepares the device again without starting motion. **Play**
    resumes the loop near its paused phase; touching the stroke area or tapping a
@@ -148,7 +147,7 @@ restarting the service never starts motion automatically.
 
 Tap **☰** to expand settings. Both **☰** and **Advanced** turn blue while their sections are open. Swipe up in the controls or drag the scrollbar to reach the lower options.
 
-The app saves the manual speed, Auto, stroke settings and Advanced controls as you change them. Auto starts a fresh ramp from the saved speed on service startup. Playback never resumes automatically. New installs use 100% smoothing, 0.70% reduction and an 80 ms maximum interval. Minimum loop speed, Script speed, Jitter filter and Measured position start off.
+The app saves the manual speed, Auto, stroke settings and Advanced controls as you change them. Auto starts a fresh ramp when playback begins. Playback never resumes automatically. New installs use 100% smoothing, 0.70% reduction and an 80 ms maximum interval. Minimum loop speed, Script speed, Jitter filter and Measured position start off.
 
 The range defaults to 100%; at 50%, input and loop positions are scaled into
 50–100% (top) or 0–50% (bottom). The **T/B** checkbox selects top when checked

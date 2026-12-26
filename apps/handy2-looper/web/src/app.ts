@@ -49,10 +49,9 @@ let current: number[] | null = null,
   touch: Point[] | null = null,
   pointer = -1,
   downAt = 0;
+import { AutoRamp, connectionSpeed } from "./auto";
+const autoRamp = new AutoRamp();
 let speed = 100,
-  rampStart = 0,
-  rampSpeed = 100,
-  rampDuration = 0,
   dragging = false;
 let processed: Point[] = [],
   lastTime = 0,
@@ -76,9 +75,13 @@ function save() {
   }
 }
 function ramp() {
-  rampStart = now();
-  rampSpeed = speed;
-  rampDuration = 300000 + Math.random() * 420000;
+  autoRamp.reset();
+}
+function resetConnectionSpeed() {
+  ramp();
+  speed = connectionSpeed(settings.speed, settings.auto);
+  inputs.get("speed")!.value = String(speed);
+  el("speedValue").textContent = (speed / 100).toFixed(2) + "×";
 }
 function value(k: Key, v: number | boolean) {
   Object.assign(settings, { [k]: v });
@@ -213,8 +216,7 @@ try {
       value(k, input.valueAsNumber);
     }
 } catch {}
-speed = settings.speed;
-ramp();
+resetConnectionSpeed();
 for (const [k, input] of inputs)
   if (input.type === "range") {
     const v = input.valueAsNumber;
@@ -408,6 +410,7 @@ async function stop(disconnect = false, message = "") {
     return;
   }
   const running = d.active;
+  ramp();
   stopping = true;
   session++;
   if (touch) {
@@ -461,8 +464,7 @@ async function toggleSimulation() {
     simulating = false;
     slots = savedSlots;
     Object.assign(settings, savedSettings);
-    speed = settings.speed;
-    ramp();
+    resetConnectionSpeed();
     for (const [k, input] of inputs) {
       if (input.type === "checkbox") input.checked = !!settings[k];
       else {
@@ -487,6 +489,7 @@ async function toggleSimulation() {
   };
   sim.delay = Number(el<HTMLInputElement>("delay").value);
   el("freeze").textContent = "Freeze";
+  resetConnectionSpeed();
   ready = true;
   warn("Simulation only · No Bluetooth");
   status("Ready");
@@ -553,6 +556,7 @@ el("connect").onclick = async () => {
       if (device === d) drop();
       return;
     }
+    resetConnectionSpeed();
     ready = true;
     busy = false;
     status("Ready");
@@ -757,10 +761,19 @@ function frame(t: number) {
     if (device instanceof Simulator && !frozen && device.active)
       device.advance(Math.min(500, t - lastFrame));
     lastFrame = t;
-    if (settings.auto && !dragging) {
-      const v = Math.floor(
-        rampSpeed + (200 - rampSpeed) * clamp((t - rampStart) / rampDuration),
+    {
+      const playing = !!(
+        settings.auto &&
+        !dragging &&
+        ready &&
+        device?.active &&
+        current &&
+        !touch &&
+        !stopping &&
+        !document.hidden &&
+        (device instanceof Simulator ? !frozen : device.origin)
       );
+      const v = autoRamp.advance(t, speed, playing);
       if (speed !== v) {
         speed = v;
         inputs.get("speed")!.value = String(v);

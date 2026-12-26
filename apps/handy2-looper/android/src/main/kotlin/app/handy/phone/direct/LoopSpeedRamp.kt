@@ -10,6 +10,7 @@ class LoopSpeedRamp {
     private var duration: Long = 0L
     private var enabled: Boolean = false
     private var dragging: Boolean = false
+    private var running = false
 
     constructor(random: Random) {
         this.random = random
@@ -19,9 +20,22 @@ class LoopSpeedRamp {
         return enabled
     }
 
-    fun advance(now: Long): Int {
-        if (!enabled || dragging) {
+    fun connect(manual: Int): Int {
+        require(manual in 25..TARGET)
+        dragging = false
+        running = false
+        speed = if (enabled) minOf(100, manual) else manual
+        return speed
+    }
+
+    fun advance(now: Long, playing: Boolean = running): Int {
+        if (!playing) running = false
+        if (!enabled || dragging || !playing) {
             return speed
+        }
+        if (!running) {
+            running = true
+            start(now)
         }
         val elapsed: Long = now - startTime
         if (elapsed < 0) {
@@ -43,7 +57,7 @@ class LoopSpeedRamp {
             advance(now)
         }
         enabled = value
-        if (enabled && !dragging) {
+        if (running && enabled && !dragging) {
             start(now)
         }
         return speed
@@ -63,7 +77,7 @@ class LoopSpeedRamp {
             return speed
         }
         speed = percent
-        if (enabled && !dragging) {
+        if (running && enabled && !dragging) {
             start(now)
         }
         return speed
@@ -74,7 +88,7 @@ class LoopSpeedRamp {
             return advance(now)
         }
         dragging = false
-        if (enabled) {
+        if (enabled && running) {
             start(now)
         }
         return speed

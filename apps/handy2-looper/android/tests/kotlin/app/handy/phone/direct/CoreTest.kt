@@ -330,6 +330,7 @@ class CoreTest {
         val ramp = LoopSpeedRamp(Random(42))
         ramp.setManual(25, 0L)
         ramp.setEnabled(true, 1000L)
+        ramp.advance(1000L, true)
         check(
             ramp.advance(1000 + firstDuration / 2) ==
                 25 + ((175 * (firstDuration / 2) / firstDuration)).toInt(),
@@ -364,6 +365,25 @@ class CoreTest {
             "Turning the ramp off holds the current speed",
         )
         expectFailure({ ramp.setManual(201, 0L) })
+    }
+
+    @Test
+    fun autoCountsOnlyPlaybackAndCapsNewConnections() {
+        for (manual in listOf(25, 100, 175)) {
+            val ramp = LoopSpeedRamp(Random(42))
+            check(ramp.connect(manual) == manual, "Keep manual speeds")
+            ramp.setEnabled(true, 0)
+            val initial = minOf(100, manual)
+            check(ramp.connect(manual) == initial, "Cap Auto at connection")
+            check(ramp.advance(900000, false) == initial, "No increase while idle")
+            check(ramp.advance(900001, true) == initial, "No jump on play")
+            val raised = ramp.advance(1000000, true)
+            check(raised > initial, "Playing advances")
+            check(ramp.advance(1000010, false) == raised, "Pause freezes")
+            check(ramp.advance(2000000, true) == raised, "No catch-up on resume")
+            check(ramp.connect(manual) == initial, "Reconnect discards ramp")
+            check(ramp.advance(3000000, false) == initial, "Stay idle")
+        }
     }
 
     @Test
