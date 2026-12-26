@@ -63,6 +63,11 @@
       <div id="panel">
         <section id="speedPanel"></section>
         <section id="settings" hidden>
+          <button hidden id="install" aria-controls="installGuide">
+            Install app
+          </button>
+          <p id="installGuide" hidden></p>
+          <p id="installStatus" role="status"></p>
           <button id="simulate">Try simulator</button>
           <section id="lab" hidden>
             <p>
@@ -92,8 +97,6 @@
             </div>
           </section>
           <div id="basic"></div>
-          <button hidden id="install">Install app</button>
-          <p id="installStatus"></p>
           <details id="advanced">
             <summary>Advanced</summary>
             <div id="tuning"></div>
@@ -163,6 +166,13 @@
             minimum speed within sweeps and the interval between Bluetooth
             targets. A larger interval may increase response delay. Script speed
             and Jitter filter require FW4.4 or newer FW4 and a paused device.
+          </p>
+          <h2>Install on Android</h2>
+          <p>
+            If Settings shows Install app, stop and disconnect first. Tap
+            Install app and follow the prompt or Edge menu instructions. Chrome
+            on Android hides this control. A shortcut may still open in a tab.
+            Connect again from the installed app.
           </p>
           <h2>Stop and recovery</h2>
           <p>

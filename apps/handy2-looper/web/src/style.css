@@ -289,6 +289,15 @@ h2 {
   display: flex;
   align-items: center;
 }
+#installStatus:empty {
+  display: none;
+}
+#installGuide,
+#installStatus {
+  font-size: 0.9rem;
+  margin: 0 0 10px;
+}
+#install,
 #simulate {
   width: 100%;
   margin-bottom: 6px;
