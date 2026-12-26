@@ -11,6 +11,17 @@ class MotionSafetyTest {
         Rpc.message(842, Rpc.join(Rpc.decimal(1, position), Rpc.decimal(3, temp)))
 
     @Test
+    fun regionalReadings() {
+        fun reading(tag: String) = motorReading(60.0, java.util.Locale.forLanguageTag(tag))
+        assertEquals("140.0°F", reading("en-US"))
+        assertEquals("60.0°C", reading("en-GB"))
+        assertEquals("60,0°C", reading("nl-NL"))
+        assertEquals("60.0°C", reading("en-US-u-mu-celsius"))
+        assertEquals("140.0°F", reading("en-GB-u-mu-fahrenhe"))
+        assertEquals("140.0°F", reading("en-GB-u-rg-uszzzz"))
+    }
+
+    @Test
     fun temperatureLimits() {
         safety.requireCoolMotor(59.99, 2999)
         assertFalse(safety.requiresReconnect)

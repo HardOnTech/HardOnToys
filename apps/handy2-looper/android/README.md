@@ -2,7 +2,9 @@
 
 HardOnTech is an independent open-source project. It is not affiliated with, endorsed by, or sponsored by any device manufacturer. All trademarks and product names belong to their respective owners.
 
-Handy2 Looper is designed to make it easy to control the device with the thumb of the hand holding your phone. Turn on **Left-handed** in Settings to move Stop and the graph marker to the left. The default is right-handed. New samples appear beside your thumb. Older samples move right in left-handed mode and left in right-handed mode. Both the blue targets and orange measurements follow this direction. Rotate to put playback and the graph on your chosen side, with settings on the opposite side. Two rows of saved slots, the taller playback row and the thumb graph stay together at the bottom. Only the settings and speed controls scroll. Changing sides or rotating during a drag discards that recording. Move your thumb up and down on the graph to record a motion, then lift your thumb to loop it. Touching the graph can start movement immediately.
+Handy2 Looper is designed to make it easy to control the device with the thumb of the hand holding your phone. Turn on **Left-handed** in Settings to move the graph marker and vertical scrollbars to the left and reverse the playback buttons. The default is right-handed. New samples appear beside your thumb. Older samples move right in left-handed mode and left in right-handed mode. Both the blue targets and orange measurements follow this direction. In landscape, your thumb side holds Loop speed, Auto, the recording hint and the graph. The other half holds Settings, slots and playback buttons. Left-handed mode swaps the halves. In portrait, two rows of saved slots, the taller playback row and the thumb graph stay together at the bottom. Loop speed and Auto stay together above the slot hint while Settings scrolls separately. Inset arrows show which way to drag each handle, including the scrollbar.
+
+Motor readings use the temperature unit in your regional settings when available. Otherwise, a US region uses °F and other regions use °C. The stop threshold stays at 60 °C (140 °F). Changing sides or rotating during a drag discards that recording. Move your thumb up and down on the graph to record a motion, then lift your thumb to loop it. Touching the graph can start movement immediately.
 
 The Kotlin Android app stores up to ten loops locally. It communicates directly with the Handy2 over FW4 HSP.
 
@@ -30,7 +32,7 @@ You’ll need Android 8 or later, Bluetooth Low Energy and a Handy2. We tested t
 1. Read the [safety guide](../docs/SAFETY.md). Secure the device, leave it unloaded, clear the full travel path and keep its physical Stop control within reach.
 2. Close other controller apps. Turn on Bluetooth on your phone. Wait for the Handy2 to finish starting up and select **BLE** or **Wi-Fi + BLE** on the device.
 3. Open Handy2 Looper, tap **Connect**, allow the requested permissions and choose your Handy2. Wait for **Ready**.
-4. Find **Stop** on your chosen side above the graph. Leave **Auto** off. **Touching the graph can start movement immediately.** Drag your thumb up and down a short distance, then lift it to repeat the motion.
+4. In portrait, **Stop** is above the graph. In landscape, **Stop** is at the bottom of the buttons half, nearest the graph. Leave **Auto** off. **Touching the graph can start movement immediately.** Drag your thumb up and down a short distance, then lift it to repeat the motion.
 5. Tap **Stop** and check that motion has ceased. If it continues or the app says **Stop NOT confirmed**, use the physical Stop immediately. Tap **Disconnect** when finished.
 
 Tap **?** for the [offline manual](docs/user-manual.md). Opening help leaves playback running.
@@ -57,11 +59,11 @@ These views use the 1.2.0-beta.1 Android UI on a Galaxy S25 Ultra with synthetic
 
 These Android captures predate the fixed rows of rounded slots above the playback buttons, and the recording countdown. See the [web recording preview](../web/docs/images/recording.png) for the destination and timer. Updated phone captures are tracked in [#25](https://github.com/HardOnTech/HardOnToys/issues/25).
 
-![Left-handed landscape layout with Stop and the graph on the left](docs/images/looper-landscape.png)
+![Left-handed landscape layout shown in the Web simulator](../web/docs/images/left-landscape.png)
 
 ## Offline simulator
 
-Start with Bluetooth disconnected. Open Settings and choose **Try simulator**. Pick Slow ramp, Hold or Turn, or draw on the graph. Use Freeze and +20 ms to inspect playback, adjust feedback delay or simulate link loss and a 60 °C fault. Exit sim discards the temporary slots and settings. Reopen it for a fresh session. The simulator never connects to a device. Its orange line is delayed synthetic feedback. Physical verification is tracked in [#25](https://github.com/HardOnTech/HardOnToys/issues/25).
+Start with Bluetooth disconnected. Open Settings and choose **Try simulator**. Pick Slow ramp, Hold or Turn, or draw on the graph. Use Freeze and +20 ms to inspect playback, adjust feedback delay or simulate link loss and a 60 °C (140 °F) fault. Exit sim discards the temporary slots and settings. Reopen it for a fresh session. The simulator never connects to a device. Its orange line is delayed synthetic feedback. Physical verification is tracked in [#25](https://github.com/HardOnTech/HardOnToys/issues/25).
 
 ## Playback controls
 
@@ -137,13 +139,13 @@ The application ID remains `app.handy.phone.direct`. Use the same signing key as
 7. The red square **Stop** button sends a device Stop and pauses the loop.
    The app prepares the device again without starting motion. **Play**
    resumes the loop near its paused phase; touching the stroke area or tapping a
-   slot starts new playback. The fixed row above the graph has **Shuffle**, **Edging** and **Finish**,
-   followed by **Play** and **Stop** on your chosen side. The whole graph is touch-sensitive. Saved slots persist
+   slot starts new playback. The fixed playback row has **Shuffle**, **Edging** and **Finish**,
+   followed by **Play** and **Stop**. The whole graph is touch-sensitive. Saved slots persist
    across Stop, disconnect, and app restarts.
    **Disconnect** attempts Stop first. The header shows battery and thermometer
    icons with colour-coded values. Battery charge is amber at 10–20% and
-   red below 10%. The motor reading is amber at 60 °C and red at 70 °C.
-   The service requests Stop at 60 °C or when motor temperature is missing
+   red below 10%. The motor reading is amber at 60 °C (140 °F) and red at 70 °C (158 °F).
+   The service requests Stop at 60 °C (140 °F) or when motor temperature is missing
    or stale. After a thermal fault, let the motor cool and reconnect before
    resuming manually. This software check depends on Bluetooth and the
    device sensor. Keep the hardware Stop accessible.
@@ -208,7 +210,7 @@ further slot changes to avoid overwriting the existing library.
 
 The stroke surface keeps 40% of the space below the header and warning bar, with
 Shuffle, Edging, Finish, Play and Stop in a fixed row below the two rows of saved slots. Opening settings leaves the graph in place.
-Scroll above the graph to reach more controls. The blue circle on your chosen side
+Scroll Settings to reach more controls. The blue arrow handle on your chosen side
 matches the slider thumbs and shows the graph position, not a sensor measurement. The graph
 shows the latest 2.4 seconds of scheduled motion. Each outlined blue dot
 marks one acknowledged Bluetooth target at its transmitted whole-percent

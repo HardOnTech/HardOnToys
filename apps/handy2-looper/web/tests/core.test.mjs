@@ -14,6 +14,7 @@ const api = await build({
   write: false,
 });
 const {
+  motorReading,
   at,
   graphX,
   Slowdown,
@@ -132,6 +133,14 @@ test("failed or hot sensors prevent HSP playback", async () => {
     assert.ok(!calls.includes(863));
   }
 });
+test("display temperature follows regional preferences", () => {
+  assert.equal(motorReading(60, "en-US"), "140.0°F");
+  assert.equal(motorReading(60, "nl-NL"), "60,0°C");
+  assert.equal(motorReading(60, "en-GB"), "60.0°C");
+  assert.equal(motorReading(60, "en-US-u-mu-celsius"), "60.0°C");
+  assert.equal(motorReading(60, "en-GB-u-mu-fahrenhe"), "140.0°F");
+  assert.equal(motorReading(60, "en-GB-u-rg-uszzzz"), "140.0°F");
+});
 test("one self-contained release file", async () => {
   const a = await readFile("dist/index.html", "utf8");
   const { version } = JSON.parse(await readFile("package.json"));
@@ -146,7 +155,11 @@ test("one self-contained release file", async () => {
   assert.doesNotMatch(
     a
       .replaceAll('href="' + logo + '"', "")
-      .replaceAll('src="' + logo + '"', ""),
+      .replaceAll('src="' + logo + '"', "")
+      .replace(
+        /url\(["']?data:image\/svg\+xml;base64,[A-Za-z0-9+/=]+["']?\)/g,
+        "",
+      ),
     /<script[^>]+src=|<link[^>]+href=|<img[^>]+src=|@import\s|url\(/i,
   );
 });

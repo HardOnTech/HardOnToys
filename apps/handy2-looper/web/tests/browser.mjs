@@ -6,6 +6,7 @@ const browser = await chromium.launch({
 });
 try {
   const page = await browser.newPage({
+    locale: "en-US",
     viewport: { width: 390, height: 844 },
     hasTouch: true,
   });
@@ -103,6 +104,17 @@ try {
   await page.tap("#leftHand");
   await page.reload();
   const bounds = (id) => page.locator(id).boundingBox();
+  const checkScrollSide = async (side) => {
+    const direction = (selector) =>
+      page
+        .locator(selector)
+        .evaluate((node) => getComputedStyle(node).direction);
+    for (const selector of ["#settingsScroll", "article", "#notice"])
+      assert.equal(await direction(selector), side);
+    for (const selector of ["#speed", "#settings", "article p:first-of-type"])
+      assert.equal(await direction(selector), "ltr");
+  };
+  await checkScrollSide("rtl");
   const checkDock = async () => {
     const graph = await box();
     const tiles = await page
@@ -116,11 +128,22 @@ try {
       Math.max(48, page.viewportSize().height * 0.07),
     );
     assert.ok(tiles.every((b) => Math.abs(b.height - expected) < 1));
-    assert.ok(Math.abs(tiles[0].x - graph.x) < 1);
-    assert.ok(Math.abs(tiles[9].right - graph.x - graph.width) < 1);
+    const wide = page.viewportSize().width > page.viewportSize().height;
+    const pane = wide ? await bounds("#panel") : graph;
+    assert.ok(Math.abs(tiles[0].x - pane.x) < 1);
+    assert.ok(Math.abs(tiles[9].right - pane.x - pane.width) < 1);
     const stop = await bounds("#stop");
     assert.ok(tiles[9].bottom <= stop.y);
-    assert.ok(Math.abs(stop.y + stop.height - graph.y) < 1);
+    if (wide) {
+      const speed = await bounds("#speedPanel"),
+        hint = await bounds("#slotHint");
+      assert.ok(
+        Math.abs(speed.x - graph.x) < 1 && hint.y + hint.height <= graph.y,
+      );
+      assert.ok(Math.abs(stop.y + stop.height - graph.y - graph.height) < 1);
+      assert.ok(Math.abs(pane.width - graph.width) < 1);
+      assert.ok(graph.height > 110);
+    } else assert.ok(Math.abs(stop.y + stop.height - graph.y) < 1);
     assert.ok(stop.height >= (page.viewportSize().height <= 540 ? 53 : 67));
   };
   await checkDock();
@@ -131,13 +154,28 @@ try {
   await checkDock();
   assert.ok((await box()).height > 75);
   await page.uncheck("#leftHand");
+  await checkScrollSide("ltr");
   await checkDock();
   assert.ok((await box()).x > (await bounds("#panel")).x);
   assert.ok((await bounds("#stop")).x + (await bounds("#stop")).width <= 640);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.click("summary");
   assert.deepEqual(await box(), initial);
-  await page.locator("#panel").evaluate((p) => (p.scrollTop = p.scrollHeight));
+  const dockBounds = () =>
+    Promise.all(["#speedPanel", "#slotHint", "#slots"].map(bounds));
+  const anchored = await dockBounds();
+  const scrollHandle = page.locator("#settingsScrollRail .scrollHandle");
+  assert.ok(await scrollHandle.isVisible());
+  await scrollHandle.press("End");
+  assert.ok(
+    await page.locator("#settingsScroll").evaluate((v) => v.scrollTop > 0),
+  );
+  await scrollHandle.press("Home");
+  assert.equal(anchored[0].y + anchored[0].height + 3, anchored[1].y);
+  await page
+    .locator("#settingsScroll")
+    .evaluate((p) => (p.scrollTop = p.scrollHeight));
+  assert.deepEqual(await dockBounds(), anchored);
   await checkDock();
   await page.click("#options");
   await page.click("#options");
@@ -253,7 +291,7 @@ try {
   await page.waitForFunction(
     () =>
       document.querySelector("#status").textContent === "Ready" &&
-      document.body.innerText.includes("24.0°C"),
+      document.body.innerText.includes("75.2°F"),
   );
   if (process.env.READY_PREVIEW)
     await page.screenshot({ path: process.env.READY_PREVIEW });

@@ -11,6 +11,9 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 
+internal fun scrollbarSide(leftHand: Boolean) =
+    if (leftHand) View.SCROLLBAR_POSITION_LEFT else View.SCROLLBAR_POSITION_RIGHT
+
 /** The help page is local. Only headings and bold text need styling in the manual. */
 internal class UserManual(context: Context) : ScrollView(context) {
     private val emphasis = Regex("""\*\*(.+?)\*\*""")

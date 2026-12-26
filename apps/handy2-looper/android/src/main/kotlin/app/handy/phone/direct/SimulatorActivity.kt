@@ -26,6 +26,7 @@ class SimulatorActivity : Activity() {
     private lateinit var buttons: LinearLayout
     private lateinit var panel: LinearLayout
     private lateinit var root: LinearLayout
+    private lateinit var speedArea: LinearLayout
     private lateinit var stage: LinearLayout
     private lateinit var dock: SlotDock
     private lateinit var speed: SeekBar
@@ -71,20 +72,25 @@ class SimulatorActivity : Activity() {
         return button
     }
 
-    private fun toggle(name: String, initial: Boolean, change: (Boolean) -> Unit): CheckBox {
+    private fun toggle(name: String, initial: Boolean, parent: LinearLayout = panel, change: (Boolean) -> Unit): CheckBox {
         val box = CheckBox(this)
         box.text = name
         box.isChecked = initial
         box.setOnClickListener { change(box.isChecked); refresh() }
-        panel.addView(box)
+        parent.addView(box)
         return box
     }
 
     private fun slider(name: String, bounds: IntRange, initial: Int,
-                       format: (Int) -> String, set: (Int) -> Unit): SeekBar {
+                       format: (Int) -> String, parent: LinearLayout = panel, set: (Int) -> Unit): SeekBar {
         val label = TextView(this)
-        panel.addView(label)
+        val group = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        parent.addView(group)
+        group.addView(label)
         val bar = SeekBar(this)
+        bar.useHandle()
+        bar.id = View.generateViewId()
+        label.labelFor = bar.id
         bar.contentDescription = name
         bar.min = bounds.first
         bar.max = bounds.last
@@ -105,7 +111,7 @@ class SimulatorActivity : Activity() {
                 if (view === speed) lab.auto.endDrag(lab.clock.toLong())
             }
         })
-        panel.addView(bar, LinearLayout.LayoutParams(-1, dp(44)))
+        group.addView(bar, LinearLayout.LayoutParams(-1, dp(44)))
         return bar
     }
 
@@ -129,7 +135,9 @@ class SimulatorActivity : Activity() {
         root = LinearLayout(this)
         shell.addView(root, LinearLayout.LayoutParams(-1, 0, 1f))
         val scroll = ScrollView(this)
-        root.addView(scroll)
+        val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(column)
+        column.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         scroll.addView(panel)
         stage = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -156,12 +164,22 @@ class SimulatorActivity : Activity() {
         freeze = action(actions, "Freeze") { lab.frozen = !lab.frozen }
         action(actions, "+20 ms") { if (lab.frozen) lab.step() }
         action(actions, "Link loss") { lab.stop("Link lost") }
-        action(actions, "60 °C") { lab.stop("60 °C fault") }
-        speed = slider("Speed", 25..200, 100, { "${it / 100.0}×" }) {
+        action(actions, motorReading(60.0)) { lab.stop("${motorReading(60.0)} fault") }
+        val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        speedArea = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+            addView(row)
+            addView(TextView(context).apply { text = "Draw to save · Simulator only" })
+        }
+        column.addView(speedArea)
+        val speedGroup = LinearLayout(this)
+        row.addView(speedGroup, LinearLayout.LayoutParams(0, -2, 1f))
+        speed = slider("Loop speed", 25..200, 100, { "${it / 100.0}×" }, speedGroup) {
             lab.cancelEffect()
             lab.motion.setLoopSpeedPercent(lab.auto.setManual(it, lab.clock.toLong()))
         }
-        automatic = toggle("Auto", false) {
+        automatic = toggle("Auto", false, row) {
             lab.cancelEffect()
             lab.auto.setEnabled(it, lab.clock.toLong())
         }
@@ -198,6 +216,22 @@ class SimulatorActivity : Activity() {
         val wide = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         root.orientation = if (wide) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
         root.layoutDirection = if (wide && leftHand) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+        val column = root.getChildAt(0) as LinearLayout
+        column.getChildAt(0).verticalScrollbarPosition = scrollbarSide(leftHand)
+        if ((dock.parent === column) != wide) {
+            (dock.parent as LinearLayout).removeView(dock)
+            (buttons.parent as LinearLayout).removeView(buttons)
+            (speedArea.parent as LinearLayout).removeView(speedArea)
+            if (wide) {
+                column.addView(dock)
+                column.addView(buttons)
+                stage.addView(speedArea, 0)
+            } else {
+                column.addView(speedArea)
+                stage.addView(dock, 0)
+                stage.addView(buttons, 1)
+            }
+        }
         panel.layoutDirection = View.LAYOUT_DIRECTION_LTR
         buttons.layoutDirection = if (leftHand) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         for (i in 0..1) root.getChildAt(i).layoutParams =
@@ -296,6 +330,7 @@ class SimulatorActivity : Activity() {
     }
 
     private inner class Trace : View(this@SimulatorActivity) {
+        private val handle = getDrawable(R.drawable.motion_handle)!!
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             strokeWidth = dp(2).toFloat()
             textSize = dp(13).toFloat()
@@ -350,8 +385,10 @@ class SimulatorActivity : Activity() {
             }
             paint.color = LooperColors.blue
             for (p in samples) point(p.timeMs, p.position, p.paused)
-            canvas.drawCircle(if (leftHand) dp(20).toFloat() else width - dp(20).toFloat(),
-                ((1 - lab.history.position()) * height).toFloat(), dp(14).toFloat(), paint)
+            val radius = minOf(dp(16).toFloat(), height / 2f)
+            val y = ((1 - lab.history.position()) * height).toFloat()
+            handle.drawVertical(canvas, if (leftHand) dp(20).toFloat() else width - dp(20).toFloat(),
+                y.coerceIn(radius, height - radius), radius)
             paint.color = 0xffffb454.toInt()
             prior = false
             for (p in lab.history.measurements()) point(p.timeMs, p.position, false)
