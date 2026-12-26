@@ -4,7 +4,7 @@ Independent, open-source apps for adults who use connected devices. Each app inc
 
 ## Available apps
 
-### [Handy2 Looper](apps/handy2-looper/README.md)
+### <img src="apps/handy2-looper/android/docs/images/looper-icon.png" width="48" alt="" align="absmiddle"> [Handy2 Looper](apps/handy2-looper/README.md)
 
 **Supported platforms** · [Android](apps/handy2-looper/android/README.md) and [Web](apps/handy2-looper/web/README.md) · Experimental
 
@@ -19,10 +19,12 @@ Both screenshots use synthetic data. [Compare features and browser compatibility
 
 **Getting started without a development setup**
 
-The first signed Android installer and hosted web preview are still in testing. No public download is available yet. Once published, choose an option below.
+[Open Web preview](https://hardontech.github.io/HardOnToys/handy2-looper/) · [Download standalone HTML](https://github.com/HardOnTech/HardOnToys/releases/download/handy2-looper-web-v0.1.0-beta.1/handy2-looper-0.1.0-beta.1.html) · [Checksums and release notes](https://github.com/HardOnTech/HardOnToys/releases/tag/handy2-looper-web-v0.1.0-beta.1)
 
-- **Android** — Open [Releases](https://github.com/HardOnTech/HardOnToys/releases) on your phone, expand **Assets** and download the Handy2 Looper **.apk**. The native app includes a notification Stop control. Both development builds include Edging, Finish and an offline simulator.
-- **Web** — Open the hosted page in Edge or Chrome on Android. In Edge, use **☰ → Install app** when offered. Try the simulator without connecting hardware. [Windows Bluetooth is under investigation](https://github.com/HardOnTech/HardOnToys/issues/33).
+**Experimental Web preview for adults.** Start with **☰ → Try simulator**. Physical Stop, range transitions and some browser combinations still need supervised testing.
+
+- **Android** — The signed APK is still pending. For now, use the Web preview without installing an APK. The native app includes a notification Stop control. Both development builds include Edging, Finish and an offline simulator.
+- **Web** — Open [Handy2 Looper](https://hardontech.github.io/HardOnToys/handy2-looper/) in Edge or Chrome on Android. In Edge, use **☰ → Install app** when offered. Try the simulator without connecting hardware. [Windows Bluetooth is under investigation](https://github.com/HardOnTech/HardOnToys/issues/33).
 
 **Before connecting**, read the [safety guide and disclaimer](apps/handy2-looper/docs/SAFETY.md) and [device requirements](apps/handy2-looper/docs/device-requirements.md). Touching the graph, selecting a loop or tapping Shuffle can start movement immediately. Locate Stop and keep the physical control within reach. Use at your own risk.
 

@@ -1,4 +1,4 @@
-# Slow motion on Handy2 Looper
+# <img src="../android/docs/images/looper-icon.png" width="48" alt="" align="absmiddle"> Slow motion on Handy2 Looper
 
 **Finding:** A straight command can still produce an early stop. In all six captures the regulator cut drive before the scheduled reversal or end of the run. The lowest repeatable smooth speed remains unknown.
 

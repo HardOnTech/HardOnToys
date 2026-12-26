@@ -1,4 +1,4 @@
-# Preparing Handy2 Looper releases
+# <img src="../images/looper-icon.png" width="48" alt="" align="absmiddle"> Preparing Handy2 Looper releases
 
 Keep one Markdown file per version in the app’s own docs/releases folder. Use `# Handy2 Looper` as the first line. Put `Android · <version>` on the next nonblank line. Use level-two headings for **TL;DR**, **Features**, **Fixes**, **Breaking changes** and **Included pull requests**. In combined notes, give each app its own level-one heading and repeat these sections under it. Summarize the user impact first. Link each PR included since the previous Android tag and describe its contribution. Use “None” for an empty section. Keep unresolved issues separate from verified fixes. Copy these notes into the matching GitHub Release.
 

@@ -1,4 +1,4 @@
-# Safety and disclaimer
+# <img src="../android/docs/images/looper-icon.png" width="48" alt="" align="absmiddle"> Safety and disclaimer
 
 **Experimental software for adults. Use at your own risk.** A connected device can move unexpectedly, travel farther than anticipated, overheat or continue moving after a connection fails. These failures can cause injury or property damage.
 
