@@ -121,6 +121,24 @@ try {
   await page.click("#freeze");
   await page.click("#step");
   assert.equal(await page.textContent("#status"), "Playing");
+  await page.click("#edge");
+  assert.equal(await page.textContent("#edge"), "Cancel");
+  await page.click("#edge");
+  assert.equal(await page.textContent("#edge"), "Edging");
+  await page.click("#edge");
+  await page.click("#finish");
+  assert.equal(await page.textContent("#finish"), "Easing");
+  assert.equal(await page.isDisabled("#speed"), true);
+  await page.click("#freeze");
+  await page.waitForFunction(
+    () => document.querySelector("#status").textContent === "Paused",
+    null,
+    { timeout: 8500 },
+  );
+  assert.equal(await page.inputValue("#speed"), "25");
+  assert.equal(await page.isDisabled("#speed"), false);
+  await page.click("#play");
+  await page.click("#edge");
   await page.click("#hot");
   await page.waitForFunction(
     () => document.querySelector("#status").textContent === "Fault",
