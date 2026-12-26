@@ -55,62 +55,68 @@
       </div>
       <div id="notice" role="alert"></div>
       <div id="panel">
-        <section id="speedPanel"></section>
-        <section id="settings" hidden>
-          <button hidden id="install" aria-controls="installGuide">
-            Install app
-          </button>
-          <p id="installGuide" hidden></p>
-          <p id="installStatus" role="status"></p>
-          <button id="simulate">Try simulator</button>
-          <section id="lab" hidden>
-            <p>
-              No hardware commands. Blue shows targets, orange shows simulated
-              feedback. This model cannot verify physical safety. Slots here are
-              temporary.
-            </p>
-            <div class="examples">
-              <button id="sweep">Slow ramp</button
-              ><button id="hold">Hold</button><button id="turn">Turn</button>
-            </div>
-            <label class="control"
-              >Feedback delay <output id="delayLabel">120 ms</output
-              ><input
-                id="delay"
-                type="range"
-                min="0"
-                max="800"
-                value="120"
-                step="20"
-            /></label>
-            <div class="examples">
-              <button id="freeze">Freeze</button
-              ><button id="step">+20 ms</button
-              ><button id="lost">Link loss</button
-              ><button id="hot">60 °C</button>
-            </div>
+        <div id="settingsScroll">
+          <section id="settings" hidden>
+            <button hidden id="install" aria-controls="installGuide">
+              Install app
+            </button>
+            <p id="installGuide" hidden></p>
+            <p id="installStatus" role="status"></p>
+            <button id="simulate">Try simulator</button>
+            <section id="lab" hidden>
+              <p>
+                No hardware commands. Blue shows targets, orange shows simulated
+                feedback. This model cannot verify physical safety. Slots here
+                are temporary.
+              </p>
+              <div class="examples">
+                <button id="sweep">Slow ramp</button
+                ><button id="hold">Hold</button><button id="turn">Turn</button>
+              </div>
+              <label class="control"
+                >Feedback delay <output id="delayLabel">120 ms</output
+                ><input
+                  id="delay"
+                  type="range"
+                  min="0"
+                  max="800"
+                  value="120"
+                  step="20"
+              /></label>
+              <div class="examples">
+                <button id="freeze">Freeze</button
+                ><button id="step">+20 ms</button
+                ><button id="lost">Link loss</button
+                ><button id="hot">60 °C (140 °F)</button>
+              </div>
+            </section>
+            <div id="basic"></div>
+            <details id="advanced">
+              <summary>Advanced</summary>
+              <div id="tuning"></div>
+              <p id="version"></p>
+            </details>
           </section>
-          <div id="basic"></div>
-          <details id="advanced">
-            <summary>Advanced</summary>
-            <div id="tuning"></div>
-            <p id="version"></p>
-          </details>
-        </section>
-        <div class="hint" id="slotHint" aria-live="polite">
-          Draw to save · Blue = Play · Hold to clear
         </div>
+        <div id="slots"></div>
+        <nav>
+          <button id="shuffle">Shuffle</button><button id="edge">Edging</button
+          ><button id="finish">Finish</button><button id="play">▶ Play</button
+          ><button class="stop" id="stop">■ Stop</button>
+        </nav>
       </div>
-      <div id="slots"></div>
-      <nav>
-        <button id="shuffle">Shuffle</button><button id="edge">Edging</button
-        ><button id="finish">Finish</button><button id="play">▶ Play</button
-        ><button class="stop" id="stop">■ Stop</button>
-      </nav>
-      <canvas
-        aria-label="Drag up or down to record and lift to loop"
-        id="graph"
-      ></canvas>
+      <div id="motionPane">
+        <div id="speedGroup">
+          <section id="speedPanel"></section>
+          <div class="hint" id="slotHint" aria-live="polite">
+            Draw to save · Blue = Play · Hold to clear
+          </div>
+        </div>
+        <canvas
+          aria-label="Drag up or down to record and lift to loop"
+          id="graph"
+        ></canvas>
+      </div>
       <dialog id="manual">
         <header>
           <b>Handy2 Looper</b
@@ -172,14 +178,18 @@
           </p>
           <h2>Hand and orientation</h2>
           <p>
-            Two rows of saved slots, the taller playback row and the thumb graph
-            stay together at the bottom. Only the settings and speed controls
-            scroll. Choose Left-handed in Settings to move Stop and the marker
-            to the left. New samples appear beside your thumb. Older samples
-            move right in left-handed mode and left in right-handed mode. Both
-            the blue targets and orange measurements follow this direction.
-            Rotate for side-by-side controls. Resizing during a drag discards
-            that recording.
+            In portrait, two rows of saved slots, the taller playback row and
+            the thumb graph stay together at the bottom. Loop speed and Auto
+            stay together above the slot hint while Settings scrolls separately.
+            Inset arrows show which way to drag each handle. Choose Left-handed
+            in Settings to move the marker and vertical scrollbars to the left
+            and reverse the buttons. New samples appear beside your thumb. Older
+            samples move right in left-handed mode and left in right-handed
+            mode. Both the blue targets and orange measurements follow this
+            direction. In landscape, your thumb side holds Loop speed, Auto, the
+            recording hint and the graph. The other half holds Settings, slots
+            and playback buttons. Left-handed mode swaps the halves. Resizing
+            during a drag discards that recording.
           </p>
           <h2>Reading the graph</h2>
           <p>
@@ -207,11 +217,13 @@
           </p>
           <h2>Stop and recovery</h2>
           <p>
-            Press Stop or Escape before leaving. The app requests Stop if
-            hidden, disconnected or at 60 °C or missing motor temperature. A
-            frozen tab, lost radio link or closing browser may prevent delivery.
-            Use physical Stop if motion continues. Reconnect manually after a
-            fault.
+            In landscape, Stop is at the bottom of the button panel, nearest the
+            graph. Press Stop or Escape before leaving. The browser locale sets
+            °C or °F. The app requests Stop when hidden or disconnected, when
+            motor readings are missing or when the motor reaches 60 °C (140 °F).
+            A frozen tab, lost radio link or closing browser may prevent
+            delivery. Use physical Stop if motion continues. Reconnect manually
+            after a fault.
           </p>
           <p>
             Recordings and controls stay in this browser. Clearing site data

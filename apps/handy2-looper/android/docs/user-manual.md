@@ -2,7 +2,7 @@
 
 ## Before you start
 
-**Stop is on your chosen side above the graph.** Touching any part of the graph can start movement immediately, including the lower-left corner where Stop used to be.
+In portrait, **Stop** is above the graph. In landscape, **Stop** is at the bottom of the button panel, nearest the graph. Touching any part of the graph can start movement immediately, including the lower-left corner where Stop used to be.
 
 For your first test, secure the device, leave it unloaded and clear the full travel path. Keep the physical Stop control within reach. Use factory settings. You do not need to enable overclocking.
 
@@ -12,7 +12,9 @@ For your first test, secure the device, leave it unloaded and clear the full tra
 
 ## Using either thumb
 
-Turn on **Left-handed** in Settings to move Stop and the graph marker to the left. The default is right-handed. New samples appear beside your thumb. Older samples move right in left-handed mode and left in right-handed mode. Both the blue targets and orange measurements follow this direction. Rotate to put playback and the graph on your chosen side, with settings on the opposite side. Two rows of saved slots, the taller playback row and the thumb graph stay together at the bottom. Only the settings and speed controls scroll. Changing sides or rotating during a drag discards that recording. Keep your thumb off the graph until you are ready for movement. Drag up or down on the graph to guide the device, then lift your thumb to repeat the motion.
+Turn on **Left-handed** in Settings to move the graph marker and vertical scrollbars to the left and reverse the playback buttons. The default is right-handed. New samples appear beside your thumb. Older samples move right in left-handed mode and left in right-handed mode. Both the blue targets and orange measurements follow this direction. In landscape, your thumb side holds Loop speed, Auto, the recording hint and the graph. The other half holds Settings, slots and playback buttons. Left-handed mode swaps the halves. In portrait, two rows of saved slots, the taller playback row and the thumb graph stay together at the bottom. Loop speed and Auto stay together above the slot hint while Settings scrolls separately. Inset arrows show which way to drag each handle, including the scrollbar.
+
+Motor readings use the temperature unit in your regional settings when available. Otherwise, a US region uses °F and other regions use °C. The stop threshold stays at 60 °C (140 °F). Changing sides or rotating during a drag discards that recording. Keep your thumb off the graph until you are ready for movement. Drag up or down on the graph to guide the device, then lift your thumb to repeat the motion.
 
 ## Connect your device
 
@@ -24,11 +26,11 @@ We tested the Handy2 Pro with firmware 4.4.0. The standard Handy2 is unverified.
 
 ## Offline simulator
 
-Start with Bluetooth disconnected. Open Settings and choose **Try simulator**. Pick Slow ramp, Hold or Turn, or draw on the graph. Use Freeze and +20 ms to inspect playback, adjust feedback delay or simulate link loss and a 60 °C fault. Exit sim discards the temporary slots and settings. Reopen it for a fresh session. The simulator never connects to a device. Its orange line is delayed synthetic feedback. The simulator pauses when you leave it. Live device playback can continue in the background.
+Start with Bluetooth disconnected. Open Settings and choose **Try simulator**. Pick Slow ramp, Hold or Turn, or draw on the graph. Use Freeze and +20 ms to inspect playback, adjust feedback delay or simulate link loss and a 60 °C (140 °F) fault. Exit sim discards the temporary slots and settings. Reopen it for a fresh session. The simulator never connects to a device. Its orange line is delayed synthetic feedback. The simulator pauses when you leave it. Live device playback can continue in the background.
 
 ## Playback controls
 
-The row above the graph stays in place while you scroll. From the right thumb side you reach Stop, Play, Finish, Edging and Shuffle. Left-handed mode reverses the row. When Ready, Play starts the blue slot from the beginning. This is the last played saved loop, or the first available slot if that loop is missing. With no saved loops, draw one first. If the blue slot shows …, wait for smoothing and then press Play.
+The playback row stays in place while you scroll. From the right thumb side you reach Stop, Play, Finish, Edging and Shuffle. Left-handed mode reverses the row. When Ready, Play starts the blue slot from the beginning. This is the last played saved loop, or the first available slot if that loop is missing. With no saved loops, draw one first. If the blue slot shows …, wait for smoothing and then press Play.
 
 **Shuffle** can start playback immediately. It picks a prepared loop at random. During playback it chooses the next loop at each cycle boundary. With one available loop, it repeats that loop. The button turns blue while Shuffle is on. Tap it again to keep repeating the current loop. Use Stop to pause motion.
 
@@ -69,17 +71,17 @@ Edging and Finish turn off Auto for this session and leave saved preferences and
 
 ## Read the graph and header
 
-**The large blue circle** on your chosen side shows the graph position. It matches the slider thumbs. Use the orange trace to see sensor readings.
+**The blue up/down handle** on your chosen side shows the graph position. It matches the slider thumbs. Use the orange trace to see sensor readings.
 
 **Small blue dots** mark acknowledged Bluetooth targets. They may be ahead of the physical slider. Grey dots extend the last target during pauses. The graph shows about 2.4 seconds of scheduled motion.
 
 **Orange** shows measured positions when enabled. Gaps mean readings were unavailable. Do not rely on the graph to decide whether the device has stopped.
 
-**Battery and temperature** appear beside the status. The temperature is the motor reading, not the surface temperature. The app requests Stop at 60 °C or when required temperature readings are missing or stale. A lost connection can prevent delivery.
+**Battery and temperature** appear beside the status. The temperature is the motor reading, not the surface temperature. The app requests Stop at 60 °C (140 °F) or when required temperature readings are missing or stale. A lost connection can prevent delivery.
 
 ## Settings
 
-Tap **☰** to open or close settings. The button turns blue while open. Tap **Advanced** for more controls. Its button also turns blue when expanded. Swipe vertically inside the settings list or drag the scrollbar on the right. In portrait, the graph keeps about 40% of the space below the header and warning bar. Dragging on the graph controls motion.
+Tap **☰** to open or close settings. The button turns blue while open. Tap **Advanced** for more controls. Its button also turns blue when expanded. Swipe vertically inside the settings list or drag the scrollbar on your chosen side. In portrait, the graph keeps about 40% of the space below the header and warning bar. Dragging on the graph controls motion.
 
 New installations start at 1.00× speed, full travel, top selected and Auto off. The app saves your stroke range, top or bottom choice, manual loop speed, Auto and Advanced settings on this phone. Auto starts a new ramp when playback resumes. Restoring settings does not start playback.
 

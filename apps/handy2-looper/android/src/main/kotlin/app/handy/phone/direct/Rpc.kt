@@ -216,7 +216,7 @@ object Rpc {
         }
         if (celsius >= MOTOR_STOP_C) {
             throw IllegalStateException(
-                String.format(java.util.Locale.ROOT, "Motor auto-stop at %.1f C", celsius)
+                "Motor auto-stop at ${motorReading(celsius)}"
             )
         }
     }

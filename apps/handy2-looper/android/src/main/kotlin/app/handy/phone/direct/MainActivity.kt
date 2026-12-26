@@ -358,28 +358,31 @@ class MainActivity : Activity() {
             ScrollView(this).apply {
                 isFillViewport = true
                 isVerticalScrollBarEnabled = false
-                setPadding(0, 0, scrollWidth, 0)
                 addView(controls)
             }
-        // Keep 40% of the space below the header for thumb travel, regardless
-        // of settings height. Only the controls above playback and slots scroll.
+        // Reserve up to 40% below the header for thumb travel, regardless
+        // of settings height. Only Settings scrolls.
         val controlsArea =
-            object : FrameLayout(this) {
+            object : LinearLayout(this) {
                 override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
                     val available = MeasureSpec.getSize(heightMeasureSpec)
-                    val strokeHeight = available * 2 / 5
+                    val remaining = available - transportSize - dock.dockHeight()
+                    val strokeHeight = minOf(available * 2 / 5, (remaining - dp(156)).coerceAtLeast(dp(84)))
                     val viewport =
                         if (panes.orientation == LinearLayout.HORIZONTAL) available
-                        else (available - strokeHeight - transportSize - dock.dockHeight()).coerceAtLeast(0)
+                        else (remaining - strokeHeight).coerceAtLeast(0)
                     super.onMeasure(
                         widthMeasureSpec,
                         MeasureSpec.makeMeasureSpec(viewport, MeasureSpec.EXACTLY),
                     )
                 }
             }
-        controlsArea.addView(top, FrameLayout.LayoutParams(-1, -1))
+        controlsArea.orientation = LinearLayout.VERTICAL
+        val viewport = FrameLayout(this)
+        controlsArea.addView(viewport, LinearLayout.LayoutParams(-1, 0, 1f))
+        viewport.addView(top, FrameLayout.LayoutParams(-1, -1))
         val scrollThumb = ScrollThumb(top, controls)
-        controlsArea.addView(scrollThumb, FrameLayout.LayoutParams(scrollWidth, -1, Gravity.RIGHT))
+        viewport.addView(scrollThumb, FrameLayout.LayoutParams(scrollWidth, -1))
         top.setOnScrollChangeListener({ view, x, y, oldX, oldY -> scrollThumb.invalidate() })
         controls.addOnLayoutChangeListener({
             view,
@@ -455,10 +458,15 @@ class MainActivity : Activity() {
             top.smoothScrollTo(0, 0)
         }
         loopSpeedLabel = TextView(this)
-        controls.addView(loopSpeedLabel)
+        val speedGroup = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+        }
+        controlsArea.addView(speedGroup)
+        speedGroup.addView(loopSpeedLabel)
         val speedRow = LinearLayout(this)
         speedRow.setGravity(Gravity.CENTER_VERTICAL)
-        controls.addView(speedRow, LinearLayout.LayoutParams(-1, -2, 0.5f))
+        speedGroup.addView(speedRow, LinearLayout.LayoutParams(-1, -2))
         speedRamp = CheckBox(this)
         speedRamp.setText("Auto")
         speedRamp.setContentDescription("Automatically increase loop speed to 2 times")
@@ -471,6 +479,8 @@ class MainActivity : Activity() {
         })
         loopSpeed = SeekBar(this)
         enlargeThumb(loopSpeed)
+        loopSpeed.id = View.generateViewId()
+        loopSpeedLabel.labelFor = loopSpeed.id
         loopSpeed.setMax(175)
         loopSpeed.setProgress(75)
         loopSpeed.setEnabled(false)
@@ -502,6 +512,8 @@ class MainActivity : Activity() {
         advanced.addView(smoothingLabel)
         smoothingStrength = SeekBar(this)
         enlargeThumb(smoothingStrength)
+        smoothingStrength.id = View.generateViewId()
+        smoothingLabel.labelFor = smoothingStrength.id
         smoothingStrength.setMax(100)
         smoothingStrength.setProgress(100)
         smoothingStrength.setEnabled(false)
@@ -525,6 +537,8 @@ class MainActivity : Activity() {
         advanced.addView(reductionLabel)
         reduction = SeekBar(this)
         enlargeThumb(reduction)
+        reduction.id = View.generateViewId()
+        reductionLabel.labelFor = reduction.id
         reduction.setMax(200)
         reduction.setProgress(PlaybackSettings.DEFAULT_REDUCTION)
         reduction.setEnabled(false)
@@ -548,6 +562,8 @@ class MainActivity : Activity() {
         advanced.addView(minimumSpeedLabel)
         minimumSpeed = SeekBar(this)
         enlargeThumb(minimumSpeed)
+        minimumSpeed.id = View.generateViewId()
+        minimumSpeedLabel.labelFor = minimumSpeed.id
         minimumSpeed.setMax(20)
         minimumSpeed.setProgress(0)
         minimumSpeed.setEnabled(false)
@@ -571,6 +587,8 @@ class MainActivity : Activity() {
         advanced.addView(bluetoothGapLabel)
         bluetoothGap = SeekBar(this)
         enlargeThumb(bluetoothGap)
+        bluetoothGap.id = View.generateViewId()
+        bluetoothGapLabel.labelFor = bluetoothGap.id
         bluetoothGap.setMax(BlePointReducer.progressFor(BlePointReducer.MAX_GAP_MS))
         bluetoothGap.setProgress(BlePointReducer.progressFor(PlaybackSettings.DEFAULT_INTERVAL))
         bluetoothGap.setEnabled(false)
@@ -603,6 +621,8 @@ class MainActivity : Activity() {
         strokeRangeRow.addView(strokeRangeTop)
         strokeRange = SeekBar(this)
         enlargeThumb(strokeRange)
+        strokeRange.id = View.generateViewId()
+        strokeRangeLabel.labelFor = strokeRange.id
         strokeRange.setMax(50)
         strokeRange.setProgress(50)
         strokeRange.setEnabled(false)
@@ -669,7 +689,7 @@ class MainActivity : Activity() {
         slotHint = help
         help.setText("Draw to save · Blue = Play · Hold to clear")
         help.setPadding(0, 8, 0, 12)
-        controls.addView(help)
+        speedGroup.addView(help)
         for (row in 0 until 2) {
             for (column in 0 until 5) {
                 val slot: Int = row * 5 + column
@@ -799,7 +819,9 @@ class MainActivity : Activity() {
                 return@setOnClickListener
             }
             if (stroke.pointer != -1) return@setOnClickListener
-            controlsArea.visibility = View.GONE
+            viewport.visibility = View.GONE
+            speedGroup.visibility = View.GONE
+            if (panes.orientation == LinearLayout.VERTICAL) controlsArea.visibility = View.GONE
             panes.layoutParams = LinearLayout.LayoutParams(-1, transportSize)
             dock.visibility = View.GONE
             strokeArea.visibility = View.GONE
@@ -808,11 +830,14 @@ class MainActivity : Activity() {
             random.visibility = View.INVISIBLE
             play.visibility = View.INVISIBLE
             settings.visibility = View.GONE
+            manual.verticalScrollbarPosition = scrollbarSide(leftHand)
             manual.visibility = View.VISIBLE
             helpButton.text = "×"
             helpButton.contentDescription = "Close user manual"
             closeHelp = {
                 manual.visibility = View.GONE
+                viewport.visibility = View.VISIBLE
+                speedGroup.visibility = View.VISIBLE
                 controlsArea.visibility = View.VISIBLE
                 panes.layoutParams = LinearLayout.LayoutParams(-1, 0, 1f)
                 dock.visibility = View.VISIBLE
@@ -843,9 +868,36 @@ class MainActivity : Activity() {
         fun arrange(wide: Boolean) {
             cancelGraphGesture()
             val side = if (leftHand) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+            top.setPadding(if (leftHand) scrollWidth else 0, 0, if (leftHand) 0 else scrollWidth, 0)
+            scrollThumb.layoutParams = FrameLayout.LayoutParams(
+                scrollWidth, -1, if (leftHand) Gravity.LEFT else Gravity.RIGHT
+            )
+            status.verticalScrollbarPosition = scrollbarSide(leftHand)
             playbackRow.layoutDirection = side
             panes.layoutDirection = side
             controlsArea.layoutDirection = View.LAYOUT_DIRECTION_LTR
+            val buttonsParent = if (wide) controlsArea else motionPane
+            if (dock.parent !== buttonsParent) {
+                (dock.parent as LinearLayout).removeView(dock)
+                (playbackRow.parent as LinearLayout).removeView(playbackRow)
+                (speedGroup.parent as LinearLayout).removeView(speedGroup)
+                if (wide) {
+                    motionPane.addView(speedGroup, 0)
+                    controlsArea.addView(dock)
+                    controlsArea.addView(playbackRow)
+                } else {
+                    controlsArea.addView(speedGroup)
+                    motionPane.addView(dock, 0)
+                    motionPane.addView(playbackRow, 1)
+                }
+            }
+            if (closeHelp != null) controlsArea.visibility = if (wide) View.VISIBLE else View.GONE
+            val compact = wide && resources.configuration.screenHeightDp < 400
+            playbackRow.layoutParams = LinearLayout.LayoutParams(-1, if (compact) dp(55) else transportSize)
+            for (button in listOf(play, stop)) {
+                button.layoutParams = if (wide) LinearLayout.LayoutParams(0, -1, 1f)
+                    else LinearLayout.LayoutParams(dp(64), -1)
+            }
             panes.orientation = if (wide) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
             controlsArea.layoutParams =
                 if (wide) LinearLayout.LayoutParams(0, -1, 1f)
@@ -1087,7 +1139,7 @@ class MainActivity : Activity() {
         reading(
             temperature,
             "Motor temperature",
-            (if (valid) String.format(java.util.Locale.ROOT, "%.1f\u00b0C", c) else "\u2014"),
+            (if (valid) motorReading(c) else "\u2014"),
             (if (!valid) -1 else (if (c >= 70) 2 else (if (c >= Rpc.MOTOR_STOP_C) 1 else 0))),
         )
     }
@@ -1103,28 +1155,20 @@ class MainActivity : Activity() {
             ColorStateList.valueOf(if (enabled) color else LooperColors.button)
     }
 
-    private val thumbColor = LooperColors.blue
     private val thumbDiameter
         get() = dp(32)
 
     private fun enlargeThumb(bar: SeekBar) {
-        val thumb = GradientDrawable()
-        thumb.setShape(GradientDrawable.OVAL)
-        thumb.setSize(thumbDiameter, thumbDiameter)
-        thumb.setColor(thumbColor)
-        bar.setThumb(thumb)
-        bar.thumbTintList = ColorStateList.valueOf(thumbColor)
+        bar.useHandle()
         bar.progressTintList = ColorStateList.valueOf(LooperColors.mint)
         bar.progressBackgroundTintList = ColorStateList.valueOf(LooperColors.track)
-        bar.setThumbOffset(thumbDiameter / 2)
-        bar.setPadding(dp(16), 0, dp(16), 0)
         bar.setMinimumHeight(dp(48))
     }
 
     private inner class ScrollThumb : View {
         private val scroll: ScrollView
         private val content: View
-        private val paint: Paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val handle = getDrawable(R.drawable.scroll_handle)!!
         private var dragOffset: Float = 0f
 
         constructor(scroll: ScrollView, content: View) : super(this@MainActivity) {
@@ -1143,14 +1187,8 @@ class MainActivity : Activity() {
         }
 
         private fun thumbHeight(): Float {
-            val range: Int = scrollRange()
-            return Math.min(
-                (getHeight()).toFloat(),
-                Math.max(
-                    (dp(48)).toFloat(),
-                    (getHeight()).toFloat() * getHeight() / (getHeight() + range),
-                ),
-            )
+            val proportional = height.toFloat() * height / (height + scrollRange()).coerceAtLeast(1)
+            return minOf(maxOf(dp(52).toFloat(), proportional), height * 0.7f)
         }
 
         protected override fun onDraw(canvas: Canvas) {
@@ -1159,19 +1197,11 @@ class MainActivity : Activity() {
             if (range == 0) {
                 return
             }
-            var height: Float = thumbHeight()
+            val height = thumbHeight()
             val top: Float = (getHeight() - height) * scroll.getScrollY() / range
-            paint.setColor(LooperColors.blue)
-            val inset: Float = (getWidth() - dp(24)) / 2f
-            canvas.drawRoundRect(
-                inset,
-                top,
-                getWidth() - inset,
-                top + height,
-                (dp(12)).toFloat(),
-                (dp(12)).toFloat(),
-                paint,
-            )
+            val half = minOf(dp(12), (height / 3).toInt())
+            handle.setBounds(width / 2 - half, top.toInt(), width / 2 + half, (top + height).toInt())
+            handle.draw(canvas)
         }
 
         override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -1179,7 +1209,7 @@ class MainActivity : Activity() {
             if (range == 0) {
                 return false
             }
-            var height: Float = thumbHeight()
+            val height = thumbHeight()
             val travel: Float = getHeight() - height
             when (event.getActionMasked()) {
                 MotionEvent.ACTION_DOWN -> {
@@ -1575,6 +1605,7 @@ class MainActivity : Activity() {
     }
 
     private inner class StrokeView : View {
+        private val handle = getDrawable(R.drawable.motion_handle)!!
         private val paint: Paint = Paint(Paint.ANTI_ALIAS_FLAG)
         var history = StrokeHistory()
         private val caption = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -1736,10 +1767,9 @@ class MainActivity : Activity() {
                     py = y
                 }
             }
-            paint.color = thumbColor
             val y = (1 - history.position()).toFloat() * height
             val inset = minOf(thumbRadius, height / 2f)
-            canvas.drawCircle(trackX, y.coerceIn(inset, height - inset), thumbRadius, paint)
+            handle.drawVertical(canvas, trackX, y.coerceIn(inset, height - inset), thumbRadius)
             if (pointer >= 0) {
                 canvas.drawText(slotHint.text.toString(), width / 2f, dp(22).toFloat(), caption)
             }

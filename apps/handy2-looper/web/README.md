@@ -89,13 +89,15 @@ Unavailable buttons are dimmed. During playback, **Edging** waits 5–15, 15–4
 
 Disconnect first. Open Settings and select **Try simulator**. No Bluetooth device or permission is needed. A yellow graph label identifies simulation. Choose Slow ramp, Hold or Turn, or close settings and draw your own loops. The ten temporary slots start empty and support Shuffle. Exiting discards simulated recordings and restores the normal slots and settings.
 
-Blue points show simulated target positions. Orange shows a delayed copy of the input when Measured position is on. Adjust the delay, freeze playback and advance the clock by 20 ms at a time. Link loss and 60 °C exercise the fault and Stop path. Exit and re-enter to reset a fault. To use hardware, exit, connect explicitly and start a new action. Simulation cannot verify motor behavior, physical safety or radio performance.
+Blue points show simulated target positions. Orange shows a delayed copy of the input when Measured position is on. Adjust the delay, freeze playback and advance the clock by 20 ms at a time. Link loss and 60 °C (140 °F) exercise the fault and Stop path. Exit and re-enter to reset a fault. To use hardware, exit, connect explicitly and start a new action. Simulation cannot verify motor behavior, physical safety or radio performance.
 
 ![Simulated motion with feedback controls](docs/images/simulator.png)
 
 ## Using either thumb
 
-Turn on **Left-handed** in Settings to move Stop and the graph marker to the left. The default is right-handed. New samples appear beside your thumb. Older samples move right in left-handed mode and left in right-handed mode. Both the blue targets and orange measurements follow this direction. Rotate to put playback and the graph on your chosen side, with settings on the opposite side. Two rows of saved slots, the taller playback row and the thumb graph stay together at the bottom. Only the settings and speed controls scroll. Changing sides or rotating during a drag discards that recording. Choose outside simulation to save the preference.
+Turn on **Left-handed** in Settings to move the graph marker and vertical scrollbars to the left and reverse the playback buttons. The default is right-handed. New samples appear beside your thumb. Older samples move right in left-handed mode and left in right-handed mode. Both the blue targets and orange measurements follow this direction. In landscape, your thumb side holds Loop speed, Auto, the recording hint and the graph. The other half holds Settings, slots and playback buttons. Left-handed mode swaps the halves. In portrait, two rows of saved slots, the taller playback row and the thumb graph stay together at the bottom. Loop speed and Auto stay together above the slot hint while Settings scrolls separately. Inset arrows show which way to drag each handle, including the scrollbar.
+
+Motor readings use the temperature unit in your regional settings when available. Otherwise, a US region uses °F and other regions use °C. The stop threshold stays at 60 °C (140 °F). Changing sides or rotating during a drag discards that recording. Choose outside simulation to save the preference.
 
 ![Left-handed landscape simulation](docs/images/left-landscape.png)
 

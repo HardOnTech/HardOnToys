@@ -3,7 +3,7 @@ import { Slowdown } from "./slowdown";
 import { graphX } from "./motion";
 import { Simulator, examples } from "./simulator";
 import { Handy } from "./ble";
-import { motorLevel, chargeLevel } from "./health";
+import { motorLevel, chargeLevel, motorReading, motorStopC } from "./health";
 import {
   at,
   record,
@@ -14,6 +14,10 @@ import {
   valid,
   type Point,
 } from "./motion";
+import { addScrollHandle } from "./scroll";
+document
+  .querySelectorAll<HTMLElement>("#settingsScroll,article,#notice")
+  .forEach(addScrollHandle);
 declare const VERSION: string;
 const el = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
@@ -760,6 +764,7 @@ el("freeze").onclick = () => {
 el("step").onclick = () => {
   if (device instanceof Simulator && frozen) device.advance(20);
 };
+el("hot").textContent = motorReading(motorStopC);
 el("hot").onclick = () => {
   if (device instanceof Simulator) device.heat();
 };
@@ -820,7 +825,7 @@ el("options").onclick = () => {
   const panel = el("settings");
   panel.hidden = !panel.hidden;
   el("options").setAttribute("aria-expanded", String(!panel.hidden));
-  el("panel").scrollTop = 0;
+  el("settingsScroll").scrollTop = 0;
 };
 el("help").onclick = () => help.showModal();
 el("close").onclick = () => help.close();
@@ -963,7 +968,7 @@ function draw() {
     ctx.textAlign = "left";
     ctx.fillText("SIMULATION", 12, 20);
   }
-  const y = (v: number) => 14 + (1 - v) * (h - 28);
+  const y = (v: number) => 15 + (1 - v) * (h - 30);
   ctx.fillStyle = "#061325aa";
   ctx.fillRect(
     0,
@@ -1025,10 +1030,20 @@ function draw() {
       h / 2 - 10,
     );
   }
+  ctx.save();
+  ctx.translate(marker, y((end?.y ?? 50) / 100));
+  ctx.rotate(Math.PI / 2);
+  ctx.scale(30 / 32, 30 / 32);
+  ctx.translate(-16, -16);
   ctx.fillStyle = "#82c3ff";
-  ctx.beginPath();
-  ctx.arc(marker, y((end?.y ?? 50) / 100), 12, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.fill(new Path2D("M16 0C29 0 32 3 32 16S29 32 16 32 0 29 0 16 3 0 16 0Z"));
+  ctx.lineWidth = 2.5;
+  ctx.lineCap = ctx.lineJoin = "round";
+  ctx.strokeStyle = "#c6e6ff";
+  ctx.stroke(new Path2D("M13 12 8 17 13 22M19 12 24 17 19 22"));
+  ctx.strokeStyle = "#173b63";
+  ctx.stroke(new Path2D("M13 11 8 16 13 21M19 11 24 16 19 21"));
+  ctx.restore();
   if (touch) {
     ctx.textAlign = "center";
     ctx.font = "bold 14px system-ui";
@@ -1090,7 +1105,7 @@ function frame(t: number) {
             : "#b0c1db";
     el("charge").textContent = Number.isFinite(charge) ? charge + "%" : "—";
     el("temperature").textContent = Number.isFinite(temp)
-      ? temp.toFixed(1) + "°C"
+      ? motorReading(temp)
       : "—";
     el("motor").style.color = color(motorLevel(temp));
     el("battery").style.color = color(chargeLevel(charge));
