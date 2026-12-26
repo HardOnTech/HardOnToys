@@ -10,7 +10,7 @@ The Kotlin Android app stores up to ten loops locally. It communicates directly 
 
 > **Use at your own risk.** Unexpected motion or loss of control can cause injury or damage. To the fullest extent allowed by law, the authors and maintainers accept no liability for injury or damage and do not provide hardware repair, replacement or reimbursement. Read the [safety disclaimer](../docs/SAFETY.md) and [Handy's overclocking warning](https://intercom.help/ohdoki/en/articles/12084133-how-to-overclock-your-handy-2) before experimenting.
 
-[Device requirements and firmware settings](../docs/device-requirements.md) · [Motion Lab results](../docs/motion-lab.md) · [Tracking issue](https://github.com/HardOnTech/HardOnToys/issues/1)
+[Device requirements and firmware settings](../docs/device-requirements.md) · [Motion Lab results](../docs/motion-lab.md) · [Compare Android and Web](../README.md#compare-platforms) · [Web guide](../web/README.md)
 
 ## Install on your Android phone
 
@@ -37,29 +37,35 @@ Tap **?** for the [offline manual](docs/user-manual.md). Opening help leaves pla
 
 ## Screenshots
 
-| Ready | Settings | Advanced |
+These views use the 1.2.0-beta.1 Android UI on a Galaxy S25 Ultra with synthetic loops, readings and connection states. The offline preview had no Bluetooth permissions. The traces illustrate the controls. [Physical checks](https://github.com/HardOnTech/HardOnToys/issues/25) are tracked separately.
+
+| Ready | Playing with Shuffle | Paused |
 | --- | --- | --- |
-| <img src="docs/images/looper-connected.png" width="270" alt="Ten saved loops with Shuffle, Play and Stop above the graph"> | <img src="docs/images/looper-settings.png" width="270" alt="Blue settings button and stroke range controls"> | <img src="docs/images/looper-advanced.png" width="270" alt="Advanced highlighted with smoothing strength, point reduction, minimum speed and Bluetooth interval"> |
+| <img src="docs/images/looper-connected.png" width="270" alt="Ready with ten saved loops and Auto off"> | <img src="docs/images/handy2-looper.png" width="270" alt="Slot 4 in green with blue targets and orange feedback"> | <img src="docs/images/looper-paused.png" width="270" alt="Paused with slot 4 in amber and Play enabled"> |
 
-| Playing with Shuffle | Paused | Stop from help |
+| Settings | Advanced | Device and timing options |
 | --- | --- | --- |
-| <img src="docs/images/handy2-looper.png" width="270" alt="Shuffle is blue and slot 9 is green while playing"> | <img src="docs/images/looper-paused.png" width="270" alt="Paused with slot 9 in amber and Play enabled"> | <img src="docs/images/looper-help-playing.png" width="270" alt="While reading help, the active Stop button stays red at the bottom right"> |
+| <img src="docs/images/looper-settings.png" width="270" alt="Left-handed preference and maximum stroke range"> | <img src="docs/images/looper-advanced.png" width="270" alt="Smoothing, point reduction, minimum speed and Bluetooth interval"> | <img src="docs/images/looper-options.png" width="270" alt="Measured position enabled, Edging delay 15–45 seconds and target 25 percent"> |
 
-| Device options | Offline help |
-| --- | --- |
-| <img src="docs/images/looper-options.png" width="270" alt="Scrolled settings with firmware, Script speed, Jitter filter and Measured position"> | <img src="docs/images/looper-help.png" width="270" alt="Offline user manual with Stop at the bottom right"> |
+| Edging timer | Slowed down | Finish |
+| --- | --- | --- |
+| <img src="docs/images/looper-edging.png" width="270" alt="Waiting with Cancel available"> | <img src="docs/images/looper-restore.png" width="270" alt="Slow at 0.25× with Restore available"> | <img src="docs/images/looper-finish.png" width="270" alt="Finishing with Easing displayed and Stop available"> |
 
-These screenshots show Handy2 Looper 1.1 on a Samsung Galaxy S25 Ultra connected to a Handy2 Pro running firmware 4.4.0. They show a saved 0.25× speed and full stroke range. New installs start at 1.00× and full range.
+| Help during playback | Help while paused | Connection loss |
+| --- | --- | --- |
+| <img src="docs/images/looper-help-playing.png" width="270" alt="Stop remains red and accessible in help"> | <img src="docs/images/looper-help.png" width="270" alt="Offline manual showing the Paused status"> | <img src="docs/images/bluetooth-fault.png" width="270" alt="Bluetooth fault with an unconfirmed Stop warning"> |
 
-The screenshots above predate the two slowdown buttons. Phone verification is tracked in [#25](https://github.com/HardOnTech/HardOnToys/issues/25).
+![Left-handed landscape layout with Stop and the graph on the left](docs/images/looper-landscape.png)
 
-**Edging** starts one random delay while a loop plays. Choose 5–15, 15–45 (default) or 30–90 seconds and a target of 25% (default), 50% or 75% under Advanced before tapping. Tap Cancel while waiting. The speed then eases down over two seconds and stays there. A higher target never speeds up a slower loop. Tap Restore to return to the previous speed, or move the speed slider to take over.
+## Playback controls
+
+**Edging** starts one random delay while a loop plays. Choose 5–15, 15–45 (default) or 30–90 seconds and a target of 25% (default), 50% or 75% under Advanced before tapping. While Waiting, tap Cancel to keep the current speed. Otherwise the slider shows the speed easing down over two seconds, then holding steady. Shuffle can still change loops. A higher target never speeds up a slower loop. Tap Restore to return to the previous speed, or move the speed slider to take over.
 
 **Finish** immediately cancels Edging and Shuffle. Over four seconds it slows toward 0.25× and narrows travel around the current commanded position, then requests Stop. Starting another loop requires your input. You decide when to tap Finish. There is no automatic detection.
 
 Both actions turn off Auto for this session and leave saved preferences and loops intact. Stop, disconnect and faults cancel pending actions. **Use Stop for an immediate stop request.** Bluetooth buffering, minimum speed and device limits affect the physical response. If motion continues, use the device Stop button.
 
-The **Shuffle** button can start a prepared loop immediately. Turning Shuffle off leaves the current loop playing. Tap **Stop** to pause. Tap a numbered slot to play it directly. The active slot turns green. **Stop** pauses a saved loop and turns the slot amber. **Play** resumes it. The entire graph below the buttons is touch-sensitive, including the lower-left corner where older builds placed Stop.
+The **Shuffle** button can start a prepared loop immediately. Turning Shuffle off leaves the current loop playing. Tap **Stop** to pause. Tap a numbered slot to play it directly. The active slot turns green. **Stop** pauses a saved loop and turns the slot amber. **Play** resumes it. After a fresh launch, start with a slot or the graph. The entire graph below the buttons is touch-sensitive, including the lower-left corner where older builds placed Stop.
 
 During playback, blue dots show targets acknowledged by the device. The orange line connects sampled positions. Turn on **Measured position** under **Advanced** to compare the two. See [Bluetooth fault](#bluetooth-fault) if the phone cannot confirm a stop.
 
@@ -287,7 +293,7 @@ The BLE service/TX/RX identifiers are also demonstrated by the
 The implementation here is independent; it does not embed third-party app code.
 
 Core tests cover RPC messages/errors, bounded transitions, looping beyond the
-touch timeout, Stop clearing, and stale touch detection. The Kotlin build passed all 21 JVM tests. On the test phone, an in-place upgrade preserved all ten recordings. On the test phone at 0.25× with Auto off, Shuffle switched from slot 2 to slot 9. Stop in the playback row and Stop in offline help each returned the app to Paused. These checks verified the app state. Background Stop, Bluetooth loss recovery and physical timing still need separate testing.
+touch timeout, Stop clearing, and stale touch detection. The 1.2.0-beta.1 development build passed 24 JVM tests. On the test phone, an in-place upgrade preserved all ten recordings. On the test phone at 0.25× with Auto off, Shuffle switched from slot 2 to slot 9. Stop in the playback row and Stop in offline help each returned the app to Paused. These checks verified the app state. A later idle disconnect displayed Fault and required a manual reconnect to Ready. Background Stop, physical standstill and timing still need verification under [#7](https://github.com/HardOnTech/HardOnToys/issues/7).
 
 ## License
 

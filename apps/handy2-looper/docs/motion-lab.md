@@ -2,9 +2,11 @@
 
 **Finding:** A straight command can still produce an early stop. In all six captures the regulator cut drive before the scheduled reversal or end of the run. The lowest repeatable smooth speed remains unknown.
 
-[Device requirements](device-requirements.md) · [Six recorded graphs](#recorded-graphs) · [Safety and disclaimer](SAFETY.md) · [Android controls](../android/README.md) · [Tracking issue](https://github.com/HardOnTech/HardOnToys/issues/1)
+[Device requirements](device-requirements.md) · [Six recorded graphs](#recorded-graphs) · [Safety and disclaimer](SAFETY.md) · [Android controls](../android/README.md) · [Web controls](../web/README.md) · [Comparison study](https://github.com/HardOnTech/HardOnToys/issues/6)
 
-## Compare the Android graph with the captures
+## Compare the app graphs with the captures
+
+The Android and web controllers show scheduled targets and optional measured feedback. The web simulator draws delayed synthetic feedback. Exclude simulations from device comparisons. Record whether each run used live touch or a saved loop. In the mobile browser preview, the operator reported jagged live motion with smooth replay before [the interpolation change](https://github.com/HardOnTech/HardOnToys/pull/37) and good results afterward. This was a qualitative check, with no dwell measurement.
 
 Open **☰ → Advanced** and enable **Measured position** to see the orange trace. It starts off on new installs. For comparisons, record the saved speed, stroke range, smoothing, point reduction, minimum loop speed and Bluetooth interval. Turn off Auto and Shuffle so the speed and selected loop stay consistent. The six graphs below are historical Motion Lab captures. The Android defaults in the [user manual](../android/docs/user-manual.md#advanced-settings) describe the current app.
 
@@ -13,9 +15,9 @@ Open **☰ → Advanced** and enable **Measured position** to see the orange tra
 | Signal | What it tells you | What it cannot establish |
 | --- | --- | --- |
 | Recorded points | Where and when the user moved a finger | How the motor responded |
-| Blue dots in Android | Acknowledged targets at whole percentages of travel, including queued targets | Whether the slider reached them |
+| Blue dots during hardware playback | Acknowledged targets at whole percentages of travel, including queued targets | Whether the slider reached them |
 | Large blue circle at the selected edge | Current graph position | A measured slider position |
-| Small grey dots | The last target extended during a pause | A new Bluetooth command |
+| Small grey dots on Android | The last target extended during a pause | A new Bluetooth command |
 | Orange trace | Sampled slider positions on an estimated device clock | Continuous movement between readings |
 
 Over the measured 118.66 mm range, one percentage point spans about 1.19 mm. A shallow slope can therefore look like steps. A missing orange segment means no recent measurement. Use physical feedback and the regulator trace before attributing a pause to interpolation.
