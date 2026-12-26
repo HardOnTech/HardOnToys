@@ -273,3 +273,17 @@ export function targets(p: Point[], gap: number) {
   }
   return out;
 }
+
+// Map queued 20 ms frames back to finger history. Follow device clock updates
+// gradually so a corrected BLE origin cannot skip or replay a chunk of a drag.
+export class TouchClock {
+  private previous?: number;
+  time(target: number, available: number) {
+    const next =
+      this.previous === undefined
+        ? target
+        : clamp(target, this.previous + 19, this.previous + 21);
+    this.previous = Math.min(available, next);
+    return this.previous;
+  }
+}

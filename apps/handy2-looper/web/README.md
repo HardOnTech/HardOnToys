@@ -63,3 +63,7 @@ Blue points show simulated target positions. Orange shows a delayed copy of the 
 Turn on **Left-handed** in Settings to move Stop and the graph marker to the left. The default is right-handed. Rotate to put playback and the graph on your chosen side, with settings and saved loops opposite. Changing sides or rotating during a drag discards that recording. Choose outside simulation to save the preference.
 
 ![Left-handed landscape simulation](docs/images/left-landscape.png)
+
+## Live recording
+
+During a drag, the browser interpolates timestamped finger positions for each 20 ms target in the Bluetooth queue. It includes intermediate pointer samples when available and holds the last known position between updates. The queue can introduce a delay. Lift to loop or use Stop to discard the drag. Physical response varies by device and browser.

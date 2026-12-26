@@ -1,7 +1,7 @@
 import { checkTemperature } from "./health";
 
 import { fields, request, int, float, add } from "./rpc";
-import { targets, type Point } from "./motion";
+import { TouchClock, targets, type Point } from "./motion";
 const uuid = (part: string) => "7783" + part + "-40f7-11ee-be56-0242ac120002";
 const service = uuid("4d26");
 const now = () => performance.now();
@@ -205,7 +205,7 @@ export class Handy {
     if (!this.active && now() - this.lastRead > 1200) await this.position();
   }
   async run(
-    sample: (t: number) => number,
+    sample: (t: number, sourceTime: number) => number,
     gap: () => number,
     measure: () => boolean,
   ) {
@@ -227,9 +227,11 @@ export class Handy {
       tail = 0,
       index = -1,
       v = 0;
+    const clock = new TouchClock();
     while (current()) {
       checkTemperature(this.motorTemperature);
-      const elapsed = this.origin ? now() - this.origin : 0;
+      const available = now();
+      const elapsed = this.origin ? available - this.origin : 0;
       if (this.origin && elapsed >= tail) throw Error("Motion queue ran dry");
       if (tail - elapsed < 220) {
         const frame: Point[] = [{ t: tail, y }];
@@ -240,7 +242,11 @@ export class Handy {
           (frame.length < 12 || targets(frame, maxGap).length < 11)
         ) {
           tail += 20;
-          const goal = sample(tail);
+          const sourceTime = clock.time(
+            available - elapsed + tail - horizon,
+            available,
+          );
+          const goal = sample(tail, sourceTime);
           if (!(goal >= 0 && goal <= 1)) throw Error("Invalid target");
           // Bound travel and change of velocity across switches and range changes.
           const before = y;
