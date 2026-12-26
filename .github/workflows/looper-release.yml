@@ -16,7 +16,7 @@ on:
       - '!apps/handy2-looper/android/**/docs/**/*.pdf'
       - '!apps/handy2-looper/android/**/docs/**/*.txt'
   push:
-    tags: ['handy2-looper-v*']
+    tags: ['handy2-looper-android-v*']
 
 permissions:
   contents: read
@@ -49,7 +49,7 @@ jobs:
           bash ./prepare-release.sh --stacktrace
           version=$(sed -n 's/^ *versionName = "\([^"]*\)".*/\1/p' build.gradle.kts)
           if [[ $GITHUB_EVENT_NAME == push ]]; then
-            [[ $GITHUB_REF_NAME == "handy2-looper-v$version" ]]
+            [[ $GITHUB_REF_NAME == "handy2-looper-android-v$version" ]]
             git merge-base --is-ancestor HEAD origin/main
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
@@ -142,7 +142,7 @@ jobs:
         run: |
           set -euo pipefail
           [[ $ENABLED == true ]]
-          tag="handy2-looper-v$VERSION"
+          tag="handy2-looper-android-v$VERSION"
           [[ $GITHUB_REF_NAME == "$tag" ]]
           [[ $(gh api "repos/$GH_REPO/commits/$tag" --jq .sha) == "$COMMIT" ]]
           apk="handy2-looper-$VERSION.apk"
@@ -150,9 +150,9 @@ jobs:
           beta=false
           if [[ $VERSION == *-beta.* ]]; then beta=true; fi
           if ! gh release view "$tag" >/dev/null 2>&1; then
-            gh release create "$tag" --verify-tag --draft --title "Handy2 Looper $VERSION" --notes-file notes.md
+            gh release create "$tag" --verify-tag --draft --title "Handy2 Looper · Android $VERSION" --notes-file notes.md
           fi
           [[ $(gh release view "$tag" --json isDraft --jq .isDraft) == true ]]
           gh release upload "$tag" "$apk" "$apk.sha256" LICENSE
-          gh release edit "$tag" --target "$COMMIT" --title "Handy2 Looper $VERSION" \
+          gh release edit "$tag" --target "$COMMIT" --title "Handy2 Looper · Android $VERSION" \
             --notes-file notes.md --prerelease="$beta" --draft=false
