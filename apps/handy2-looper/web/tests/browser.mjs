@@ -80,6 +80,23 @@ try {
     });
   });
   await page.goto(pathToFileURL("dist/index.html").href);
+  for (const width of [320, 360, 390, 412, 1024]) {
+    await page.setViewportSize({ width, height: 844 });
+    assert.ok(
+      await page.evaluate(() => {
+        const icon = document.querySelector(".brand img");
+        const rect = icon.getBoundingClientRect();
+        return (
+          icon.naturalWidth === 192 &&
+          rect.width >= 28 &&
+          rect.width === rect.height &&
+          document.querySelector("#help").getBoundingClientRect().right <=
+            innerWidth
+        );
+      }),
+    );
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
   const box = () => page.locator("#graph").boundingBox(),
     initial = await box();
   await page.click("#options");

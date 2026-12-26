@@ -76,7 +76,7 @@ Chrome on Android hides the in-app install control. Edge on Android also support
 
 Open online once to cache the interface. Stop and disconnect before closing all app windows for an update. Reopen online to update the cached version. Startup never restores a connection or starts playback. To remove the app, use your device’s app settings. Removing site data may also delete loops and preferences.
 
-The hosted bundle needs index.html, sw.js, manifest.webmanifest and both PNG icons in the same project folder. Use a dedicated app subdirectory. The worker caches only the shell within its scope. Local validation uses `node tests/install.mjs` to test a nested localhost deployment with a synthetic install event, offline reload and a waiting update. The operator confirmed the install flow worked in Edge on Android. Offline relaunch on the phone still needs verification.
+The header, browser tab and installed app use the Android launcher artwork. The 192 px icon is embedded in the standalone file. The hosted bundle needs index.html, sw.js, manifest.webmanifest and both PNG icons in the same project folder. Use a dedicated app subdirectory. The worker caches only the shell within its scope. Local validation uses `node tests/install.mjs` to test a nested localhost deployment with a synthetic install event, offline reload and a waiting update. The operator confirmed the install flow worked in Edge on Android. Offline relaunch on the phone still needs verification.
 
 ## Try the simulator
 

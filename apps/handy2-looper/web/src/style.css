@@ -79,7 +79,7 @@ header {
   line-height: 1.1;
   letter-spacing: -0.03em;
 }
-.brand svg {
+.brand img {
   color: var(--blue);
   width: 35px;
   flex-shrink: 0;
@@ -269,14 +269,23 @@ h2 {
   font-size: 1.05rem;
 }
 @media (max-width: 390px) {
-  .brand svg {
-    display: none;
+  .brand img {
+    width: 28px;
+    height: 28px;
   }
   .brand {
     font-size: 0.95rem;
   }
   button {
     padding-inline: 9px;
+  }
+}
+@media (max-width: 355px) {
+  .brand span {
+    display: none;
+  }
+  .brand img {
+    margin-right: auto;
   }
 }
 @media (max-height: 540px) {

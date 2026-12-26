@@ -113,6 +113,15 @@ try {
   assert.ok(await page.evaluate(() => window.stillOpen));
   await page.context().setOffline(true);
   await page.reload();
+  assert.ok(
+    await page.evaluate(() => {
+      const image = document.querySelector(".brand img");
+      return (
+        image.naturalWidth === 192 &&
+        image.src === document.querySelector("link[rel=icon]").href
+      );
+    }),
+  );
   assert.equal(await page.inputValue("#range"), "65");
   assert.equal(await page.locator("#slots .filled").count(), 1);
   assert.equal(await page.textContent("#status"), "Offline");
