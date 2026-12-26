@@ -66,6 +66,7 @@ class MainActivity : Activity() {
     private lateinit var connect: Button
     private lateinit var play: Button
     private lateinit var stop: Button
+    private lateinit var simulate: Button
     private lateinit var slotHint: TextView
     private val slots = ArrayList<Button>(LoopLibrary.CAPACITY)
     private lateinit var random: Button
@@ -156,7 +157,7 @@ class MainActivity : Activity() {
                         setMotionButtonState(play, control?.canPlay() == true, 0xff15803d.toInt())
                         setMotionButtonState(
                             stop,
-                            ready && (!active || playbackActive),
+                            ready && phase != ControlService.Phase.Stopping && (!active || playbackActive),
                             0xffb91c1c.toInt(),
                         )
                         val currentSpeed: Int = control?.loopSpeedPercent() ?: speedPercent
@@ -167,6 +168,14 @@ class MainActivity : Activity() {
                         speedRamp.setChecked(control?.speedRampEnabled() ?: rampOn)
                         updatingSpeedRamp = false
                         val recording = phase == ControlService.Phase.Recording
+                        val mode = control?.slowdownMode() ?: Slowdown.Mode.Idle
+                        val finishing = mode == Slowdown.Mode.Finishing
+                        val maySelect = active && !finishing && (phase == ControlService.Phase.Ready ||
+                            phase == ControlService.Phase.Paused || phase == ControlService.Phase.Playing)
+                        simulate.isEnabled = !ready && control?.availableForSimulation() == true
+                        simulate.alpha = if (simulate.isEnabled) 1f else 0.45f
+                        connect.isEnabled = phase != ControlService.Phase.Connecting &&
+                            phase != ControlService.Phase.Stopping
                         val free = occupied.indexOfFirst { !it }
                         val temporary = control?.hasTemporary() == true
                         val remaining = control?.remainingSeconds() ?: 60
@@ -185,13 +194,14 @@ class MainActivity : Activity() {
                         for (i in 0 until slots.size) {
                             val target = recording && i == free
                             val saveHere = !recording && temporary && free == i
-                            slots[i].isEnabled = !recording && (occupied[i] || saveHere)
+                            slots[i].isEnabled = maySelect && (readySlots[i] || saveHere)
                             val tile = slots[i] as SlotButton
                             tile.saved = occupied[i]
-                            tile.pulse(target)
+                            tile.recording = target
                             val selected = i == currentSlot && phase == ControlService.Phase.Ready
                             val playing: Boolean =
                                 i == currentSlot && phase === ControlService.Phase.Playing
+                            tile.playing = playing
                             val paused: Boolean =
                                 i == currentSlot && phase === ControlService.Phase.Paused
                             val label = when {
@@ -232,12 +242,12 @@ class MainActivity : Activity() {
                                             else ", smoothing not ready"))))
                             )
                         }
-                        val mode = control?.slowdownMode() ?: Slowdown.Mode.Idle
                         displayedMode = mode
-                        val finishing = mode == Slowdown.Mode.Finishing
                         val available = phase == ControlService.Phase.Playing && !finishing
-                        edgeButton.isEnabled = available
-                        finishButton.isEnabled = available
+                        for (action in listOf(edgeButton, finishButton)) {
+                            action.isEnabled = available
+                            action.alpha = if (available) 1f else 0.45f
+                        }
                         edgeButton.text = when (mode) {
                             Slowdown.Mode.Waiting -> "Cancel"
                             Slowdown.Mode.Slowing, Slowdown.Mode.Slow -> "Restore"
@@ -249,7 +259,7 @@ class MainActivity : Activity() {
                         strokeRange.isEnabled = loopSpeed.isEnabled
                         strokeRangeTop.isEnabled = loopSpeed.isEnabled
                         updateLoopSpeedLabel(currentSpeed)
-                        random.setEnabled(active && !finishing)
+                        random.isEnabled = maySelect && (randomOn || readySlots.any { it })
                         randomEnabled = randomOn
                         random.setSelected(randomOn)
                         random.setContentDescription(
@@ -261,7 +271,7 @@ class MainActivity : Activity() {
                             )
                         )
                         random.setTextColor(Color.WHITE)
-                        random.setAlpha((if (active) 1f else 0.5f))
+                        random.alpha = if (random.isEnabled) 1f else 0.45f
                         updateDeviceOptions(ready)
                         stroke.updateGraph(history)
                         if (active) {
@@ -295,6 +305,12 @@ class MainActivity : Activity() {
                 setMotionButtonState(stop, false, 0xffb91c1c.toInt())
                 edgeButton.isEnabled = false
                 finishButton.isEnabled = false
+                for (button in listOf(random, edgeButton, finishButton)) {
+                    button.isEnabled = false
+                    button.alpha = 0.45f
+                }
+                slots.forEach { it.isEnabled = false }
+                connect.isEnabled = true
                 speedDragging = false
                 armed = false
                 connected = false
@@ -332,7 +348,7 @@ class MainActivity : Activity() {
         leftHand = preferences.getBoolean("leftHand", false)
         val panes = LinearLayout(this)
         val motionPane = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val transportSize = dp(64)
+        val transportSize = dp(85)
         val dock = SlotDock(this)
         val settingsPanel = ExpandablePanel(this)
         val controls = LinearLayout(this)
@@ -661,7 +677,7 @@ class MainActivity : Activity() {
                 tile.text = (slot + 1).toString()
                 tile.isEnabled = false
                 tile.setTextColor(0xff8da1bb.toInt())
-                tile.setPadding(0, 0, 0, 0)
+                tile.setPadding(0, 0, 0, dp(17))
                 tile.backgroundTintList = ColorStateList.valueOf(LooperColors.button)
                 slots.add(tile)
                 dock.addTile(tile, slot)
@@ -692,6 +708,7 @@ class MainActivity : Activity() {
             }
         }
         val playbackRow = LinearLayout(this)
+        motionPane.addView(dock, LinearLayout.LayoutParams(-1, -2))
         motionPane.addView(playbackRow, LinearLayout.LayoutParams(-1, transportSize))
         random = button("Shuffle", playbackRow)
         edgeButton = button("Edging", playbackRow)
@@ -704,6 +721,7 @@ class MainActivity : Activity() {
                 9, 15, 1, android.util.TypedValue.COMPLEX_UNIT_SP
             )
             action.isEnabled = false
+            action.alpha = 0.45f
             action.setTextColor(Color.WHITE)
             action.backgroundTintList = ColorStateList.valueOf(LooperColors.button)
         }
@@ -757,14 +775,14 @@ class MainActivity : Activity() {
         play.setTextColor(Color.WHITE)
         play.setPadding(0, 0, 0, 0)
         setMotionButtonState(play, false, 0xff15803d.toInt())
-        playbackRow.addView(play, LinearLayout.LayoutParams(transportSize, transportSize))
+        playbackRow.addView(play, LinearLayout.LayoutParams(dp(64), transportSize))
         stop = Button(this)
         stop.setText("Stop")
         stop.setTextColor(Color.WHITE)
         stop.setTextSize(16f)
         stop.setPadding(0, 0, 0, 0)
         setMotionButtonState(stop, false, 0xffb91c1c.toInt())
-        playbackRow.addView(stop, LinearLayout.LayoutParams(transportSize, transportSize))
+        playbackRow.addView(stop, LinearLayout.LayoutParams(dp(64), transportSize))
         // Show help above the same Stop button without exposing the motion controls.
         val manual by lazy {
             UserManual(this).also {
@@ -821,7 +839,6 @@ class MainActivity : Activity() {
                 }
             }
         }
-        motionPane.addView(dock, LinearLayout.LayoutParams(-1, -2))
         motionPane.addView(strokeArea, LinearLayout.LayoutParams(-1, 0, 1f))
         fun arrange(wide: Boolean) {
             cancelGraphGesture()
@@ -843,7 +860,7 @@ class MainActivity : Activity() {
         hand.setTextColor(Color.WHITE)
         hand.isChecked = leftHand
         settingsPanel.addView(hand, 0)
-        val simulate = Button(this).apply {
+        simulate = Button(this).apply {
             text = "Try simulator"
             backgroundTintList = ColorStateList.valueOf(LooperColors.button)
             setOnClickListener {
@@ -874,7 +891,6 @@ class MainActivity : Activity() {
             }
         }
         polish(root)
-        dock.requestLayout()
         root.setFitsSystemWindows(true)
         setContentView(root)
         connect.setOnClickListener(
@@ -1082,6 +1098,7 @@ class MainActivity : Activity() {
 
     private fun setMotionButtonState(button: Button, enabled: Boolean, color: Int) {
         button.setEnabled(enabled)
+        button.alpha = if (enabled) 1f else 0.5f
         button.backgroundTintList =
             ColorStateList.valueOf(if (enabled) color else LooperColors.button)
     }

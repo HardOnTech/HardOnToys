@@ -31,6 +31,11 @@ class SimulatorActivity : Activity() {
     private lateinit var speed: SeekBar
     private lateinit var automatic: CheckBox
     private lateinit var freeze: Button
+    private lateinit var shuffleButton: Button
+    private lateinit var playButton: Button
+    private lateinit var stopButton: Button
+    private lateinit var samples: LinearLayout
+    private lateinit var actions: LinearLayout
     private lateinit var edge: Button
     private lateinit var finishButton: Button
     private val tiles = mutableListOf<SlotButton>()
@@ -60,7 +65,7 @@ class SimulatorActivity : Activity() {
             setOnClickListener { run(); refresh() }
         }
         if (button is SlotButton) dock.addTile(button, tiles.size)
-        else parent.addView(button, LinearLayout.LayoutParams(0, dp(46), 1f).apply {
+        else parent.addView(button, LinearLayout.LayoutParams(0, dp(if (::buttons.isInitialized && parent === buttons) 61 else 46), 1f).apply {
             setMargins(dp(2), dp(2), dp(2), dp(2))
         })
         return button
@@ -131,27 +136,27 @@ class SimulatorActivity : Activity() {
         root.addView(stage)
         graph = Trace()
         buttons = LinearLayout(this)
-        stage.addView(buttons)
         dock = SlotDock(this)
         stage.addView(dock, LinearLayout.LayoutParams(-1, -2))
+        stage.addView(buttons)
         stage.addView(graph, LinearLayout.LayoutParams(-1, 0, 1f))
-        action(buttons, "Shuffle") { lab.shuffle(!lab.shuffle) }
+        shuffleButton = action(buttons, "Shuffle") { lab.shuffle(!lab.shuffle) }
         edge = action(buttons, "Edging") { lab.effect(false, delays[windowIndex], targets[goal]) }
         finishButton = action(buttons, "Finish") { lab.effect(true, delays[windowIndex], targets[goal]) }
-        action(buttons, "Play") { lab.play() }
-        action(buttons, "Stop") { lab.stop() }
+        playButton = action(buttons, "Play") { lab.play() }
+        stopButton = action(buttons, "Stop") { lab.stop() }
         panel.addView(TextView(this).apply {
             text = "Offline · Draw or pick a sample. Exit discards all changes."
         })
-        val samples = row()
+        samples = row()
         listOf("Slow ramp", "Hold", "Turn").forEachIndexed { index, name ->
             action(samples, name) { lab.example(index) }
         }
-        val controls = row()
-        freeze = action(controls, "Freeze") { lab.frozen = !lab.frozen }
-        action(controls, "+20 ms") { if (lab.frozen) lab.step() }
-        action(controls, "Link loss") { lab.stop("Link lost") }
-        action(controls, "60 °C") { lab.stop("60 °C fault") }
+        actions = row()
+        freeze = action(actions, "Freeze") { lab.frozen = !lab.frozen }
+        action(actions, "+20 ms") { if (lab.frozen) lab.step() }
+        action(actions, "Link loss") { lab.stop("Link lost") }
+        action(actions, "60 °C") { lab.stop("60 °C fault") }
         speed = slider("Speed", 25..200, 100, { "${it / 100.0}×" }) {
             lab.cancelEffect()
             lab.motion.setLoopSpeedPercent(lab.auto.setManual(it, lab.clock.toLong()))
@@ -164,6 +169,7 @@ class SimulatorActivity : Activity() {
             val tile = SlotButton(this)
             action(dock, (index + 1).toString(), tile) { lab.slot(index) }
             tile.setOnLongClickListener { lab.clear(index); refresh(); true }
+            tile.setPadding(0, 0, 0, dp(17))
             tiles.add(tile)
         }
         toggle("Left-handed", leftHand) { leftHand = it; layout() }
@@ -218,13 +224,24 @@ class SimulatorActivity : Activity() {
         graph.invalidate()
         if (key == lastControls) return
         lastControls = key
-        (buttons.getChildAt(0) as Button).isSelected = lab.shuffle
-        buttons.getChildAt(0).backgroundTintList = android.content.res.ColorStateList.valueOf(
+        shuffleButton.isSelected = lab.shuffle
+        shuffleButton.backgroundTintList = android.content.res.ColorStateList.valueOf(
             if (lab.shuffle) LooperColors.selected else LooperColors.button
         )
         freeze.text = if (lab.frozen) "Continue" else "Freeze"
-        edge.isEnabled = lab.playing && !lab.finishing
-        finishButton.isEnabled = edge.isEnabled
+        fun View.available(enabled: Boolean) {
+            isEnabled = enabled
+            alpha = if (enabled) 1f else 0.45f
+        }
+        edge.available(lab.canSlow)
+        finishButton.available(lab.canSlow)
+        playButton.available(lab.canPlay)
+        stopButton.available(lab.motion.active())
+        shuffleButton.available(lab.canSelect && lab.slots.occupied().any { it })
+        freeze.available(lab.playing)
+        actions.getChildAt(1).available(lab.canStep)
+        for (i in 2 until actions.childCount) actions.getChildAt(i).available(lab.fault.isEmpty())
+        for (i in 0 until samples.childCount) samples.getChildAt(i).available(lab.canSelect)
         edge.text = when (lab.slowdown.mode) {
             Slowdown.Mode.Waiting -> "Cancel"
             Slowdown.Mode.Slowing, Slowdown.Mode.Slow -> "Restore"
@@ -235,13 +252,14 @@ class SimulatorActivity : Activity() {
         val free = lab.free
         tiles.forEachIndexed { i, tile ->
             tile.saved = occupied[i]
-            tile.pulse(lab.recording && i == free)
-            tile.isEnabled = !lab.recording && !lab.finishing && (tile.saved || lab.unsaved && i == free)
+            tile.recording = lab.recording && i == free
+            tile.playing = i == lab.selected && lab.playing
+            tile.isEnabled = lab.canSelect && (tile.saved || lab.unsaved && i == free)
             tile.text = if (lab.unsaved && free == i) "+" else (i + 1).toString()
             tile.setTextColor(if (occupied[i] || lab.unsaved && free == i) Color.WHITE else Color.LTGRAY)
             tile.backgroundTintList = android.content.res.ColorStateList.valueOf(when {
                 lab.recording && i == free -> 0xffbe7000.toInt()
-                i == lab.selected && lab.playing -> 0xff15803d.toInt()
+                i == lab.selected && lab.playing -> LooperColors.mint
                 i == lab.selected -> 0xff92400e.toInt()
                 lab.unsaved && free == i -> LooperColors.selected
                 else -> LooperColors.button

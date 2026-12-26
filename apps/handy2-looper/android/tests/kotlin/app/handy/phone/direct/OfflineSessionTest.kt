@@ -4,6 +4,27 @@ import org.junit.Test
 
 class OfflineSessionTest {
     @Test
+    fun controlsFollowPlaybackAndFaults() {
+        val lab = OfflineSession()
+        check(!lab.canPlay && !lab.canSlow && !lab.canStep)
+        lab.touch(0.5)
+        check(!lab.canSelect && !lab.canSlow)
+        lab.step()
+        lab.lift()
+        check(lab.canSlow && !lab.canPlay)
+        lab.frozen = true
+        check(!lab.canSlow && lab.canStep)
+        lab.frozen = false
+        lab.effect(true, 5..15, 25)
+        check(!lab.canSlow && !lab.canSelect)
+        lab.stop()
+        check(lab.canPlay && !lab.canSlow)
+        lab.play()
+        lab.stop("Link lost")
+        check(!lab.canSelect && !lab.canPlay && !lab.canStep && !lab.canSlow)
+    }
+
+    @Test
     fun isolatedClockFeedbackAndFault() {
         val lab = OfflineSession()
         lab.example(0)

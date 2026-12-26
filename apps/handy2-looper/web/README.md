@@ -10,7 +10,7 @@ No public hosted build is available yet. If you have the development preview, op
 
 1. For hardware, exit the simulator, disconnect other controllers and let startup travel finish. Use BLE mode. Secure the device unloaded and clear the entire travel path. Keep the physical Stop within reach.
 2. Tap **Connect**, choose your Handy2 and wait for **Ready**. Check motor temperature, range and speed. Auto increases speed only during loop playback. On connection with Auto enabled, playback speed starts at the saved manual speed or 1×, whichever is lower. Leave **Auto** off for a fixed speed.
-3. Drag vertically on the graph. Movement can start on contact. Lift to repeat. The first free slot stores the loop. A blue dash marks each saved loop. The destination glows while you record. The final 10 seconds count down on the graph. At 60 seconds the app keeps the take and requests Stop. Lift your finger and check that motion has stopped before pressing Play. If all ten slots are full, the take stays in memory. Stop first, then hold a slot you are willing to delete. Tap + to save the temporary take there. Save it before disconnecting or leaving. A new recording is blocked while a temporary take needs saving.
+3. Drag vertically on the graph. Movement can start on contact. Lift to repeat. The first free slot stores the loop. A disk marks a saved loop, a pulsing red dot marks the recording destination and a green triangle marks playback. Hold a saved slot for 1.6 seconds to delete it. The trash icon flashes faster as deletion approaches. Release while the trash icon is visible to cancel. The final 10 seconds count down on the graph. At 60 seconds the app keeps the take and requests Stop. Lift your finger and check that motion has stopped before pressing Play. If all ten slots are full, the take stays in memory. Stop first, then hold a slot you are willing to delete. Tap + to save the temporary take there. Save it before disconnecting or leaving. A new recording is blocked while a temporary take needs saving.
 4. Tap **Stop** to pause or discard a live drag. Check physical standstill. If movement continues, use the device Stop immediately. **Play** resumes a paused loop. When Ready, Play starts the blue slot from the beginning. This is the last played saved loop, or the first available slot if that loop is missing. With no saved loops, draw one first.
 5. Hold a slot to clear it. **Shuffle** can start a loop immediately. Turning it off leaves playback running. **?** opens offline help and leaves Stop accessible.
 
@@ -81,7 +81,7 @@ The header, browser tab and installed app use the Android launcher artwork. The 
 
 ## Playback controls
 
-During playback, **Edging** waits 5–15, 15–45 (default) or 30–90 seconds, then eases over two seconds to the lower of the current speed and your 25%, 50% or 75% target. Set these in Advanced. Tap Cancel during the delay or Restore afterwards. Moving the speed slider takes over. **Finish** cancels Edging and Shuffle, narrows the stroke and slows toward 0.25× over four seconds, then requests Stop. Both turn off Auto for this session. Use Stop for an immediate stop request. Verify physical standstill.
+Unavailable buttons are dimmed. During playback, **Edging** waits 5–15, 15–45 (default) or 30–90 seconds, then eases over two seconds to the lower of the current speed and your 25%, 50% or 75% target. Set these in Advanced. Tap Cancel during the delay or Restore afterwards. Moving the speed slider takes over. **Finish** cancels Edging and Shuffle, narrows the stroke and slows toward 0.25× over four seconds, then requests Stop. Both turn off Auto for this session. Use Stop for an immediate stop request. Verify physical standstill.
 
 ## Try the simulator
 
@@ -93,7 +93,7 @@ Blue points show simulated target positions. Orange shows a delayed copy of the 
 
 ## Using either thumb
 
-Turn on **Left-handed** in Settings to move Stop and the graph marker to the left. The default is right-handed. New samples appear beside your thumb. Older samples move right in left-handed mode and left in right-handed mode. Both the blue targets and orange measurements follow this direction. Rotate to put playback and the graph on your chosen side, with settings on the opposite side. The ten saved slots sit in two fixed rows against the top of the graph. The playback buttons stay just above the slots. Only the settings and speed controls scroll. Changing sides or rotating during a drag discards that recording. Choose outside simulation to save the preference.
+Turn on **Left-handed** in Settings to move Stop and the graph marker to the left. The default is right-handed. New samples appear beside your thumb. Older samples move right in left-handed mode and left in right-handed mode. Both the blue targets and orange measurements follow this direction. Rotate to put playback and the graph on your chosen side, with settings on the opposite side. Two rows of saved slots, the taller playback row and the thumb graph stay together at the bottom. Only the settings and speed controls scroll. Changing sides or rotating during a drag discards that recording. Choose outside simulation to save the preference.
 
 ![Left-handed landscape simulation](docs/images/left-landscape.png)
 
