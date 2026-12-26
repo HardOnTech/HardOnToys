@@ -6,6 +6,7 @@ const uuid = (part: string) => "7783" + part + "-40f7-11ee-be56-0242ac120002";
 const service = uuid("4d26");
 const now = () => performance.now();
 type Packet = ReturnType<typeof fields>;
+class MissingCapabilities extends Error {}
 export class Handy {
   device?: BluetoothDevice;
   private tx?: BluetoothRemoteGATTCharacteristic;
@@ -40,7 +41,9 @@ export class Handy {
         this.packSensor && state.has(8) ? state.num(8) : NaN;
     }
   }
+  private notifications = 0;
   private receive = (event: Event) => {
+    this.notifications++;
     const view = (event.target as BluetoothRemoteGATTCharacteristic).value!;
     this.packet(new Uint8Array(view.buffer, view.byteOffset, view.byteLength));
   };
@@ -109,7 +112,7 @@ export class Handy {
     rx.addEventListener("characteristicvaluechanged", this.receive);
     report("Enabling Bluetooth notifications");
     await rx.startNotifications();
-    await this.capabilities(report);
+    await this.capabilities(report, rx);
     await this.stop();
     this.firmware = new TextDecoder()
       .decode((await this.call(718)).bytes(3))
@@ -118,9 +121,53 @@ export class Handy {
     if (gatt.connected === false) throw Error("Disconnected during setup");
     return device.name || "Handy";
   }
-  private async capabilities(report: (stage: string) => void) {
+  private async capabilities(
+    report: (stage: string) => void,
+    rx: BluetoothRemoteGATTCharacteristic,
+  ) {
     report("Reading Handy capabilities");
-    const caps = await this.call(713);
+    const token = this.generation;
+    const valid = () =>
+      !this.closed && token === this.generation && this.device?.gatt?.connected;
+    let caps: Packet;
+    try {
+      caps = await this.call(713);
+    } catch (error) {
+      // Only retry a read whose write completed. Never overlap a stalled GATT write.
+      if (!(error instanceof MissingCapabilities) || !valid()) throw error;
+      report("Retrying capability read");
+      let timer = 0;
+      const renew = async () => {
+        await rx.stopNotifications();
+        if (valid()) await rx.startNotifications();
+      };
+      try {
+        await Promise.race([
+          renew(),
+          new Promise<never>((_, reject) => {
+            timer = window.setTimeout(
+              () => reject(Error("RPC 713: notification reset timed out")),
+              3000,
+            );
+          }),
+        ]);
+      } finally {
+        clearTimeout(timer);
+      }
+      if (!valid()) throw Error("Connection cancelled");
+      try {
+        caps = await this.call(713);
+      } catch (retryError) {
+        if (retryError instanceof MissingCapabilities) {
+          throw new Error(
+            this.notifications === 0
+              ? "RPC 713: no Bluetooth notifications. Disconnect other controllers or try another browser."
+              : "RPC 713: notifications received but no matching capability reply.",
+          );
+        }
+        throw retryError;
+      }
+    }
     this.packSensor = caps.num(19) === 1;
     if (!caps.num(3)) throw Error("Slider capability missing");
     if (caps.num(2)) {
@@ -142,16 +189,31 @@ export class Handy {
       const reply = new Promise<Packet>((resolve, reject) => {
         this.pending = { resolve, reject };
       });
+      let written = false;
       const deadline = new Promise<never>((_, reject) => {
         timer = window.setTimeout(
-          () => reject(Error("Bluetooth timeout on RPC " + m)),
+          () =>
+            reject(
+              m === 713 && written
+                ? new MissingCapabilities("RPC 713: no reply after retry")
+                : Error(
+                    "RPC " +
+                      m +
+                      (written ? ": reply timed out" : ": write timed out"),
+                  ),
+            ),
           m === 713 || m === 710 ? 4000 : 1200,
         );
       });
       try {
         const [r] = await Promise.race([
           deadline,
-          Promise.all([reply, this.tx!.writeValueWithResponse(bytes)]),
+          Promise.all([
+            reply,
+            this.tx!.writeValueWithResponse(bytes).then(() => {
+              written = true;
+            }),
+          ]),
         ]);
         if (r.has(2) && !r.body(2).empty)
           throw Error("Handy error " + r.body(2).num(1) + " on RPC " + m);

@@ -28,7 +28,7 @@ The reference device is a Handy2 Pro with firmware 4.4.0. The original Handy is 
 
 - **Android app** requires Android 8 or later and Bluetooth Low Energy. [Signed APK distribution](https://github.com/HardOnTech/HardOnToys/issues/4) is pending.
 - **Web on Android** worked in manual tests with Chrome and Edge. The operator also confirmed installation in Edge. [Mobile verification](https://github.com/HardOnTech/HardOnToys/issues/20) continues.
-- **Web on Windows** can run the simulator. Edge and Chrome paired but received no Bluetooth notifications in our tests. Follow [#33](https://github.com/HardOnTech/HardOnToys/issues/33).
+- **Web on Windows** can run the simulator. Edge and Chrome initially paired without receiving notifications. A later Windows Edge capability read succeeded. Full Windows playback remains unverified. See [#33](https://github.com/HardOnTech/HardOnToys/issues/33).
 - **Public web access** is [pending](https://github.com/HardOnTech/HardOnToys/issues/21). The source builds a standalone HTML file and an installable hosted bundle.
 
 ## Further reading

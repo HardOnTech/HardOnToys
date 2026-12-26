@@ -793,7 +793,10 @@ el("connect").onclick = async () => {
     if (device === d) void fault(message);
   };
   try {
-    await d.connect(() => {});
+    await d.connect((stage) => {
+      if (device === d && stage === "Retrying capability read")
+        status("Retrying");
+    });
     if (d !== device) {
       d.close();
       return;
