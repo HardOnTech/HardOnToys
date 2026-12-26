@@ -12,7 +12,7 @@ For your first test, secure the device, leave it unloaded and clear the full tra
 
 ## Using either thumb
 
-Turn on **Left-handed** in Settings to move Stop and the graph marker to the left. The default is right-handed. Rotate to put playback and the graph on your chosen side, with settings and saved loops opposite. Changing sides or rotating during a drag discards that recording. Keep your thumb off the graph until you are ready for movement. Drag up or down on the graph to guide the device, then lift your thumb to repeat the motion.
+Turn on **Left-handed** in Settings to move Stop and the graph marker to the left. The default is right-handed. New samples appear beside your thumb. Older samples move right in left-handed mode and left in right-handed mode. Both the blue targets and orange measurements follow this direction. Rotate to put playback and the graph on your chosen side, with settings and saved loops opposite. Changing sides or rotating during a drag discards that recording. Keep your thumb off the graph until you are ready for movement. Drag up or down on the graph to guide the device, then lift your thumb to repeat the motion.
 
 ## Connect your device
 
@@ -22,9 +22,13 @@ We tested the Handy2 Pro with firmware 4.4.0. The standard Handy2 is unverified.
 2. Tap **Connect**. Grant the requested Bluetooth and notification permissions. On Android 8–11, scanning may also require location permission and Location switched on.
 3. Select your device. Wait for **Ready**. Connecting prepares the controller without starting playback. On later launches the app tries to reconnect to the last device. After a control fault, reconnect manually.
 
+## Offline simulator
+
+Start with Bluetooth disconnected. Open Settings and choose **Try simulator**. Pick Slow ramp, Hold or Turn, or draw on the graph. Use Freeze and +20 ms to inspect playback, adjust feedback delay or simulate link loss and a 60 °C fault. Exit sim discards the temporary slots and settings. Reopen it for a fresh session. The simulator never connects to a device. Its orange line is delayed synthetic feedback. The simulator pauses when you leave it. Live device playback can continue in the background.
+
 ## Playback controls
 
-The row above the graph stays in place while you scroll through settings.
+The row above the graph stays in place while you scroll. From the right thumb side you reach Stop, Play, Finish, Edging and Shuffle. Left-handed mode reverses the row. When Ready, Play starts the blue slot from the beginning. This is the last played saved loop, or the first available slot if that loop is missing. With no saved loops, draw one first. If the blue slot shows …, wait for smoothing and then press Play.
 
 **Shuffle** can start playback immediately. It picks a prepared loop at random. During playback it chooses the next loop at each cycle boundary. With one available loop, it repeats that loop. The button turns blue while Shuffle is on. Tap it again to keep repeating the current loop. Use Stop to pause motion.
 
@@ -32,16 +36,16 @@ The row above the graph stays in place while you scroll through settings.
 
 **Stop** on your chosen side requests a stop and pauses a saved loop. Stopping during a live touch discards that unfinished recording. Verify that the device has stopped. Reconnecting clears the paused position and leaves the saved slots intact.
 
-**Edging** starts one random delay while a loop plays. Choose 5–15, 15–45 (default) or 30–90 seconds and a target of 25% (default), 50% or 75% under Advanced before tapping. Tap Cancel while waiting. The speed then eases down over two seconds and stays there. A higher target never speeds up a slower loop. Tap Restore to return to the previous speed, or move the speed slider to take over.
+**Edging** starts one random delay while a loop plays. Choose 5–15, 15–45 (default) or 30–90 seconds and a target of 25% (default), 50% or 75% under Advanced before tapping. While Waiting, tap Cancel to keep the current speed. Otherwise the slider shows the speed easing down over two seconds, then holding steady. Shuffle can still change loops. A higher target never speeds up a slower loop. Tap Restore to return to the previous speed, or move the speed slider to take over.
 
 **Finish** immediately cancels Edging and Shuffle. Over four seconds it slows toward 0.25× and narrows travel around the current commanded position, then requests Stop. Starting another loop requires your input. You decide when to tap Finish. There is no automatic detection.
 
-Both actions turn off Auto for this session and leave saved preferences and loops intact. Stop, disconnect and faults cancel pending actions. **Use Stop for an immediate stop request.** Bluetooth buffering, minimum speed and device limits affect the physical response. If motion continues, use the device Stop button.
+Edging and Finish turn off Auto for this session and leave saved preferences and loops intact. Stop, disconnect and faults cancel pending actions. **Use Stop for an immediate stop request.** Bluetooth buffering, minimum speed and device limits affect the physical response. If motion continues, use the device Stop button.
 
 ## Record your first loop
 
 1. Check that the stroke path is clear. Start with **Auto** off and a short, gentle movement.
-2. Touch the graph and drag vertically. The device follows your finger. A recording can last up to 60 seconds.
+2. Touch the graph and drag vertically. The device follows your finger. A blue dash marks each saved loop. The destination glows while you record. The final 10 seconds count down on the graph. At 60 seconds the app keeps the take and requests Stop. Lift your finger and check that motion has stopped before pressing Play.
 3. Lift your finger to loop the motion. If a slot is free, the app saves it to the first free number. A brief hold while the app prepares smoothing is normal.
 4. Tap **Stop** to pause. Tap **Play** to resume near the paused position. Stopping during a live touch discards that unfinished recording.
 
@@ -51,13 +55,13 @@ Both actions turn off Auto for this session and leave saved preferences and loop
 
 **Hold a slot to clear it.** This deletes the stored loop. Clearing the playing slot does not stop motion. Stop first if needed.
 
-**All ten slots full?** A new recording can play without being saved. Clear a slot before recording anything you want to keep. Saved loops stay on this phone across restarts.
+**All ten slots full?** The take stays in memory. Stop first, then hold a slot you are willing to delete. Tap + to save the temporary take there. Save it before disconnecting or leaving. A new recording is blocked while a temporary take needs saving. Saved loops stay on this phone across restarts.
 
 ## Change speed and travel
 
 **Loop speed** adjusts recorded playback from 0.25× to 2.00×. It does not change the stored recording or live touch speed. Changes take effect after motion already queued on the device.
 
-**Auto** gradually increases speed to 2.00× over 5–12 minutes. Dragging the speed slider pauses the increase. Releasing it starts a new ramp. Auto can continue advancing while paused or in the background. Check the speed before resuming.
+**Auto** gradually increases speed to 2.00× over 5–12 minutes. Dragging the speed slider pauses the increase. Releasing it starts a new ramp. Auto increases speed only during loop playback. On connection with Auto enabled, playback speed starts at the saved manual speed or 1×, whichever is lower. Check the speed before starting or resuming. Turn Auto off for a fixed speed.
 
 **☰ → Maximum stroke range** scales motion into part of the travel. At 50%, check **T/B** for the upper half or uncheck it for the lower half. Shading indicates the inactive area. The range is a software setting. Queued movement may still travel outside it.
 
@@ -75,7 +79,7 @@ Both actions turn off Auto for this session and leave saved preferences and loop
 
 Tap **☰** to open or close settings. The button turns blue while open. Tap **Advanced** for more controls. Its button also turns blue when expanded. Swipe vertically inside the settings list or drag the scrollbar on the right. In portrait, the graph keeps about 40% of the space below the header and warning bar. Dragging on the graph controls motion.
 
-New installations start at 1.00× speed, full travel, top selected and Auto off. The app saves your stroke range, top or bottom choice, manual loop speed, Auto and Advanced settings on this phone. Auto starts a new ramp from the saved speed when the service restarts. Restoring settings does not start playback.
+New installations start at 1.00× speed, full travel, top selected and Auto off. The app saves your stroke range, top or bottom choice, manual loop speed, Auto and Advanced settings on this phone. Auto starts a new ramp when playback resumes. Restoring settings does not start playback.
 
 ## Advanced settings
 

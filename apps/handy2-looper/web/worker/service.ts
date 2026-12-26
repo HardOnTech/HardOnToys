@@ -1,4 +1,5 @@
 declare const BUILD: string;
+declare const VERSION: string;
 const worker = self as unknown as ServiceWorkerGlobalScope;
 const scope = worker.registration.scope;
 const prefix = "handy2-looper:" + scope + ":";
@@ -37,7 +38,11 @@ worker.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   url.search = "";
   url.hash = "";
-  const key = url.href === scope ? shell[0] : url.href;
+  const key =
+    url.href === scope ||
+    url.href === new URL("handy2-looper-" + VERSION + ".html", scope).href
+      ? shell[0]
+      : url.href;
   if (!shell.includes(key)) return;
   event.respondWith(
     caches

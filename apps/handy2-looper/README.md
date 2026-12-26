@@ -1,25 +1,38 @@
 # Handy2 Looper
 
-Draw a motion with your thumb and lift to loop it. Save up to ten patterns, shuffle between them and compare target positions with device feedback. The experimental Android app connects directly to Handy2 over Bluetooth.
+**Supported platforms** · [Android](android/README.md) and [Web](web/README.md) · Experimental
 
-## Android
+Drag vertically with either thumb, then lift to loop. Tap a numbered slot to replay it or turn on Shuffle to change loops. **Play** resumes a paused loop. When Ready, Play starts the blue slot from the beginning. This is the last played saved loop, or the first available slot if that loop is missing. With no saved loops, draw one first. The app remembers up to ten recordings locally. A blue dash marks each saved loop. The destination glows while you record. The final 10 seconds count down on the graph. At 60 seconds the app keeps the take and requests Stop. Lift your finger and check that motion has stopped before pressing Play. Android and browser storage are separate.
 
-[Install and update](android/README.md#install-on-your-android-phone) · [First loop](android/README.md#your-first-loop) · [User manual](android/docs/user-manual.md) · [Build and test](android/README.md#build-and-test)
+Read the [safety guide](docs/SAFETY.md) and [device requirements](docs/device-requirements.md) before connecting. Keep the physical Stop accessible. The full graph can start movement. Opening help leaves playback running.
 
-## Screenshots
+## Compare platforms
 
-[<img src="android/docs/images/handy2-looper.png" width="240" alt="Handy2 Looper playing a saved loop with the motion graph visible">](android/README.md#screenshots)
+| Feature | [Android](android/README.md) | [Web](web/README.md) |
+| --- | --- | --- |
+| Preview | <img src="android/docs/images/handy2-looper.png" width="208" alt="Android playback with a synthetic loop"> | <img src="web/docs/images/playing.png" width="208" alt="Web simulation with a synthetic loop"> |
+| Getting started | [APK and updates](android/README.md#install-on-your-android-phone) · [First loop](android/README.md#your-first-loop) | [Build and open](web/README.md#build-and-test) · [Browser guide](web/README.md#first-loop) |
+| One-handed use | Left or right, portrait or landscape | Left or right, portrait or landscape |
+| Recording and playback | Drag, lift, slots, Shuffle, Play and Stop | Same controls, plus mouse input and Escape to stop |
+| Motion settings | Speed, Auto, range, smoothing, reduction, minimum speed and Bluetooth interval | Same controls. Browser timing can differ. |
+| Feedback | Battery, motor temperature, target dots and optional measured positions | Same readings on compatible hardware. Simulator feedback is synthetic. |
+| Slowdown controls | [Edging and Finish](android/docs/user-manual.md#playback-controls) | [Edging and Finish](web/README.md#playback-controls) |
+| Simulation | [Offline simulator](android/docs/user-manual.md#offline-simulator) | [Offline examples, stepping and fault tests](web/README.md#try-the-simulator) |
+| Leaving the app | Background playback can continue. Stop is available in the notification. | Keep the tab visible. Hiding it requests Stop. |
+| Help | **?** opens the [bundled manual](android/docs/user-manual.md) | **?** opens the built-in browser guide |
+| Preview notes | [Android 1.2.0-beta.1](android/docs/releases/1.2.0-beta.1.md) | [Web 0.1.0-beta.1](web/docs/releases/0.1.0-beta.1.md) |
 
-[View the full Android gallery](android/README.md#screenshots)
+## Compatibility and availability
 
-## Web
+The reference device is a Handy2 Pro with firmware 4.4.0. The original Handy is unsupported. Use one controller at a time. Stop, confirm standstill and disconnect before switching apps.
 
-The [TypeScript browser app](web/README.md) is available as experimental source. Hardware verification and public distribution are pending.
+- **Android app** requires Android 8 or later and Bluetooth Low Energy. [Signed APK distribution](https://github.com/HardOnTech/HardOnToys/issues/4) is pending.
+- **Web on Android** worked in manual tests with Chrome and Edge. The operator also confirmed installation in Edge. [Mobile verification](https://github.com/HardOnTech/HardOnToys/issues/20) continues.
+- **Web on Windows** can run the simulator. Edge and Chrome paired but received no Bluetooth notifications in our tests. Follow [#33](https://github.com/HardOnTech/HardOnToys/issues/33).
+- **Public web access** is [pending](https://github.com/HardOnTech/HardOnToys/issues/21). The source builds a standalone HTML file and an installable hosted bundle.
 
-## Shared guides
+## Further reading
 
-Read the [safety guide](docs/SAFETY.md) and [device requirements](docs/device-requirements.md) before connecting. Touching the graph can start movement immediately. Use at your own risk.
-
-[Motion Lab research and graphs](docs/motion-lab.md) · [GPL-3.0-only](../../LICENSE)
+[Android gallery](android/README.md#screenshots) · [Browser guide](web/README.md) · [Motion Lab research and graphs](docs/motion-lab.md) · [Privacy](../../SECURITY.md) · [GPL-3.0-only](../../LICENSE)
 
 Handy2 Looper is an independent project with no manufacturer affiliation or endorsement.

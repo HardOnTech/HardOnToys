@@ -330,6 +330,7 @@ class CoreTest {
         val ramp = LoopSpeedRamp(Random(42))
         ramp.setManual(25, 0L)
         ramp.setEnabled(true, 1000L)
+        ramp.advance(1000L, true)
         check(
             ramp.advance(1000 + firstDuration / 2) ==
                 25 + ((175 * (firstDuration / 2) / firstDuration)).toInt(),
@@ -364,6 +365,55 @@ class CoreTest {
             "Turning the ramp off holds the current speed",
         )
         expectFailure({ ramp.setManual(201, 0L) })
+    }
+
+    @Test
+    fun autoCountsOnlyPlaybackAndCapsNewConnections() {
+        for (manual in listOf(25, 100, 175)) {
+            val ramp = LoopSpeedRamp(Random(42))
+            check(ramp.connect(manual) == manual, "Keep manual speeds")
+            ramp.setEnabled(true, 0)
+            val initial = minOf(100, manual)
+            check(ramp.connect(manual) == initial, "Cap Auto at connection")
+            check(ramp.advance(900000, false) == initial, "No increase while idle")
+            check(ramp.advance(900001, true) == initial, "No jump on play")
+            val raised = ramp.advance(1000000, true)
+            check(raised > initial, "Playing advances")
+            check(ramp.advance(1000010, false) == raised, "Pause freezes")
+            check(ramp.advance(2000000, true) == raised, "No catch-up on resume")
+            check(ramp.connect(manual) == initial, "Reconnect discards ramp")
+            check(ramp.advance(3000000, false) == initial, "Stay idle")
+        }
+    }
+
+    @Test
+    fun graphTimeFollowsTheThumb() {
+        for (width in listOf(300f, 740f)) {
+            for (age in listOf(0L, 160L, 920L, 2400L)) {
+                val a = StrokeHistory.graphX(age, 39f, width, true)
+                val b = StrokeHistory.graphX(age, 0f, width - 39f, false)
+                check(kotlin.math.abs(a + b - width) < 0.001f, "Mirror each sample")
+                check(kotlin.math.abs((a - 39) / (width - 39) - age / 2400f) < 0.001f, "Age")
+            }
+        }
+    }
+
+    @Test
+    fun retainLongRecordingAtLimit() {
+        for (elapsed in listOf(59999L, 60000L, 60001L, 78000L)) {
+            val engine = MotionEngine()
+            engine.input(0.1, 1000)
+            engine.input(0.8, 51000)
+            check(engine.remaining(51000) == 10, "Warn for the last ten seconds")
+            engine.input(0.7, 1000 + elapsed)
+            check(engine.atLimit(1000 + elapsed) == (elapsed >= 60000), "Stop at the cap")
+            val take = engine.release(1000 + elapsed)
+            check(take.size in 3001..3101, "Keep a bounded loop with its bridge")
+            val library = LoopLibrary()
+            check(library.save(take) == 0, "Take can be saved")
+            check(LoopLibrary.decode(library.encode()).get(0).size == take.size, "Round trip")
+            check(!engine.touching(), "No further recording")
+        }
     }
 
     @Test
@@ -1005,11 +1055,15 @@ class CoreTest {
                 MotionEngine.Point(40, 0.1),
             )
         val library = LoopLibrary()
+        check(library.preferredSlot(3) == -1, "No loops available")
         for (i in 0 until LoopLibrary.CAPACITY) {
             check(library.save(low) == i, "Recording fills the lowest empty slot")
         }
         check(library.save(low) == -1, "A full library does not overwrite recordings")
+        check(library.preferredSlot(3) == 3, "Remember the last slot")
+        check(library.preferredSlot(99) == 0, "Unknown slot falls back to first")
         library.clear(3)
+        check(library.preferredSlot(3) == 0, "Deleted slot falls back to first")
         check(library.save(low) == 3, "A cleared slot is reused")
         val random = Random(7)
         for (i in 0 until 100) {
@@ -1047,7 +1101,10 @@ class CoreTest {
             }
         }
         check(library.randomNext(3, random) == 3, "One saved loop repeats")
+        check(library.preferredSlot(3) == 3, "Remember the last slot")
+        check(library.preferredSlot(99) == 3, "Unknown slot falls back to first")
         library.clear(3)
+        check(library.preferredSlot(3) == -1, "Last loop removed")
         check(
             library.randomNext(-1, random) == -1,
             "No random loop is selected from an empty library",

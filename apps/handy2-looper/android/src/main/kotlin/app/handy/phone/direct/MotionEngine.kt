@@ -87,10 +87,7 @@ class MotionEngine {
         if (now <= lastInput && recording.isNotEmpty()) {
             return
         }
-        if (now - recordStart > 60000) {
-            throw IllegalStateException("Recording limit reached (60 seconds)")
-        }
-        val t: Int = ((now - recordStart)).toInt()
+        val t = (now - recordStart).coerceIn(0L, LIMIT_MS).toInt()
         if (recording.isEmpty() || t > recording[recording.size - 1].t) {
             recording.add(Point(t, value))
         }
@@ -102,10 +99,10 @@ class MotionEngine {
         if (!touching) {
             throw IllegalStateException("No touch recording is active")
         }
-        if (now - lastInput > 1000) {
+        if (now - lastInput > 1000 && !atLimit(now)) {
             throw IllegalStateException("Touch timed out")
         }
-        val duration: Int = Math.max(20, ((now - recordStart + 19)).toInt() / 20 * 20)
+        val duration: Int = Math.max(20, ((now - recordStart).coerceIn(0L, LIMIT_MS) + 19).toInt() / 20 * 20)
         val recorded: MutableList<Point> = ArrayList()
         for (t in 0..duration step 20) {
             recorded.add(Point(t, interpolate(recording, (t).toDouble())))
@@ -475,7 +472,15 @@ class MotionEngine {
         }
     }
 
+    @Synchronized
+    fun remaining(now: Long): Int =
+        ((LIMIT_MS - (now - recordStart)).coerceIn(0L, LIMIT_MS) + 999).toInt() / 1000
+
+    @Synchronized
+    fun atLimit(now: Long) = touching && remaining(now) == 0
+
     companion object {
+        const val LIMIT_MS = 60_000L
         private fun clamp(value: Double, min: Double, max: Double): Double {
             return Math.min(Math.max(value, min), max)
         }

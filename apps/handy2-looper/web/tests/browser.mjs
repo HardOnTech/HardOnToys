@@ -101,6 +101,23 @@ try {
     });
   });
   await page.goto(pathToFileURL("dist/index.html").href);
+  for (const width of [320, 360, 390, 412, 1024]) {
+    await page.setViewportSize({ width, height: 844 });
+    assert.ok(
+      await page.evaluate(() => {
+        const icon = document.querySelector(".brand img");
+        const rect = icon.getBoundingClientRect();
+        return (
+          icon.naturalWidth === 192 &&
+          rect.width >= 28 &&
+          rect.width === rect.height &&
+          document.querySelector("#help").getBoundingClientRect().right <=
+            innerWidth
+        );
+      }),
+    );
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
   const box = () => page.locator("#graph").boundingBox(),
     initial = await box();
   await page.click("#options");
@@ -125,6 +142,24 @@ try {
   await page.click("#freeze");
   await page.click("#step");
   assert.equal(await page.textContent("#status"), "Playing");
+  await page.click("#edge");
+  assert.equal(await page.textContent("#edge"), "Cancel");
+  await page.click("#edge");
+  assert.equal(await page.textContent("#edge"), "Edging");
+  await page.click("#edge");
+  await page.click("#finish");
+  assert.equal(await page.textContent("#finish"), "Easing");
+  assert.equal(await page.isDisabled("#speed"), true);
+  await page.click("#freeze");
+  await page.waitForFunction(
+    () => document.querySelector("#status").textContent === "Paused",
+    null,
+    { timeout: 8500 },
+  );
+  assert.equal(await page.inputValue("#speed"), "25");
+  assert.equal(await page.isDisabled("#speed"), false);
+  await page.click("#play");
+  await page.click("#edge");
   await page.click("#hot");
   await page.waitForFunction(
     () => document.querySelector("#status").textContent === "Fault",
@@ -168,6 +203,12 @@ try {
   await page.mouse.up();
   await state("Playing");
   await page.waitForFunction(() => window.calls.includes(863));
+  await page.click("#edge");
+  assert.equal(await page.textContent("#edge"), "Cancel");
+  await page.click("#edge");
+  await page.click("#finish");
+  assert.equal(await page.textContent("#finish"), "Easing");
+  assert.equal(await page.isDisabled("#shuffle"), true);
   if (process.env.PREVIEW) await page.screenshot({ path: process.env.PREVIEW });
   await page.click("#help");
   await page.click("#helpStop");
@@ -176,6 +217,7 @@ try {
   assert.equal(await page.evaluate(() => window.calls.at(-1)), 715);
   await page.click("#play");
   await state("Playing");
+  await page.click("#edge");
   await page.evaluate(() => (window.temperature = 60));
   await state("Fault");
   assert.equal(await page.evaluate(() => window.calls.at(-1)), 715);
@@ -230,6 +272,69 @@ try {
       );
     }
   }
+  await page.reload();
+  await state("Offline");
+  await page.click("#connect");
+  await state("Ready");
+  assert.equal(await page.locator("#slots .selected").count(), 1);
+  await page.waitForFunction(
+    () =>
+      document.querySelector("#status").textContent === "Ready" &&
+      document.body.innerText.includes("24.0°C"),
+  );
+  if (process.env.READY_PREVIEW)
+    await page.screenshot({ path: process.env.READY_PREVIEW });
+  assert.ok(!(await page.evaluate(() => window.calls)).includes(863));
+  await page.click("#play");
+  await state("Playing");
+  await page.waitForFunction(() => window.calls.includes(863));
+  await page.click("#stop");
+  await state("Paused");
+  // Jump only the recording clock, leaving the virtual device and event loop running.
+  await page.reload();
+  await page.click("#options");
+  await page.click("#simulate");
+  await page.click("#options");
+  await page.evaluate(() => {
+    const real = performance.now.bind(performance);
+    window.offset = 0;
+    performance.now = () => real() + window.offset;
+  });
+  const drag = async () => {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await state("Recording");
+    await page.mouse.move(x, y + 100, { steps: 5 });
+  };
+  await drag();
+  assert.equal(await page.locator("#slots .recording").textContent(), "1");
+  await page.evaluate(() => (window.offset = 50500));
+  await page.waitForFunction(() =>
+    document.querySelector("#slotHint").textContent.includes("Stops in"),
+  );
+  if (process.env.RECORDING_PREVIEW)
+    await page.screenshot({ path: process.env.RECORDING_PREVIEW });
+  await page.evaluate(() => (window.offset = 61000));
+  await state("Paused");
+  await page.mouse.up();
+  assert.equal(await page.locator("#slots .filled").count(), 1);
+  assert.equal(await page.locator("#slots .recording").count(), 0);
+  assert.equal(await page.textContent("#status"), "Paused");
+  await page.evaluate(() => (window.offset = 0));
+  for (let i = 1; i <= 10; i++) {
+    await drag();
+    await page.mouse.up();
+    await state("Playing");
+  }
+  await page.click("#stop");
+  await state("Paused");
+  assert.match(await page.textContent("#slotHint"), /Temporary/);
+  const target = page.locator("#slots button").nth(4);
+  await target.click({ delay: 900 });
+  assert.equal(await target.textContent(), "+");
+  await target.click();
+  assert.equal(await page.locator("#slots .filled").count(), 10);
+  assert.equal(await page.textContent("#status"), "Paused");
   assert.deepEqual(errors, []);
   console.log(
     "Browser passed: settings, recording, HSP, help Stop, resume, thermal fault, local storage",

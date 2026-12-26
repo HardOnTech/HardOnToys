@@ -79,7 +79,7 @@ header {
   line-height: 1.1;
   letter-spacing: -0.03em;
 }
-.brand svg {
+.brand img {
   color: var(--blue);
   width: 35px;
   flex-shrink: 0;
@@ -124,6 +124,26 @@ header {
   position: relative;
   font-size: 1.14rem;
 }
+#slots button.destination {
+  background: var(--gold);
+  color: #322106;
+  opacity: 1;
+  box-shadow: inset 0 0 0 2px #fff3cc;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #slots button.recording {
+    animation: pulse 650ms ease-in-out infinite alternate;
+  }
+}
+@keyframes pulse {
+  to {
+    opacity: 0.64;
+    box-shadow: 0 0 12px var(--gold);
+  }
+}
+#slotHint.recording {
+  color: var(--gold);
+}
 #slots button.filled:after {
   content: "";
   position: absolute;
@@ -137,6 +157,10 @@ header {
 button.playing {
   color: #09291f;
   background: var(--green);
+}
+button.selected {
+  background: #1d4ed8;
+  color: white;
 }
 button.paused {
   background: var(--gold);
@@ -217,8 +241,23 @@ nav button {
   padding-inline: 5px;
   min-height: 50px;
 }
-#shuffle {
-  flex: 1.65;
+nav {
+  gap: 4px;
+}
+nav button {
+  font-size: clamp(11px, 3.2vw, 15px);
+  padding-inline: 2px;
+  min-width: 0;
+}
+#edge:not(:disabled),
+#finish:not(:disabled) {
+  background: #6b449c;
+}
+@media (orientation: landscape) and (max-width: 800px) {
+  nav button {
+    font-size: 11px !important;
+    padding-inline: 1px !important;
+  }
 }
 #play {
   background: #22569e;
@@ -265,14 +304,23 @@ h2 {
   font-size: 1.05rem;
 }
 @media (max-width: 390px) {
-  .brand svg {
-    display: none;
+  .brand img {
+    width: 28px;
+    height: 28px;
   }
   .brand {
     font-size: 0.95rem;
   }
   button {
     padding-inline: 9px;
+  }
+}
+@media (max-width: 355px) {
+  .brand span {
+    display: none;
+  }
+  .brand img {
+    margin-right: auto;
   }
 }
 @media (max-height: 540px) {
@@ -289,6 +337,15 @@ h2 {
   display: flex;
   align-items: center;
 }
+#installStatus:empty {
+  display: none;
+}
+#installGuide,
+#installStatus {
+  font-size: 0.9rem;
+  margin: 0 0 10px;
+}
+#install,
 #simulate {
   width: 100%;
   margin-bottom: 6px;

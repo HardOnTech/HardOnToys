@@ -8,7 +8,7 @@ HardOnTech is an independent open-source project. It is not affiliated with, end
 
 **Stop** is above the graph on your chosen side (right by default). While reading **?** help, it remains at the bottom on that side. The entire graph is touch-sensitive, including the former Stop location. A numbered slot or **Shuffle** can start playback immediately. Turning Shuffle off does not pause motion.
 
-Check the saved speed, Auto and stroke range before each use. Auto can increase the speed while playback is paused. Opening settings or help does not stop a loop.
+Check the saved speed, Auto and stroke range before each use. Auto increases speed only during loop playback. On connection with Auto enabled, playback speed starts at the saved manual speed or 1×, whichever is lower. Turn it off for a fixed speed. Opening settings or help does not stop a loop.
 
 ## Before running a device
 
@@ -18,7 +18,13 @@ Check the saved speed, Auto and stroke range before each use. Auto can increase 
 
 ## Startup
 
-Let the device finish its startup travel before connecting. During preparation, the app retries an invalid position up to ten times at 150 ms intervals. It checks the motor temperature on every reading. If the position remains invalid, preparation fails. Check the device before reconnecting.
+Let the device finish its startup travel before connecting. During preparation, Android retries an invalid position up to ten times at 150 ms intervals. It checks the motor temperature on every reading. If the position remains invalid, preparation fails. Check the device before reconnecting.
+
+## Android and web differences
+
+- **Android** can keep playing in the background. **Finish** takes four seconds to taper and request Stop. Use **Stop** to interrupt immediately. Edging can leave Shuffle enabled.
+- **Web** needs a visible tab. Leaving it requests Stop, but tab suspension can interrupt delivery. Stop, confirm standstill and disconnect before switching tabs, installing or updating. The simulator uses synthetic feedback and never proves physical standstill.
+- Always disconnect one controller before opening another. Follow the [platform guides](../README.md#compare-platforms) for browser and firmware limitations.
 
 ## Limits of the Android safeguards
 

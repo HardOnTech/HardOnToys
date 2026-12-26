@@ -6,7 +6,7 @@ const ref = JSON.parse(await readFile("tests/android.json"));
 const api = await build({
   stdin: {
     contents:
-      'export * from "./src/simulator"; export * from "./src/motion"; export * from "./src/health"; export * from "./src/ble"; export * from "./src/rpc";',
+      'export * from "./src/slowdown"; export * from "./src/auto"; export * from "./src/simulator"; export * from "./src/motion"; export * from "./src/health"; export * from "./src/ble"; export * from "./src/rpc";',
     resolveDir: process.cwd(),
   },
   bundle: true,
@@ -14,6 +14,12 @@ const api = await build({
   write: false,
 });
 const {
+  at,
+  graphX,
+  Slowdown,
+  AutoRamp,
+  connectionSpeed,
+  TouchClock,
   smooth,
   curve,
   retime,
@@ -58,6 +64,15 @@ test("sampling closes a seam without leaving the normalized stroke", () => {
   assert.ok(valid(loop));
   assert.equal(loop.at(-1), loop[0]);
   assert.throws(() => record([], 60001));
+  const take = record(
+    [
+      { t: 0, y: 0.1 },
+      { t: 59999, y: 0.7 },
+    ],
+    60000,
+  );
+  assert.ok(valid(take));
+  assert.ok(take.length >= 3001 && take.length <= 3101);
   assert.equal(valid([0, Infinity]), false);
 });
 test("preserves holds and reversals, combines straight runs", () => {
@@ -124,8 +139,14 @@ test("one self-contained release file", async () => {
     a,
     await readFile("dist/handy2-looper-" + version + ".html", "utf8"),
   );
+  const logo =
+    "data:image/png;base64," +
+    (await readFile("icons/icon-192.png")).toString("base64");
+  assert.equal(a.split(logo).length, 3);
   assert.doesNotMatch(
-    a,
+    a
+      .replaceAll('href="' + logo + '"', "")
+      .replaceAll('src="' + logo + '"', ""),
     /<script[^>]+src=|<link[^>]+href=|<img[^>]+src=|@import\s|url\(/i,
   );
 });
@@ -154,5 +175,113 @@ test("simulation advances in reproducible frames, delays feedback and clears que
   for (const a of Object.values(examples)) {
     assert.ok(valid(a));
     assert.equal(a[0], a.at(-1));
+  }
+});
+
+test("live diagonal interpolates through BLE refills, holds and reversals", () => {
+  const history = [
+    { t: 0, y: 0.2 },
+    { t: 150, y: 0.35 },
+    { t: 300, y: 0.5 },
+    { t: 400, y: 0.5 },
+    { t: 500, y: 0.4 },
+  ];
+  const clock = new TouchClock();
+  const actual = [];
+  for (const end of [100, 200, 300, 400, 500]) {
+    const inputs = history.filter((p) => p.t <= end + 100);
+    for (let t = end - 80; t <= end; t += 20) {
+      actual.push(at(inputs, clock.time(t, end + 100)));
+    }
+  }
+  for (const [i, y] of actual.entries()) {
+    const t = (i + 1) * 20;
+    const goal =
+      t <= 300 ? 0.2 + t / 1000 : t <= 400 ? 0.5 : 0.5 - (t - 400) / 1000;
+    assert.ok(Math.abs(y - goal) < 1e-8);
+  }
+  assert.equal(clock.time(610, 620), 521);
+  assert.equal(clock.time(490, 620), 540);
+  assert.equal(clock.time(620, 551), 551);
+  assert.equal(at(history, 900), 0.4);
+});
+
+test("Bluetooth queue sends a continuous diagonal across three live batches", async (t) => {
+  let wall = 1300,
+    batches = 0;
+  t.mock.method(performance, "now", () => wall);
+  const d = new Handy();
+  const drag = [
+    { t: 1000, y: 0.2 },
+    { t: 1500, y: 0.7 },
+  ];
+  d.call = async (method) => {
+    if (method === 842)
+      return { has: () => true, num: (k) => (k === 3 ? 25 : 0.2) };
+    if (method === 863) wall += 100;
+    if (method === 861) {
+      batches++;
+      if (batches === 4) d.active = false;
+      if (batches > 1) wall += 100;
+      return fields();
+    }
+  };
+  await d.run(
+    (_, source) => at(drag, source),
+    () => 80,
+    () => false,
+  );
+  assert.equal(batches, 4);
+  assert.equal(d.sent.at(-1).t, 500);
+  for (const p of d.sent) assert.equal(p.y, 20 + p.t / 10);
+});
+
+test("graph mirrors asymmetric sample ages beside the thumb", () => {
+  for (const width of [300, 740])
+    for (const age of [0, 160, 920, 2400]) {
+      const left = graphX(age, width, true);
+      assert.ok(Math.abs(left + graphX(age, width, false) - width) < 1e-8);
+      assert.ok(Math.abs((left - 39) / (width - 39) - age / 2400) < 1e-8);
+    }
+});
+test("Android slowdown timings, bounds, taper and cancellation", () => {
+  const a = new Slowdown();
+  a.arm(0, 25, 5, 15, 75);
+  assert.equal(a.speed(20000), 25);
+  a.arm(0, 100, 5, 5, 50);
+  assert.equal(a.speed(4999), 100);
+  assert.equal(a.speed(6000), 75);
+  assert.equal(a.speed(7000), 50);
+  a.finish(1000, 100, 0.3);
+  for (let t = 1000; t <= 5000; t += 20) {
+    const y = t % 800 < 400 ? 0 : 1;
+    if (t >= 3000)
+      assert.ok(
+        Math.abs(a.position(t, y) - 0.3) <= Math.abs(y - 0.3) / 2 + 1e-8,
+      );
+    assert.equal(a.complete(t), t === 5000);
+  }
+  assert.equal(a.speed(5000), 25);
+  assert.equal(a.position(5000, 1), 0.3);
+  a.cancel();
+  assert.equal(a.complete(10000), false);
+});
+test("Auto ignores idle time and caps each connection without raising slow speeds", () => {
+  for (const manual of [25, 100, 175]) {
+    const initial = Math.min(100, manual);
+    assert.equal(connectionSpeed(manual, false), manual);
+    const ramp = new AutoRamp();
+    for (let i = 0; i < 2; i++) {
+      const t = i * 5000000;
+      const speed = connectionSpeed(manual, true);
+      assert.equal(speed, initial);
+      assert.equal(ramp.advance(t + 900000, speed, false), initial);
+      assert.equal(ramp.advance(t + 900001, speed, true), initial);
+      const raised = ramp.advance(t + 1000000, speed, true);
+      assert.ok(raised > initial);
+      assert.equal(ramp.advance(t + 1000001, raised, false), raised);
+      assert.equal(ramp.advance(t + 3000000, raised, true), raised);
+      ramp.reset();
+    }
   }
 });

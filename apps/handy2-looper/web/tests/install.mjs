@@ -2,10 +2,13 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
+const { version } = JSON.parse(await readFile("package.json", "utf8"));
+const preview = "handy2-looper-" + version + ".html";
 const scope = "/HardOnToys/handy2-looper/";
 let revision = 1;
 const server = createServer(async (req, res) => {
-  const file = req.url.slice(scope.length) || "index.html";
+  const path = req.url.slice(scope.length);
+  const file = path === preview || !path ? "index.html" : path;
   if (
     !req.url.startsWith(scope) ||
     !/^(index.html|sw.js|manifest.webmanifest|icon-(192|512).png)$/.test(file)
@@ -39,10 +42,12 @@ const browser = await chromium.launch({
   channel: process.env.CHANNEL || "msedge",
 });
 try {
-  const page = await browser.newPage();
+  const page = await browser.newPage({
+    userAgent: "Android Chrome/159 Mobile EdgA/159",
+  });
   page.setDefaultTimeout(7000);
   const url = "http://127.0.0.1:" + server.address().port + scope;
-  await page.goto(url);
+  await page.goto(url + preview);
   await page.waitForFunction(
     async () => !!(await navigator.serviceWorker.getRegistration())?.active,
   );
@@ -53,6 +58,35 @@ try {
     url,
   );
   await page.click("#options");
+  assert.doesNotMatch(await page.textContent("#installStatus"), /Update ready/);
+  await page.click("#install");
+  assert.match(await page.textContent("#installGuide"), /Edge:.*Add to phone/);
+  await page.click("#install");
+  assert.equal(await page.isVisible("#installGuide"), false);
+  const chrome = await browser.newPage({
+    userAgent: "Android Chrome/159 Mobile",
+  });
+  await chrome.goto(url);
+  await chrome.click("#options");
+  const offer = () => {
+    const event = new Event("beforeinstallprompt", { cancelable: true });
+    event.prompt = async () => {};
+    return window.dispatchEvent(event);
+  };
+  assert.equal(await chrome.isVisible("#install"), false);
+  assert.equal(await chrome.evaluate(offer), true);
+  assert.equal(await chrome.isVisible("#install"), false);
+  assert.equal(await chrome.textContent("#installStatus"), "");
+  const other = await browser.newPage({ userAgent: "Desktop browser" });
+  await other.goto(url);
+  await other.click("#options");
+  assert.equal(await other.isVisible("#install"), false);
+  assert.equal(await other.evaluate(offer), false);
+  assert.equal(await other.isVisible("#install"), true);
+  await other.click("#install");
+  assert.equal(await other.isVisible("#install"), false);
+  await other.close();
+  await chrome.close();
   await page.evaluate(() => {
     const e = new Event("beforeinstallprompt", { cancelable: true });
     e.prompt = async () => window.dispatchEvent(new Event("appinstalled"));
@@ -79,6 +113,15 @@ try {
   assert.ok(await page.evaluate(() => window.stillOpen));
   await page.context().setOffline(true);
   await page.reload();
+  assert.ok(
+    await page.evaluate(() => {
+      const image = document.querySelector(".brand img");
+      return (
+        image.naturalWidth === 192 &&
+        image.src === document.querySelector("link[rel=icon]").href
+      );
+    }),
+  );
   assert.equal(await page.inputValue("#range"), "65");
   assert.equal(await page.locator("#slots .filled").count(), 1);
   assert.equal(await page.textContent("#status"), "Offline");

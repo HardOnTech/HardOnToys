@@ -15,6 +15,8 @@ Follow [CONTRIBUTING.md](CONTRIBUTING.md) for testing, privacy and hardware safe
 - Add every issue and PR from HardOnTech/HardOnToys to [HardOnToys KANBAN](https://github.com/users/HardOnTech/projects/1). Keep its status in sync with the work and verify the board entry.
 - When implementation starts, assign the ticket to the contributor who picked it up. Use their explicit claim or the author of the linked implementation PR to identify them. If ownership is unclear, leave assignments unchanged. Never infer ownership solely from who opened the issue or owns the repository. Preserve other assignees. Leave unstarted tickets unassigned unless requested.
 - Update the board at each transition. Use Backlog for proposed work, Ready for selected work, In progress for implementation and draft PRs, In review for review-ready PRs and tickets awaiting review or verification, and Done for merged PRs and completed issues. Move work back to In progress when revisions begin.
+- Label issues and PRs that cannot progress without the maintainer. Use `blocked/OpenQuestion` for an unanswered decision, `blocked/NeedsHardwareTest` for hands-on testing and `blocked/NeedsReleaseGoAhead` for a release waiting for explicit permission to publish. Apply each relevant label to the blocked items, including both the ticket and PR when both are waiting. Record the exact question, check or approval needed and what resumes afterward. Review these items in handoffs and remove each label promptly when resolved. Keep CI waits, technical investigation and ordinary review separate. Continue independent work.
+- Color labels by the prefix before the first slash. All `blocked/` labels share vivid red (`#E00024`), `platform/` blue (`#0969DA`) and `toy/` purple (`#7900E6`). Reuse the prefix color for new labels. Give each new prefix a distinct color. Leave unprefixed labels unchanged.
 - Track PRs and tickets independently. Keep a ticket open while acceptance criteria remain, even if a related PR merges. Verify assignees and board status after updates. Board updates do not authorize a merge.
 
 ## App headings in PRs and release notes
@@ -28,6 +30,14 @@ Follow [CONTRIBUTING.md](CONTRIBUTING.md) for testing, privacy and hardware safe
 - Keep the scope prefix and summarize the main outcomes across the branch in the title. Update the description to cover every material change still in the diff. Remove superseded plans and reverted work. Explain why the changes matter and link relevant issues and dependencies.
 - Follow the PR template. Write standalone release-note bullets under Features, Fixes and Breaking changes. Describe observable outcomes, identify affected users and give migration steps where needed. Write "None" for empty sections. Distinguish known issues from verified fixes.
 - Keep implementation details, rollout prerequisites, safety and privacy considerations, test results and outstanding checks separate from the release notes. Be explicit about what remains untested.
+
+## Feature parity and documentation
+
+- Keep features in parity across all platforms of an app. Implement and test shared controls, defaults, behavior and safety fixes together. Check the other platforms before marking work complete. For a platform constraint, document the reason and supported alternative in the app comparison and link a follow-up issue. Never claim parity for unverified behavior.
+- Present each product once in the root README with its linked app name as the heading and supported platforms immediately below it. Keep platform availability, setup links, screenshots and known differences current.
+
+- Update affected documentation in the same PR as each feature or behavior change. Check repository, app and platform READMEs, user guides, offline help and release notes against the implemented controls and defaults.
+- Refresh affected screenshots, captions and alt text. Verify the rendered result. If a capture needs supervised hardware access, flag the stale image, link a follow-up ticket and state what remains unverified in the PR.
 
 ## CI and documentation checks
 
@@ -47,5 +57,6 @@ Follow [CONTRIBUTING.md](CONTRIBUTING.md) for testing, privacy and hardware safe
 ## Once public
 
 - Start changes on a separate branch based on the latest `main`. Keep follow-up edits on the existing PR branch.
+- Enable automatic deletion of merged PR branches on GitHub. Verify remote cleanup after merging. For backlog cleanup, check the exact branch tip is integrated into `main` and no open PR uses it. Keep protected branches, unmerged work, local worktrees and branches with uncertain history.
 - Submit changes through a pull request targeting `main`, including documentation. Do not push directly to `main`.
 - Leave the PR open for review unless the user explicitly requests a merge.

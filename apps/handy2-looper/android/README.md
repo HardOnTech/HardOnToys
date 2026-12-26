@@ -2,7 +2,7 @@
 
 HardOnTech is an independent open-source project. It is not affiliated with, endorsed by, or sponsored by any device manufacturer. All trademarks and product names belong to their respective owners.
 
-Handy2 Looper is designed to make it easy to control the device with the thumb of the hand holding your phone. Turn on **Left-handed** in Settings to move Stop and the graph marker to the left. The default is right-handed. Rotate to put playback and the graph on your chosen side, with settings and saved loops opposite. Changing sides or rotating during a drag discards that recording. Move your thumb up and down on the graph to record a motion, then lift your thumb to loop it. Touching the graph can start movement immediately.
+Handy2 Looper is designed to make it easy to control the device with the thumb of the hand holding your phone. Turn on **Left-handed** in Settings to move Stop and the graph marker to the left. The default is right-handed. New samples appear beside your thumb. Older samples move right in left-handed mode and left in right-handed mode. Both the blue targets and orange measurements follow this direction. Rotate to put playback and the graph on your chosen side, with settings and saved loops opposite. Changing sides or rotating during a drag discards that recording. Move your thumb up and down on the graph to record a motion, then lift your thumb to loop it. Touching the graph can start movement immediately.
 
 The Kotlin Android app stores up to ten loops locally. It communicates directly with the Handy2 over FW4 HSP.
 
@@ -10,7 +10,7 @@ The Kotlin Android app stores up to ten loops locally. It communicates directly 
 
 > **Use at your own risk.** Unexpected motion or loss of control can cause injury or damage. To the fullest extent allowed by law, the authors and maintainers accept no liability for injury or damage and do not provide hardware repair, replacement or reimbursement. Read the [safety disclaimer](../docs/SAFETY.md) and [Handy's overclocking warning](https://intercom.help/ohdoki/en/articles/12084133-how-to-overclock-your-handy-2) before experimenting.
 
-[Device requirements and firmware settings](../docs/device-requirements.md) · [Motion Lab results](../docs/motion-lab.md) · [Tracking issue](https://github.com/HardOnTech/HardOnToys/issues/1)
+[Device requirements and firmware settings](../docs/device-requirements.md) · [Motion Lab results](../docs/motion-lab.md) · [Compare Android and Web](../README.md#compare-platforms) · [Web guide](../web/README.md)
 
 ## Install on your Android phone
 
@@ -37,29 +37,41 @@ Tap **?** for the [offline manual](docs/user-manual.md). Opening help leaves pla
 
 ## Screenshots
 
-| Ready | Settings | Advanced |
+These views use the 1.2.0-beta.1 Android UI on a Galaxy S25 Ultra with synthetic loops, readings and connection states. The offline preview had no Bluetooth permissions. The traces illustrate the controls. [Physical checks](https://github.com/HardOnTech/HardOnToys/issues/25) are tracked separately.
+
+| Ready | Playing with Shuffle | Paused |
 | --- | --- | --- |
-| <img src="docs/images/looper-connected.png" width="270" alt="Ten saved loops with Shuffle, Play and Stop above the graph"> | <img src="docs/images/looper-settings.png" width="270" alt="Blue settings button and stroke range controls"> | <img src="docs/images/looper-advanced.png" width="270" alt="Advanced highlighted with smoothing strength, point reduction, minimum speed and Bluetooth interval"> |
+| <img src="docs/images/looper-connected.png" width="270" alt="Ready with ten saved loops and Auto off"> | <img src="docs/images/handy2-looper.png" width="270" alt="Slot 4 in green with blue targets and orange feedback"> | <img src="docs/images/looper-paused.png" width="270" alt="Paused with slot 4 in amber and Play enabled"> |
 
-| Playing with Shuffle | Paused | Stop from help |
+| Settings | Advanced | Device and timing options |
 | --- | --- | --- |
-| <img src="docs/images/handy2-looper.png" width="270" alt="Shuffle is blue and slot 9 is green while playing"> | <img src="docs/images/looper-paused.png" width="270" alt="Paused with slot 9 in amber and Play enabled"> | <img src="docs/images/looper-help-playing.png" width="270" alt="While reading help, the active Stop button stays red at the bottom right"> |
+| <img src="docs/images/looper-settings.png" width="270" alt="Left-handed preference and maximum stroke range"> | <img src="docs/images/looper-advanced.png" width="270" alt="Smoothing, point reduction, minimum speed and Bluetooth interval"> | <img src="docs/images/looper-options.png" width="270" alt="Measured position enabled, Edging delay 15–45 seconds and target 25 percent"> |
 
-| Device options | Offline help |
-| --- | --- |
-| <img src="docs/images/looper-options.png" width="270" alt="Scrolled settings with firmware, Script speed, Jitter filter and Measured position"> | <img src="docs/images/looper-help.png" width="270" alt="Offline user manual with Stop at the bottom right"> |
+| Edging timer | Slowed down | Finish |
+| --- | --- | --- |
+| <img src="docs/images/looper-edging.png" width="270" alt="Waiting with Cancel available"> | <img src="docs/images/looper-restore.png" width="270" alt="Slow at 0.25× with Restore available"> | <img src="docs/images/looper-finish.png" width="270" alt="Finishing with Easing displayed and Stop available"> |
 
-These screenshots show Handy2 Looper 1.1 on a Samsung Galaxy S25 Ultra connected to a Handy2 Pro running firmware 4.4.0. They show a saved 0.25× speed and full stroke range. New installs start at 1.00× and full range.
+| Help during playback | Help while paused | Connection loss |
+| --- | --- | --- |
+| <img src="docs/images/looper-help-playing.png" width="270" alt="Stop remains red and accessible in help"> | <img src="docs/images/looper-help.png" width="270" alt="Offline manual showing the Paused status"> | <img src="docs/images/bluetooth-fault.png" width="270" alt="Bluetooth fault with an unconfirmed Stop warning"> |
 
-The screenshots above predate the two slowdown buttons. Phone verification is tracked in [#25](https://github.com/HardOnTech/HardOnToys/issues/25).
+These Android captures predate the rounded slot controls and recording countdown. See the [web recording preview](../web/docs/images/recording.png) for the destination and timer. Updated phone captures are tracked in [#25](https://github.com/HardOnTech/HardOnToys/issues/25).
 
-**Edging** starts one random delay while a loop plays. Choose 5–15, 15–45 (default) or 30–90 seconds and a target of 25% (default), 50% or 75% under Advanced before tapping. Tap Cancel while waiting. The speed then eases down over two seconds and stays there. A higher target never speeds up a slower loop. Tap Restore to return to the previous speed, or move the speed slider to take over.
+![Left-handed landscape layout with Stop and the graph on the left](docs/images/looper-landscape.png)
+
+## Offline simulator
+
+Start with Bluetooth disconnected. Open Settings and choose **Try simulator**. Pick Slow ramp, Hold or Turn, or draw on the graph. Use Freeze and +20 ms to inspect playback, adjust feedback delay or simulate link loss and a 60 °C fault. Exit sim discards the temporary slots and settings. Reopen it for a fresh session. The simulator never connects to a device. Its orange line is delayed synthetic feedback. Physical verification is tracked in [#25](https://github.com/HardOnTech/HardOnToys/issues/25).
+
+## Playback controls
+
+**Edging** starts one random delay while a loop plays. Choose 5–15, 15–45 (default) or 30–90 seconds and a target of 25% (default), 50% or 75% under Advanced before tapping. While Waiting, tap Cancel to keep the current speed. Otherwise the slider shows the speed easing down over two seconds, then holding steady. Shuffle can still change loops. A higher target never speeds up a slower loop. Tap Restore to return to the previous speed, or move the speed slider to take over.
 
 **Finish** immediately cancels Edging and Shuffle. Over four seconds it slows toward 0.25× and narrows travel around the current commanded position, then requests Stop. Starting another loop requires your input. You decide when to tap Finish. There is no automatic detection.
 
 Both actions turn off Auto for this session and leave saved preferences and loops intact. Stop, disconnect and faults cancel pending actions. **Use Stop for an immediate stop request.** Bluetooth buffering, minimum speed and device limits affect the physical response. If motion continues, use the device Stop button.
 
-The **Shuffle** button can start a prepared loop immediately. Turning Shuffle off leaves the current loop playing. Tap **Stop** to pause. Tap a numbered slot to play it directly. The active slot turns green. **Stop** pauses a saved loop and turns the slot amber. **Play** resumes it. The entire graph below the buttons is touch-sensitive, including the lower-left corner where older builds placed Stop.
+The **Shuffle** button can start a prepared loop immediately. Turning Shuffle off leaves the current loop playing. Tap **Stop** to pause. Tap a numbered slot to play it directly. The active slot turns green. **Stop** pauses a saved loop and turns the slot amber. **Play** resumes it. When Ready, Play starts the blue slot from the beginning. This is the last played saved loop, or the first available slot if that loop is missing. With no saved loops, draw one first. The entire graph below the buttons is touch-sensitive, including the lower-left corner where older builds placed Stop.
 
 During playback, blue dots show targets acknowledged by the device. The orange line connects sampled positions. Turn on **Measured position** under **Advanced** to compare the two. See [Bluetooth fault](#bluetooth-fault) if the phone cannot confirm a stop.
 
@@ -109,7 +121,7 @@ The application ID remains `app.handy.phone.direct`. Use the same signing key as
    is prepared automatically. Connecting does not start motion.
 5. Touch the stroke area below the controls to record; lift to loop. Each
    recording fills the lowest empty slot, up to 10. A new touch replaces playback
-   without restarting the device stream.
+   without restarting the device stream. A blue dash marks each saved loop. The destination glows while you record. The final 10 seconds count down on the graph. At 60 seconds the app keeps the take and requests Stop. Lift your finger and check that motion has stopped before pressing Play. If all ten slots are full, the take stays in memory. Stop first, then hold a slot you are willing to delete. Tap + to save the temporary take there. Save it before disconnecting or leaving. A new recording is blocked while a temporary take needs saving.
 6. Tap a slot to play it; hold a slot to clear it. Turn **Shuffle** on to choose
    another saved loop after each cycle; the button is highlighted while on.
    Turn it off or tap a slot to stop random selection. Loop changes blend from
@@ -119,8 +131,7 @@ The application ID remains `app.handy.phone.direct`. Use the same signing key as
    already queued Bluetooth motion. Check **Auto** to increase the speed
    linearly to 2.00x over a random 5–12 minutes. Dragging pauses the increase;
    releasing the slider starts a new random 5–12 minute ramp from that speed.
-   Auto stays checked at 2.00x until turned off. It continues while paused or
-   in the background for as long as the service remains running.
+   Auto stays checked at 2.00x until turned off. Auto increases speed only during loop playback. On connection with Auto enabled, playback speed starts at the saved manual speed or 1×, whichever is lower.
 7. The red square **Stop** button sends a device Stop and pauses the loop.
    The app prepares the device again without starting motion. **Play**
    resumes the loop near its paused phase; touching the stroke area or tapping a
@@ -142,7 +153,7 @@ restarting the service never starts motion automatically.
 
 Tap **☰** to expand settings. Both **☰** and **Advanced** turn blue while their sections are open. Swipe up in the controls or drag the scrollbar to reach the lower options.
 
-The app saves the manual speed, Auto, stroke settings and Advanced controls as you change them. Auto starts a fresh ramp from the saved speed on service startup. Playback never resumes automatically. New installs use 100% smoothing, 0.70% reduction and an 80 ms maximum interval. Minimum loop speed, Script speed, Jitter filter and Measured position start off.
+The app saves the manual speed, Auto, stroke settings and Advanced controls as you change them. Auto starts a fresh ramp when playback begins. Playback never resumes automatically. New installs use 100% smoothing, 0.70% reduction and an 80 ms maximum interval. Minimum loop speed, Script speed, Jitter filter and Measured position start off.
 
 The range defaults to 100%; at 50%, input and loop positions are scaled into
 50–100% (top) or 0–50% (bottom). The **T/B** checkbox selects top when checked
@@ -287,7 +298,7 @@ The BLE service/TX/RX identifiers are also demonstrated by the
 The implementation here is independent; it does not embed third-party app code.
 
 Core tests cover RPC messages/errors, bounded transitions, looping beyond the
-touch timeout, Stop clearing, and stale touch detection. The Kotlin build passed all 21 JVM tests. On the test phone, an in-place upgrade preserved all ten recordings. On the test phone at 0.25× with Auto off, Shuffle switched from slot 2 to slot 9. Stop in the playback row and Stop in offline help each returned the app to Paused. These checks verified the app state. Background Stop, Bluetooth loss recovery and physical timing still need separate testing.
+touch timeout, Stop clearing, and stale touch detection. The 1.2.0-beta.1 development build passed 24 JVM tests. On the test phone, an in-place upgrade preserved all ten recordings. On the test phone at 0.25× with Auto off, Shuffle switched from slot 2 to slot 9. Stop in the playback row and Stop in offline help each returned the app to Paused. These checks verified the app state. A later idle disconnect displayed Fault and required a manual reconnect to Ready. Background Stop, physical standstill and timing still need verification under [#7](https://github.com/HardOnTech/HardOnToys/issues/7).
 
 ## License
 

@@ -1,4 +1,6 @@
 import { enableInstallation } from "./install";
+import { Slowdown } from "./slowdown";
+import { graphX } from "./motion";
 import { Simulator, examples } from "./simulator";
 import { Handy } from "./ble";
 import { motorLevel, chargeLevel } from "./health";
@@ -21,6 +23,8 @@ const graph = el<HTMLCanvasElement>("graph"),
 const defaults = {
   speed: 100,
   auto: false,
+  timer: 1,
+  goal: 0,
   range: 100,
   top: true,
   leftHand: false,
@@ -49,19 +53,88 @@ let current: number[] | null = null,
   touch: Point[] | null = null,
   pointer = -1,
   downAt = 0;
+import { AutoRamp, connectionSpeed } from "./auto";
+const windows = [
+  [5, 15],
+  [15, 45],
+  [30, 90],
+];
+const goals = [25, 50, 75];
+const slowdown = new Slowdown();
+let suppressedAuto = false,
+  commanded = 0.5;
+const finishing = () => slowdown.mode === "finishing";
+const clock = () => (device instanceof Simulator ? device.sessionTime : now());
+function showSpeed(v: number) {
+  if (v === speed) return;
+  speed = v;
+  inputs.get("speed")!.value = String(speed);
+  el("speedValue").textContent = (speed / 100).toFixed(2) + "×";
+  timing();
+}
+function slow(finish: boolean) {
+  if (
+    !device?.active ||
+    !current ||
+    touch ||
+    dragging ||
+    busy ||
+    stopping ||
+    finishing()
+  )
+    return;
+  suppressedAuto = true;
+  inputs.get("auto")!.checked = false;
+  ramp();
+  if (finish) {
+    shuffle = false;
+    slowdown.finish(clock(), speed, commanded);
+  } else if (slowdown.mode === "idle") {
+    const [low, high] = windows[settings.timer];
+    slowdown.arm(clock(), speed, low, high, goals[settings.goal]);
+  } else {
+    showSpeed(slowdown.original);
+    slowdown.cancel();
+  }
+  update();
+}
+el("edge").onclick = () => slow(false);
+el("finish").onclick = () => slow(true);
+const autoRamp = new AutoRamp();
 let speed = 100,
-  rampStart = 0,
-  rampSpeed = 100,
-  rampDuration = 0,
   dragging = false;
 let processed: Point[] = [],
   lastTime = 0,
   preview: Point[] = [],
   timeline: { t: number; phase: number; slot: number; loop: number[] }[] = [];
 const smoothed = new WeakMap<number[], number[]>();
+let savedSuppression = false;
 let simulating = false,
   frozen = false;
 const savedSlots = slots;
+let temporary: number[] | null = null,
+  savedTemporary: number[] | null = null;
+let limitReached = false;
+const limitMs = 60000;
+function recordingHint() {
+  const free = slots.indexOf(null);
+  const remaining = Math.ceil((limitMs - (now() - downAt)) / 1000);
+  const destination = free < 0 ? "Temporary" : "Slot " + (free + 1);
+  const hint = el("slotHint");
+  const text = touch
+    ? remaining <= 10
+      ? destination + " · Stops in " + Math.max(0, remaining) + "s"
+      : "Recording · " + destination
+    : temporary
+      ? free < 0
+        ? "Temporary · Hold a slot to clear it"
+        : "Tap + to save the temporary loop"
+      : limitReached && current && !device?.active
+        ? "60 s limit · Paused"
+        : "Draw to save · Blue = Play · Hold to clear";
+  if (hint.textContent !== text) hint.textContent = text;
+  hint.classList.toggle("recording", !!touch || !!temporary);
+}
 let savedSettings = { ...settings };
 const storageKey = "handy2-looper.web.1";
 function warn(text: string) {
@@ -76,9 +149,13 @@ function save() {
   }
 }
 function ramp() {
-  rampStart = now();
-  rampSpeed = speed;
-  rampDuration = 300000 + Math.random() * 420000;
+  autoRamp.reset();
+}
+function resetConnectionSpeed() {
+  ramp();
+  speed = connectionSpeed(settings.speed, settings.auto && !suppressedAuto);
+  inputs.get("speed")!.value = String(speed);
+  el("speedValue").textContent = (speed / 100).toFixed(2) + "×";
 }
 function value(k: Key, v: number | boolean) {
   Object.assign(settings, { [k]: v });
@@ -114,7 +191,11 @@ function control(
   }
   el(parent).append(wrap);
   if (k === "speed") {
-    input.onpointerdown = () => (dragging = true);
+    input.onpointerdown = () => {
+      dragging = true;
+      slowdown.cancel();
+      update();
+    };
     input.onlostpointercapture =
       input.onpointerup =
       input.onpointercancel =
@@ -124,6 +205,11 @@ function control(
         };
   }
   input.oninput = async () => {
+    if (k === "speed" || k === "auto") {
+      if (finishing()) return;
+      slowdown.cancel();
+      if (k === "auto") suppressedAuto = false;
+    }
     if (k === "script" || k === "jitter") {
       const d = device;
       if (!ready || !d || d.active || busy) {
@@ -150,7 +236,7 @@ function control(
     value(k, flag ? input.checked : input.valueAsNumber);
     if (k === "speed") speed = settings.speed;
     if (k === "auto" || k === "speed") {
-      if (!settings.auto) settings.speed = speed;
+      if (k === "auto" || !settings.auto) settings.speed = speed;
       ramp();
     }
     if (!flag) out.textContent = format(input.valueAsNumber);
@@ -205,6 +291,15 @@ control(
 control("tuning", "script", "Script speed");
 control("tuning", "jitter", "Jitter filter");
 control("tuning", "measure", "Measured position");
+control(
+  "tuning",
+  "timer",
+  "Edging delay",
+  0,
+  2,
+  (v) => windows[v].join("–") + " s",
+);
+control("tuning", "goal", "Edging target", 0, 2, (v) => goals[v] + "%");
 try {
   const old = JSON.parse(localStorage.getItem(storageKey) || "{}").settings;
   for (const [k, input] of inputs)
@@ -213,23 +308,26 @@ try {
       value(k, input.valueAsNumber);
     }
 } catch {}
-speed = settings.speed;
-ramp();
+resetConnectionSpeed();
 for (const [k, input] of inputs)
   if (input.type === "range") {
     const v = input.valueAsNumber;
     el(k + "Value").textContent =
-      k === "gap"
-        ? gap(v) + " ms"
-        : k === "floor"
-          ? v
-            ? v + "%/s"
-            : "Off"
-          : k === "speed"
-            ? (v / 100).toFixed(2) + "×"
-            : k === "reduction"
-              ? (v / 100).toFixed(2) + "%"
-              : v + "%";
+      k === "timer"
+        ? windows[v].join("–") + " s"
+        : k === "goal"
+          ? goals[v] + "%"
+          : k === "gap"
+            ? gap(v) + " ms"
+            : k === "floor"
+              ? v
+                ? v + "%/s"
+                : "Off"
+              : k === "speed"
+                ? (v / 100).toFixed(2) + "×"
+                : k === "reduction"
+                  ? (v / 100).toFixed(2) + "%"
+                  : v + "%";
   }
 const buttons = slots.map((_, i) => {
   const btn = document.createElement("button");
@@ -240,7 +338,9 @@ const buttons = slots.map((_, i) => {
   btn.oncontextmenu = (e) => e.preventDefault();
   btn.onpointerdown = () => {
     held = false;
+    if (!slots[i] || touch) return;
     timer = window.setTimeout(() => {
+      if (touch) return;
       held = true;
       slots[i] = null;
       save();
@@ -254,6 +354,17 @@ const buttons = slots.map((_, i) => {
   btn.onclick = (e) => {
     if (held && e.detail) {
       held = false;
+      return;
+    }
+    if (!slots[i] && temporary && !touch) {
+      slots[i] = temporary;
+      if (current === temporary) {
+        slot = i;
+        rememberSlot(i);
+      }
+      temporary = null;
+      save();
+      update();
       return;
     }
     if (slots[i]) begin(slots[i], i, false);
@@ -271,35 +382,97 @@ function status(text: string) {
           ? "#aabbd4"
           : "";
 }
+const selectionKey = storageKey + ".lastSlot";
+let lastSlot = -1;
+try {
+  lastSlot = Number(localStorage.getItem(selectionKey) ?? -1);
+} catch {}
+function rememberSlot(i: number) {
+  if (simulating || i < 0 || !slots[i] || lastSlot === i) return;
+  lastSlot = i;
+  try {
+    localStorage.setItem(selectionKey, String(i));
+  } catch {
+    warn("Could not save slot selection");
+  }
+}
+function preferredSlot() {
+  return !simulating && slots[lastSlot] ? lastSlot : slots.findIndex(Boolean);
+}
 function update() {
+  recordingHint();
   document.body.classList.toggle("left", settings.leftHand);
   el<HTMLButtonElement>("simulate").disabled = busy || stopping;
   el("simulate").textContent = simulating ? "Exit simulator" : "Try simulator";
   el("lab").hidden = !simulating;
   document.body.classList.toggle("sim", simulating);
   const active = !!device?.active;
+  const canSlow =
+    active && !!current && !touch && !busy && !stopping && !finishing();
+  el<HTMLButtonElement>("edge").disabled = !canSlow;
+  el<HTMLButtonElement>("finish").disabled = !canSlow;
+  el("edge").textContent =
+    slowdown.mode === "waiting"
+      ? "Cancel"
+      : slowdown.mode === "idle" || finishing()
+        ? "Edging"
+        : "Restore";
+  el("finish").textContent = finishing() ? "Easing" : "Finish";
+  inputs.get("speed")!.disabled = inputs.get("auto")!.disabled = finishing();
+  inputs.get("auto")!.checked = settings.auto && !suppressedAuto;
   el("connect").textContent = simulating
     ? "Exit sim"
     : ready
       ? "Disconnect"
       : "Connect";
   el<HTMLButtonElement>("connect").disabled = busy || stopping;
+  const selected =
+    ready && !active && !current && !busy && !stopping ? preferredSlot() : -1;
   el<HTMLButtonElement>("play").disabled =
-    !ready || !current || active || busy || stopping;
+    !ready || (!current && selected < 0) || active || busy || stopping;
+  el("play").title =
+    selected >= 0
+      ? "Play slot " + (selected + 1)
+      : !current && !slots.some(Boolean)
+        ? "Draw a loop first"
+        : "Play";
   el<HTMLButtonElement>("shuffle").disabled =
-    !ready || !slots.some(Boolean) || busy || stopping;
+    !ready || !slots.some(Boolean) || busy || stopping || finishing();
   el("shuffle").setAttribute("aria-pressed", String(shuffle));
   for (const k of ["script", "jitter"] as const)
     inputs.get(k)!.disabled =
       !ready || !device?.supportsOptions || active || busy || stopping;
   buttons.forEach((b, i) => {
-    b.disabled = !ready || busy || stopping || !slots[i];
+    const destination = i === slots.indexOf(null);
+    const saveHere = destination && !!temporary;
+    b.disabled =
+      !ready ||
+      busy ||
+      stopping ||
+      !!touch ||
+      finishing() ||
+      (!slots[i] && !saveHere);
+    b.textContent = saveHere ? "+" : String(i + 1);
+
     b.className = slots[i] ? "filled" : "";
+    if (destination && touch) b.classList.add("destination", "recording");
+    if (saveHere) b.classList.add("destination");
+    if (i === selected) b.classList.add("selected");
     if (slots[i] && i === slot && current && !touch)
       b.classList.add(active ? "playing" : "paused");
     b.setAttribute(
       "aria-label",
-      "Slot " + (i + 1) + (slots[i] ? " saved" : " empty"),
+      "Slot " +
+        (i + 1) +
+        (saveHere
+          ? " save temporary recording"
+          : destination && touch
+            ? " recording"
+            : i === selected
+              ? " selected for Play"
+              : slots[i]
+                ? " saved"
+                : " empty"),
     );
   });
   el("version").textContent =
@@ -324,14 +497,14 @@ function choose() {
     available.length > 1 ? available.filter((i) => i !== slot) : available;
   return choices[Math.floor(Math.random() * choices.length)];
 }
-function sample(t: number) {
+function sample(t: number, sourceTime = now()) {
   const elapsed = t - lastTime;
   lastTime = t;
   const span = settings.range / 100;
   let y = 0;
   if (touch) {
-    if (now() - downAt > 60000) throw Error("Recording limit reached");
-    y = touch.at(-1)!.y;
+    if (now() - downAt >= limitMs) queueMicrotask(() => finishRecording(true));
+    y = at(touch, sourceTime - downAt);
   } else if (current) {
     phase += (elapsed * speed) / 100;
     const duration = processed.at(-1)!.t;
@@ -342,6 +515,7 @@ function sample(t: number) {
         if (slots[i]) {
           slot = i;
           current = slots[i];
+          rememberSlot(i);
           prepare();
           update();
         } else shuffle = false;
@@ -351,7 +525,11 @@ function sample(t: number) {
     timeline.push({ t, phase, slot, loop: current! });
     if (timeline.length > 180) timeline.shift();
   } else throw Error("No loop");
-  return (settings.top ? 1 - span : 0) + span * y;
+  commanded = slowdown.position(
+    clock(),
+    (settings.top ? 1 - span : 0) + span * y,
+  );
+  return commanded;
 }
 function start() {
   const d = device;
@@ -373,8 +551,11 @@ function start() {
   update();
 }
 function begin(a: number[], i: number, random: boolean, resume = false) {
-  if (!ready || busy || stopping || touch || document.hidden) return;
+  if (!ready || busy || stopping || touch || document.hidden || finishing())
+    return;
+  limitReached = false;
   current = a;
+  rememberSlot(i);
   slot = i;
   shuffle = random;
   if (!resume) phase = 0;
@@ -382,6 +563,7 @@ function begin(a: number[], i: number, random: boolean, resume = false) {
   start();
 }
 function drop() {
+  slowdown.cancel();
   device?.close();
   device = undefined;
   ready = false;
@@ -408,6 +590,8 @@ async function stop(disconnect = false, message = "") {
     return;
   }
   const running = d.active;
+  slowdown.cancel();
+  ramp();
   stopping = true;
   session++;
   if (touch) {
@@ -449,6 +633,10 @@ function fault(msg: string) {
 }
 async function toggleSimulation() {
   if (busy || stopping) return;
+  if (device && !simulating) {
+    warn("Disconnect and confirm Stop before trying the simulator.");
+    return;
+  }
   if (device) await stop(true);
   if (
     device ||
@@ -459,10 +647,10 @@ async function toggleSimulation() {
     return;
   if (simulating) {
     simulating = false;
+    temporary = savedTemporary;
+    suppressedAuto = savedSuppression;
     slots = savedSlots;
     Object.assign(settings, savedSettings);
-    speed = settings.speed;
-    ramp();
     for (const [k, input] of inputs) {
       if (input.type === "checkbox") input.checked = !!settings[k];
       else {
@@ -470,12 +658,16 @@ async function toggleSimulation() {
         input.dispatchEvent(new Event("input"));
       }
     }
+    resetConnectionSpeed();
     warn("");
     status("Offline");
     update();
     return;
   }
+  savedSuppression = suppressedAuto;
   savedSettings = { ...settings };
+  savedTemporary = temporary;
+  temporary = null;
   simulating = true;
   frozen = false;
   slots = Array(10).fill(null);
@@ -487,6 +679,7 @@ async function toggleSimulation() {
   };
   sim.delay = Number(el<HTMLInputElement>("delay").value);
   el("freeze").textContent = "Freeze";
+  resetConnectionSpeed();
   ready = true;
   warn("Simulation only · No Bluetooth");
   status("Ready");
@@ -495,7 +688,8 @@ async function toggleSimulation() {
 el("simulate").onclick = () => void toggleSimulation();
 for (const name of ["sweep", "hold", "turn"] as const)
   el(name).onclick = () => {
-    if (device instanceof Simulator) begin(examples[name], -1, false);
+    if (device instanceof Simulator && !finishing())
+      begin(examples[name], -1, false);
   };
 el("delay").oninput = () => {
   if (device instanceof Simulator) {
@@ -556,6 +750,7 @@ el("connect").onclick = async () => {
       if (device === d) drop();
       return;
     }
+    resetConnectionSpeed();
     ready = true;
     busy = false;
     status("Ready");
@@ -578,9 +773,26 @@ el("help").onclick = () => help.showModal();
 el("close").onclick = () => help.close();
 el("stop").onclick = el("helpStop").onclick = () => void stop();
 el("play").onclick = () => {
+  if (device?.active) return;
   if (current) begin(current, slot, shuffle, true);
+  else {
+    const i = preferredSlot();
+    if (!slots[i] && temporary && !touch) {
+      slots[i] = temporary;
+      if (current === temporary) {
+        slot = i;
+        rememberSlot(i);
+      }
+      temporary = null;
+      save();
+      update();
+      return;
+    }
+    if (slots[i]) begin(slots[i], i, false);
+  }
 };
 el("shuffle").onclick = () => {
+  if (finishing()) return;
   if (device?.active) {
     if (!touch) shuffle = !shuffle;
     update();
@@ -595,7 +807,7 @@ function input(e: PointerEvent) {
   const y = clamp(
     (1 - (e.clientY - r.top) / r.height - (settings.top ? 1 - span : 0)) / span,
   );
-  const t = Math.max(0, Math.round(now() - downAt));
+  const t = Math.max(0, Math.round(e.timeStamp - downAt));
   if (touch && (!touch.length || t > touch.at(-1)!.t))
     touch.push({ t: touch.length ? t : 0, y });
 }
@@ -603,43 +815,66 @@ window.addEventListener("resize", () => {
   if (touch) void stop();
 });
 graph.onpointerdown = (e) => {
+  if (finishing()) return;
   if (!ready || busy || stopping || touch || e.button !== 0 || !e.isPrimary) {
     if (!ready) warn("Connect before recording.");
     return;
   }
+  if (temporary) {
+    recordingHint();
+    return;
+  }
+  limitReached = false;
+  slowdown.cancel();
   graph.setPointerCapture(e.pointerId);
   pointer = e.pointerId;
   current = null;
   slot = -1;
   shuffle = false;
   touch = [];
-  downAt = now();
+  downAt = e.timeStamp;
   input(e);
   start();
 };
 graph.onpointermove = (e) => {
-  if (e.pointerId === pointer) input(e);
+  if (e.pointerId !== pointer) return;
+  for (const point of e.getCoalescedEvents?.() ?? []) input(point);
+  input(e);
 };
 graph.onpointerup = (e) => {
   if (!touch || e.pointerId !== pointer) return;
   input(e);
+  finishRecording(now() - downAt >= limitMs);
+};
+function finishRecording(atLimit: boolean) {
+  if (!touch) return;
   pointer = -1;
+  limitReached = atLimit;
   try {
-    current = record(touch, now() - downAt);
+    current = record(
+      touch,
+      atLimit ? limitMs : Math.min(limitMs, now() - downAt),
+    );
     touch = null;
     phase = 0;
     slot = slots.indexOf(null);
     if (slot >= 0) {
       slots[slot] = current;
+      rememberSlot(slot);
       save();
-    } else warn("All slots full. This loop is temporary.");
+    } else temporary = current;
+    if (atLimit) {
+      timeline = [];
+      void stop();
+      return;
+    }
     prepare();
     status("Playing");
     update();
   } catch (e) {
     void fault(String(e));
   }
-};
+}
 graph.onlostpointercapture = graph.onpointercancel = (e) => {
   if (e.pointerId === pointer) void stop();
 };
@@ -702,8 +937,7 @@ function draw() {
   ctx.stroke();
   const d = device;
   const end = d?.sent.at(-1),
-    marker = settings.leftHand ? 21 : w - 21,
-    start = settings.leftHand ? 39 : 0;
+    marker = settings.leftHand ? 21 : w - 21;
   const to = end
     ? Math.max(
         end.t,
@@ -720,13 +954,13 @@ function draw() {
     ctx.beginPath();
     for (const p of data) {
       if (to - p.t > 2400) continue;
-      const x = start + (w - 39) * (1 - (to - p.t) / 2400);
+      const x = graphX(to - p.t, w, settings.leftHand);
       ctx.lineTo(x, y(p.y / 100));
     }
     ctx.stroke();
     for (const p of data) {
       if (to - p.t > 2400) continue;
-      const x = start + (w - 39) * (1 - (to - p.t) / 2400);
+      const x = graphX(to - p.t, w, settings.leftHand);
       if (x < 0) continue;
       ctx.beginPath();
       ctx.arc(x, y(p.y / 100), 2.7, 0, Math.PI * 2);
@@ -751,6 +985,12 @@ function draw() {
   ctx.beginPath();
   ctx.arc(marker, y((end?.y ?? 50) / 100), 12, 0, Math.PI * 2);
   ctx.fill();
+  if (touch) {
+    ctx.textAlign = "center";
+    ctx.font = "bold 14px system-ui";
+    ctx.fillStyle = "#ffcb75";
+    ctx.fillText(el("slotHint").textContent ?? "", w / 2, simulating ? 40 : 21);
+  }
 }
 let lastFrame = 0;
 function frame(t: number) {
@@ -758,9 +998,34 @@ function frame(t: number) {
     if (device instanceof Simulator && !frozen && device.active)
       device.advance(Math.min(500, t - lastFrame));
     lastFrame = t;
-    if (settings.auto && !dragging) {
-      const v = Math.floor(
-        rampSpeed + (200 - rampSpeed) * clamp((t - rampStart) / rampDuration),
+    if (touch) {
+      if (now() - downAt >= limitMs) finishRecording(true);
+      else recordingHint();
+    }
+    if (slowdown.mode !== "idle" && device?.active && !stopping) {
+      const before = slowdown.mode;
+      const time = clock();
+      showSpeed(slowdown.speed(time));
+      if (slowdown.complete(time)) void stop();
+      else if (before !== slowdown.mode) update();
+    }
+    {
+      const playing = !!(
+        settings.auto &&
+        !suppressedAuto &&
+        !dragging &&
+        ready &&
+        device?.active &&
+        current &&
+        !touch &&
+        !stopping &&
+        !document.hidden &&
+        (device instanceof Simulator || device.origin)
+      );
+      const v = autoRamp.advance(
+        device instanceof Simulator ? device.sessionTime : t,
+        speed,
+        playing,
       );
       if (speed !== v) {
         speed = v;
@@ -795,4 +1060,4 @@ requestAnimationFrame(frame);
 if (!isSecureContext || !navigator.bluetooth)
   warn("Web Bluetooth unavailable. Open in a supported browser on HTTPS.");
 
-enableInstallation();
+enableInstallation(VERSION, () => !!device || busy || stopping);

@@ -7,6 +7,7 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
     <meta name="theme-color" content="#0d192c" />
+    <link rel="icon" type="image/png" href="LOOPER_ICON" />
     <title>Handy2 Looper</title>
     <style>
       /* STYLE */
@@ -16,16 +17,9 @@
     <main>
       <header>
         <div class="brand">
-          <svg viewBox="0 0 42 36" aria-hidden="true">
-            <path
-              d="M32 10A14 14 0 1 0 33 25M32 3v9h-9M9 19h6l4-8 5 15 3-7h10"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="3"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            /></svg
-          >Handy2 Looper
+          <img alt="" src="LOOPER_ICON" width="35" height="35" /><span
+            >Handy2 Looper</span
+          >
         </div>
         <button id="connect">Connect</button
         ><button id="options" aria-label="Settings" aria-expanded="false">
@@ -63,6 +57,11 @@
       <div id="panel">
         <section id="speedPanel"></section>
         <section id="settings" hidden>
+          <button hidden id="install" aria-controls="installGuide">
+            Install app
+          </button>
+          <p id="installGuide" hidden></p>
+          <p id="installStatus" role="status"></p>
           <button id="simulate">Try simulator</button>
           <section id="lab" hidden>
             <p>
@@ -92,8 +91,6 @@
             </div>
           </section>
           <div id="basic"></div>
-          <button hidden id="install">Install app</button>
-          <p id="installStatus"></p>
           <details id="advanced">
             <summary>Advanced</summary>
             <div id="tuning"></div>
@@ -101,10 +98,13 @@
           </details>
         </section>
         <div id="slots"></div>
-        <div class="hint">Tap to play · Hold to clear</div>
+        <div class="hint" id="slotHint" aria-live="polite">
+          Draw to save · Blue = Play · Hold to clear
+        </div>
       </div>
       <nav>
-        <button id="shuffle">⇄ Shuffle</button><button id="play">▶ Play</button
+        <button id="shuffle">Shuffle</button><button id="edge">Edging</button
+        ><button id="finish">Finish</button><button id="play">▶ Play</button
         ><button class="stop" id="stop">■ Stop</button>
       </nav>
       <canvas
@@ -119,9 +119,21 @@
         <article>
           <h2>Simulator</h2>
           <p>
-            Open Settings and choose Try simulator. Draw a loop or try a sample.
-            Freeze and step through playback or test a fault. Exit, then
-            explicitly connect to use hardware.
+            Disconnect first. Open Settings and choose Try simulator. Draw a
+            loop or try a sample. Orange shows simulated feedback. Exit discards
+            simulator slots and settings. Freeze and step through playback or
+            test a fault. Exit, then explicitly connect to use hardware.
+          </p>
+          <h2>Playback controls</h2>
+          <p>
+            During playback, Edging waits 5–15, 15–45 (default) or 30–90
+            seconds, then eases over two seconds to the lower of the current
+            speed and your 25%, 50% or 75% target. Set these in Advanced. Tap
+            Cancel during the delay or Restore afterwards. Moving the speed
+            slider takes over. Finish cancels Edging and Shuffle, narrows the
+            stroke and slows toward 0.25× over four seconds, then requests Stop.
+            Both turn off Auto for this session. Use Stop for an immediate stop
+            request. Verify physical standstill.
           </p>
           <h2>Before connecting</h2>
           <p>
@@ -133,7 +145,10 @@
           <p>
             Choose Connect and select the device in the browser. Stay on this
             page. Touching the graph or tapping a saved slot can start movement
-            immediately. Help leaves playback running.
+            immediately. Help leaves playback running. When Ready, Play starts
+            the blue slot from the beginning. This is the last played saved
+            loop, or the first available slot if that loop is missing. With no
+            saved loops, draw one first.
           </p>
           <p>
             Retrying means the first device information request got no reply.
@@ -142,17 +157,28 @@
           </p>
           <h2>Draw and replay</h2>
           <p>
-            Drag vertically for up to 60 seconds. Lift to repeat and save to the
-            first free slot. With all slots full, new loops are temporary. Stop
-            pauses playback or discards an unfinished touch. Play resumes. Hold
-            a number to clear it. Shuffle chooses another saved loop at the end
-            of each cycle.
+            Drag vertically for up to 60 seconds. Live movement follows the path
+            between touch samples with a short Bluetooth delay. Lift to repeat
+            and save to the first free slot. A blue dash marks each saved loop.
+            The destination glows while you record. The final 10 seconds count
+            down on the graph. At 60 seconds the app keeps the take and requests
+            Stop. Lift your finger and check that motion has stopped before
+            pressing Play. If all ten slots are full, the take stays in memory.
+            Stop first, then hold a slot you are willing to delete. Tap + to
+            save the temporary take there. Save it before disconnecting or
+            leaving. A new recording is blocked while a temporary take needs
+            saving. Stop pauses playback or discards an unfinished touch. Play
+            resumes. Hold a number to clear it. Shuffle chooses another saved
+            loop at the end of each cycle.
           </p>
           <h2>Hand and orientation</h2>
           <p>
             Choose Left-handed in Settings to move Stop and the marker to the
-            left. Rotate for side-by-side controls. Resizing during a drag
-            discards that recording.
+            left. New samples appear beside your thumb. Older samples move right
+            in left-handed mode and left in right-handed mode. Both the blue
+            targets and orange measurements follow this direction. Rotate for
+            side-by-side controls. Resizing during a drag discards that
+            recording.
           </p>
           <h2>Reading the graph</h2>
           <p>
@@ -162,11 +188,21 @@
           </p>
           <h2>Settings</h2>
           <p>
-            Auto increases speed to 2× over 5–12 minutes. Top anchors the range
-            at its upper end. Advanced adjusts smoothing, point reduction,
-            minimum speed within sweeps and the interval between Bluetooth
-            targets. A larger interval may increase response delay. Script speed
-            and Jitter filter require FW4.4 or newer FW4 and a paused device.
+            Auto increases speed only during loop playback. On connection with
+            Auto enabled, playback speed starts at the saved manual speed or 1×,
+            whichever is lower. Auto increases speed to 2× over 5–12 minutes.
+            Top anchors the range at its upper end. Advanced adjusts smoothing,
+            point reduction, minimum speed within sweeps and the interval
+            between Bluetooth targets. A larger interval may increase response
+            delay. Script speed and Jitter filter require FW4.4 or newer FW4 and
+            a paused device.
+          </p>
+          <h2>Install on Android</h2>
+          <p>
+            If Settings shows Install app, stop and disconnect first. Tap
+            Install app and follow the prompt or Edge menu instructions. Chrome
+            on Android hides this control. A shortcut may still open in a tab.
+            Connect again from the installed app.
           </p>
           <h2>Stop and recovery</h2>
           <p>

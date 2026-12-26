@@ -112,6 +112,11 @@ class StrokeHistory {
 
     companion object {
         const val WINDOW_MS: Int = 2400
+
+        fun graphX(ageMs: Long, left: Float, right: Float, leftHand: Boolean): Float {
+            val distance = ageMs * ((right - left) / WINDOW_MS)
+            return if (leftHand) left + distance else right - distance
+        }
         const val PAUSE_STEP_MS: Int = 100
     }
 }

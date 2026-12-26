@@ -18,6 +18,8 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity android:name=".SimulatorActivity" android:exported="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize" />
         <service android:name=".ControlService" android:exported="false"
             android:foregroundServiceType="connectedDevice" android:stopWithTask="false" />
     </application>
