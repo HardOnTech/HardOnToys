@@ -1,8 +1,8 @@
 # <img src="../android/docs/images/looper-icon.png" width="48" alt="" align="absmiddle"> Handy2 Looper
 
-Web · Experimental preview 0.1.0-beta.2 · Adults only
+Web · Experimental preview 0.1.0-beta.3 · Adults only
 
-[Open Web preview](https://hardontech.github.io/HardOnToys/handy2-looper/) · [Download standalone HTML](https://github.com/HardOnTech/HardOnToys/releases/download/handy2-looper-web-v0.1.0-beta.2/handy2-looper-0.1.0-beta.2.html) · [Checksums and release notes](https://github.com/HardOnTech/HardOnToys/releases/tag/handy2-looper-web-v0.1.0-beta.2)
+[Open Web preview](https://hardontech.github.io/HardOnToys/handy2-looper/) · [Download standalone HTML](https://github.com/HardOnTech/HardOnToys/releases/download/handy2-looper-web-v0.1.0-beta.3/handy2-looper-0.1.0-beta.3.html) · [Checksums and release notes](https://github.com/HardOnTech/HardOnToys/releases/tag/handy2-looper-web-v0.1.0-beta.3)
 
 Manual testing on Android Chrome and Edge confirmed playback. The operator also reported smooth live recording after [#37](https://github.com/HardOnTech/HardOnToys/pull/37) in the development preview. On Windows, Edge received a capability reply on retest after both browsers initially paired without receiving notifications ([#33](https://github.com/HardOnTech/HardOnToys/issues/33)). Use the simulator there. Do not rely on browser timers or the graph to confirm a physical stop. Read the [safety guide](../docs/SAFETY.md) and [device requirements](../docs/device-requirements.md). Physical verification remains open in [#20](https://github.com/HardOnTech/HardOnToys/issues/20) and [#25](https://github.com/HardOnTech/HardOnToys/issues/25).
 
@@ -71,7 +71,7 @@ Loops and preferences are local to the browser profile and origin. Pages on a sh
 
 The synthetic fixture in `tests/android.json` contains 20 ms samples and expected values from Android's LoopSmoother, MotionEngine.simplify at 0.70%, then LoopTiming.retime at 20%/s, 0.25× and 50% range. The tests compare smoothing to 1e-12 and exact retained timestamps. Mock tests exercise the normal connection flow, recording, thermal faults and Stop. On Windows Edge 160.0.4443.35 a guarded capability read succeeded on the first attempt after earlier failures. This did not exercise the retry on hardware. Actual Bluetooth throughput and physical stopping need operator verification.
 
-[Preview notes](docs/releases/0.1.0-beta.2.md) · [Android app](../android/README.md) · [Motion Lab](../docs/motion-lab.md)
+[Preview notes](docs/releases/0.1.0-beta.3.md) · [Android app](../android/README.md) · [Motion Lab](../docs/motion-lab.md)
 
 ## Install on Android
 
@@ -111,7 +111,7 @@ Motor readings use the temperature unit in your regional settings when available
 
 ## Bluetooth connection troubleshooting
 
-If beta.1 reports **Handy error 100004 on RPC 874**, close all Looper windows while disconnected and reopen the hosted app. Check **Settings → Advanced** for version 0.1.0-beta.2. For a downloaded copy, download the new HTML.
+If beta.1 reports **Handy error 100004 on RPC 874**, close all Looper windows while disconnected and reopen the hosted app. Check **Settings → Advanced** for version 0.1.0-beta.3. For a downloaded copy, download the new HTML.
 
 On compatible firmware, choose **Script speed** and **Jitter filter** while connected and stopped. The Web app remembers your choices locally and applies enabled options after HSP setup on each new recording or playback session. A rejected option prevents playback. Reconnect and uncheck it before trying again.
 

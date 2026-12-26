@@ -704,7 +704,7 @@ class MainActivity : Activity() {
                 tile.backgroundTintList = ColorStateList.valueOf(LooperColors.button)
                 slots.add(tile)
                 dock.addTile(tile, slot)
-                slots[slot].setOnClickListener({ view ->
+                slots[slot].onPlaybackClick({ view ->
                     try {
                         val service = control ?: error("Connect Bluetooth first")
                         if ((view as SlotButton).saved) service.selectLoop(slot)
@@ -781,7 +781,7 @@ class MainActivity : Activity() {
         random.setTextColor(Color.WHITE)
         random.setAlpha(0.5f)
         random.setContentDescription("Shuffle, off")
-        random.setOnClickListener({ view ->
+        random.onPlaybackClick({ view ->
             try {
                 val service = control ?: error("Connect Bluetooth first")
                 service.setRandomPlayback(!randomEnabled)
@@ -969,7 +969,7 @@ class MainActivity : Activity() {
                 }
             }
         )
-        play.setOnClickListener({ view ->
+        play.onPlaybackClick({ view ->
             try {
                 val service = control ?: error("Connect Bluetooth first")
                 service.play()
@@ -1367,6 +1367,34 @@ class MainActivity : Activity() {
             view.elevation = 0f
         } else if (view is android.view.ViewGroup) {
             for (i in 0 until view.childCount) polish(view.getChildAt(i))
+        }
+    }
+
+    // A Stop (including notification Stop) invalidates an in-flight playback press.
+    private fun Button.onPlaybackClick(action: (View) -> Unit) {
+        var pressedService: ControlService? = null
+        var generation: Int? = null
+        fun rememberPress() {
+            pressedService = control
+            generation = pressedService?.playbackGeneration ?: -1
+        }
+        setOnTouchListener { _, event ->
+            if (event.actionMasked == MotionEvent.ACTION_DOWN) rememberPress()
+            false
+        }
+        setOnKeyListener { _, _, event ->
+            if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0) rememberPress()
+            false
+        }
+        setOnClickListener { view ->
+            val expected = generation
+            generation = null
+            val service = control ?: return@setOnClickListener
+            synchronized(service) {
+                if (expected == null || (service === pressedService && expected == service.playbackGeneration)) {
+                    action(view)
+                }
+            }
         }
     }
 

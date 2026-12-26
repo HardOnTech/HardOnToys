@@ -18,7 +18,7 @@ The Kotlin Android app stores up to ten loops locally. It communicates directly 
 
 You’ll need Android 8 or later, Bluetooth Low Energy and a Handy2. We tested the Handy2 Pro with firmware 4.4.0. The original Handy is unsupported. You can leave the factory settings in place.
 
-**The first signed preview is in preparation.** [Read the preview notes](docs/releases/1.2.0-beta.1.md) or [follow progress](https://github.com/HardOnTech/HardOnToys/issues/4). If there’s no APK under Releases, there’s nothing to install yet.
+[Download the Android APK](https://github.com/HardOnTech/HardOnToys/releases/download/handy2-looper-android-v1.2.0-beta.2/handy2-looper-1.2.0-beta.2.apk) · [Preview notes](docs/releases/1.2.0-beta.2.md). This experimental build has outstanding physical checks. Start in the offline simulator.
 
 1. Open [HardOnToys Releases](https://github.com/HardOnTech/HardOnToys/releases) in your phone’s browser. Choose the newest **Handy2 Looper** entry. **Pre-release** means a test version. Read its known issues first.
 2. Expand **Assets** and tap the file ending in **.apk**. Skip the source code and checksum files.

@@ -119,6 +119,7 @@ class ControlService : Service() {
     private val safety = MotionSafety()
     @Volatile private var faultReason: String = ""
     private val generation: AtomicInteger = AtomicInteger()
+    val playbackGeneration: Int get() = generation.get()
     @Volatile private var status: String = "Connect a FW4 Handy2"
     @Volatile private var playing: Boolean = false
     @Volatile private var playBase: Long = 0L
