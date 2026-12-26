@@ -1,5 +1,7 @@
 # Handy2 Looper user manual
 
+<img src="images/looper-icon.png" width="48" alt="" align="absmiddle">
+
 ## Before you start
 
 In portrait, **Stop** is above the graph. In landscape, **Stop** is at the bottom of the button panel, nearest the graph. Touching any part of the graph can start movement immediately, including the lower-left corner where Stop used to be.

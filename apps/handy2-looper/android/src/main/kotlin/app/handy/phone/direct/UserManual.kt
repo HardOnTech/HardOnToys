@@ -28,6 +28,12 @@ internal class UserManual(context: Context) : ScrollView(context) {
         overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
         context.assets.open("user-manual.md").bufferedReader().useLines { lines ->
             for (line in lines.filter { it.isNotBlank() }) {
+                if (line.startsWith("<img src=\"images/looper-icon.png\"")) {
+                    content.addView(android.widget.ImageView(context).apply {
+                        setImageResource(R.mipmap.ic_launcher)
+                    }, gap * 4, gap * 4)
+                    continue
+                }
                 val heading = line.startsWith("#")
                 val paragraph =
                     TextView(context).apply {

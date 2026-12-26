@@ -1,4 +1,4 @@
-# Handy2 Looper device requirements
+# <img src="../android/docs/images/looper-icon.png" width="48" alt="" align="absmiddle"> Handy2 Looper device requirements
 
 **Factory settings are sufficient for normal playback.** You do not need to unlock overclocking, change the thermal cut-out or flash custom firmware to use this app.
 

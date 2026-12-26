@@ -1,4 +1,4 @@
-# Handy2 Looper web releases
+# <img src="../../../android/docs/images/looper-icon.png" width="48" alt="" align="absmiddle"> Handy2 Looper web releases
 
 Use `handy2-looper-web-v<version>` for each published browser build. A tag identifies an exact repository commit, including shared code. Android has an [independent release workflow](../../../android/docs/releases/README.md).
 

@@ -1,12 +1,14 @@
-# Handy2 Looper
+# <img src="../android/docs/images/looper-icon.png" width="48" alt="" align="absmiddle"> Handy2 Looper
 
-Web · Experimental TypeScript implementation
+Web · Experimental preview 0.1.0-beta.1 · Adults only
 
-Manual testing on Android Chrome and Edge confirmed playback. The operator also reported smooth live recording after [#37](https://github.com/HardOnTech/HardOnToys/pull/37) in the development preview. On Windows, Edge received a capability reply on retest after both browsers initially paired without receiving notifications ([#33](https://github.com/HardOnTech/HardOnToys/issues/33)). Use the simulator there. Do not rely on browser timers or the graph to confirm a physical stop. Read the [safety guide](../docs/SAFETY.md) and [device requirements](../docs/device-requirements.md). The installation instructions below cover the [development preview](https://github.com/HardOnTech/HardOnToys/pull/39). The first public download is on hold for [verification](https://github.com/HardOnTech/HardOnToys/issues/20) and [release approval](https://github.com/HardOnTech/HardOnToys/issues/21).
+[Open Web preview](https://hardontech.github.io/HardOnToys/handy2-looper/) · [Download standalone HTML](https://github.com/HardOnTech/HardOnToys/releases/download/handy2-looper-web-v0.1.0-beta.1/handy2-looper-0.1.0-beta.1.html) · [Checksums and release notes](https://github.com/HardOnTech/HardOnToys/releases/tag/handy2-looper-web-v0.1.0-beta.1)
+
+Manual testing on Android Chrome and Edge confirmed playback. The operator also reported smooth live recording after [#37](https://github.com/HardOnTech/HardOnToys/pull/37) in the development preview. On Windows, Edge received a capability reply on retest after both browsers initially paired without receiving notifications ([#33](https://github.com/HardOnTech/HardOnToys/issues/33)). Use the simulator there. Do not rely on browser timers or the graph to confirm a physical stop. Read the [safety guide](../docs/SAFETY.md) and [device requirements](../docs/device-requirements.md). Physical verification remains open in [#20](https://github.com/HardOnTech/HardOnToys/issues/20) and [#25](https://github.com/HardOnTech/HardOnToys/issues/25).
 
 ## First loop
 
-No public hosted build is available yet. If you have the development preview, open it in a regular browser tab and start with **☰ → Try simulator**. You can experiment with the graph and playback without pairing anything.
+Open the [hosted preview](https://hardontech.github.io/HardOnToys/handy2-looper/) in a regular browser tab and start with **☰ → Try simulator**. You can experiment with the graph and playback without pairing anything.
 
 1. For hardware, exit the simulator, disconnect other controllers and let startup travel finish. Use BLE mode. Secure the device unloaded and clear the entire travel path. Keep the physical Stop within reach.
 2. Tap **Connect**, choose your Handy2 and wait for **Ready**. Check motor temperature, range and speed. Auto increases speed only during loop playback. On connection with Auto enabled, playback speed starts at the saved manual speed or 1×, whichever is lower. Leave **Auto** off for a fixed speed.
@@ -78,7 +80,7 @@ Chrome on Android hides the in-app install control. Edge on Android also support
 1. Open the hosted app in a regular Edge tab. Use HTTPS or the local development server on localhost. A downloaded HTML file cannot install itself.
 2. Stop and disconnect. Open **☰ → Install app** and accept the browser prompt.
 3. If there is no prompt, use **Add to phone** or **Install app** in the Edge menu. A shortcut may still open in a browser tab.
-4. Launch Looper from the home screen and connect manually. Installation does not grant Bluetooth access. The development preview needs its USB connection for initial setup and updates. Offline launch depends on the cached app remaining on the phone.
+4. Launch Looper from the home screen and connect manually. Installation does not grant Bluetooth access. The hosted preview needs internet access for initial setup and updates. Offline launch depends on the cached app remaining on the phone.
 
 <img src="docs/images/install-settings.png" width="300" alt="Install app at the top of Looper settings, above Try simulator">
 
