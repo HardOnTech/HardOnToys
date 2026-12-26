@@ -794,4 +794,4 @@ requestAnimationFrame(frame);
 if (!isSecureContext || !navigator.bluetooth)
   warn("Web Bluetooth unavailable. Open in a supported browser on HTTPS.");
 
-enableInstallation();
+enableInstallation(VERSION, () => !!device || busy || stopping);

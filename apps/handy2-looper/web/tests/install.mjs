@@ -2,10 +2,13 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
+const { version } = JSON.parse(await readFile("package.json", "utf8"));
+const preview = "handy2-looper-" + version + ".html";
 const scope = "/HardOnToys/handy2-looper/";
 let revision = 1;
 const server = createServer(async (req, res) => {
-  const file = req.url.slice(scope.length) || "index.html";
+  const path = req.url.slice(scope.length);
+  const file = path === preview || !path ? "index.html" : path;
   if (
     !req.url.startsWith(scope) ||
     !/^(index.html|sw.js|manifest.webmanifest|icon-(192|512).png)$/.test(file)
@@ -39,10 +42,12 @@ const browser = await chromium.launch({
   channel: process.env.CHANNEL || "msedge",
 });
 try {
-  const page = await browser.newPage();
+  const page = await browser.newPage({
+    userAgent: "Android Chrome/159 Mobile EdgA/159",
+  });
   page.setDefaultTimeout(7000);
   const url = "http://127.0.0.1:" + server.address().port + scope;
-  await page.goto(url);
+  await page.goto(url + preview);
   await page.waitForFunction(
     async () => !!(await navigator.serviceWorker.getRegistration())?.active,
   );
@@ -53,6 +58,19 @@ try {
     url,
   );
   await page.click("#options");
+  assert.doesNotMatch(await page.textContent("#installStatus"), /Update ready/);
+  await page.click("#install");
+  assert.match(await page.textContent("#installGuide"), /Edge:.*Add to phone/);
+  await page.click("#install");
+  assert.equal(await page.isVisible("#installGuide"), false);
+  const chrome = await browser.newPage({
+    userAgent: "Android Chrome/159 Mobile",
+  });
+  await chrome.goto(url);
+  await chrome.click("#options");
+  await chrome.click("#install");
+  assert.match(await chrome.textContent("#installGuide"), /Chrome:.*Install/);
+  await chrome.close();
   await page.evaluate(() => {
     const e = new Event("beforeinstallprompt", { cancelable: true });
     e.prompt = async () => window.dispatchEvent(new Event("appinstalled"));

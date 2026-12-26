@@ -41,6 +41,9 @@ await build({
   entryPoints: ["worker/service.ts"],
   bundle: true,
   minify: true,
-  define: { BUILD: JSON.stringify(fingerprint) },
+  define: {
+    BUILD: JSON.stringify(fingerprint),
+    VERSION: JSON.stringify(version),
+  },
   outfile: "dist/sw.js",
 });
