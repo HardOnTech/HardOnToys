@@ -98,7 +98,9 @@
           </details>
         </section>
         <div id="slots"></div>
-        <div class="hint">Draw to save · Blue = Play · Hold to clear</div>
+        <div class="hint" id="slotHint" aria-live="polite">
+          Draw to save · Blue = Play · Hold to clear
+        </div>
       </div>
       <nav>
         <button id="shuffle">⇄ Shuffle</button><button id="play">▶ Play</button
@@ -146,10 +148,17 @@
           <p>
             Drag vertically for up to 60 seconds. Live movement follows the path
             between touch samples with a short Bluetooth delay. Lift to repeat
-            and save to the first free slot. With all slots full, new loops are
-            temporary. Stop pauses playback or discards an unfinished touch.
-            Play resumes. Hold a number to clear it. Shuffle chooses another
-            saved loop at the end of each cycle.
+            and save to the first free slot. A blue dash marks each saved loop.
+            The destination glows while you record. The final 10 seconds count
+            down on the graph. At 60 seconds the app keeps the take and requests
+            Stop. Lift your finger and check that motion has stopped before
+            pressing Play. If all ten slots are full, the take stays in memory.
+            Stop first, then hold a slot you are willing to delete. Tap + to
+            save the temporary take there. Save it before disconnecting or
+            leaving. A new recording is blocked while a temporary take needs
+            saving. Stop pauses playback or discards an unfinished touch. Play
+            resumes. Hold a number to clear it. Shuffle chooses another saved
+            loop at the end of each cycle.
           </p>
           <h2>Hand and orientation</h2>
           <p>

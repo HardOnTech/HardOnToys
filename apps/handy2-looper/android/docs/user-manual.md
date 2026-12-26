@@ -41,7 +41,7 @@ Edging and Finish turn off Auto for this session and leave saved preferences and
 ## Record your first loop
 
 1. Check that the stroke path is clear. Start with **Auto** off and a short, gentle movement.
-2. Touch the graph and drag vertically. The device follows your finger. A recording can last up to 60 seconds.
+2. Touch the graph and drag vertically. The device follows your finger. A blue dash marks each saved loop. The destination glows while you record. The final 10 seconds count down on the graph. At 60 seconds the app keeps the take and requests Stop. Lift your finger and check that motion has stopped before pressing Play.
 3. Lift your finger to loop the motion. If a slot is free, the app saves it to the first free number. A brief hold while the app prepares smoothing is normal.
 4. Tap **Stop** to pause. Tap **Play** to resume near the paused position. Stopping during a live touch discards that unfinished recording.
 
@@ -51,7 +51,7 @@ Edging and Finish turn off Auto for this session and leave saved preferences and
 
 **Hold a slot to clear it.** This deletes the stored loop. Clearing the playing slot does not stop motion. Stop first if needed.
 
-**All ten slots full?** A new recording can play without being saved. Clear a slot before recording anything you want to keep. Saved loops stay on this phone across restarts.
+**All ten slots full?** The take stays in memory. Stop first, then hold a slot you are willing to delete. Tap + to save the temporary take there. Save it before disconnecting or leaving. A new recording is blocked while a temporary take needs saving. Saved loops stay on this phone across restarts.
 
 ## Change speed and travel
 

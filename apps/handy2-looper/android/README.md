@@ -55,6 +55,8 @@ These views use the 1.2.0-beta.1 Android UI on a Galaxy S25 Ultra with synthetic
 | --- | --- | --- |
 | <img src="docs/images/looper-help-playing.png" width="270" alt="Stop remains red and accessible in help"> | <img src="docs/images/looper-help.png" width="270" alt="Offline manual showing the Paused status"> | <img src="docs/images/bluetooth-fault.png" width="270" alt="Bluetooth fault with an unconfirmed Stop warning"> |
 
+These Android captures predate the rounded slot controls and recording countdown. See the [web recording preview](../web/docs/images/recording.png) for the destination and timer. Updated phone captures are tracked in [#25](https://github.com/HardOnTech/HardOnToys/issues/25).
+
 ![Left-handed landscape layout with Stop and the graph on the left](docs/images/looper-landscape.png)
 
 ## Playback controls
@@ -115,7 +117,7 @@ The application ID remains `app.handy.phone.direct`. Use the same signing key as
    is prepared automatically. Connecting does not start motion.
 5. Touch the stroke area below the controls to record; lift to loop. Each
    recording fills the lowest empty slot, up to 10. A new touch replaces playback
-   without restarting the device stream.
+   without restarting the device stream. A blue dash marks each saved loop. The destination glows while you record. The final 10 seconds count down on the graph. At 60 seconds the app keeps the take and requests Stop. Lift your finger and check that motion has stopped before pressing Play. If all ten slots are full, the take stays in memory. Stop first, then hold a slot you are willing to delete. Tap + to save the temporary take there. Save it before disconnecting or leaving. A new recording is blocked while a temporary take needs saving.
 6. Tap a slot to play it; hold a slot to clear it. Turn **Shuffle** on to choose
    another saved loop after each cycle; the button is highlighted while on.
    Turn it off or tap a slot to stop random selection. Loop changes blend from

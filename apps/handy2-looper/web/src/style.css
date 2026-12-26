@@ -124,6 +124,26 @@ header {
   position: relative;
   font-size: 1.14rem;
 }
+#slots button.destination {
+  background: var(--gold);
+  color: #322106;
+  opacity: 1;
+  box-shadow: inset 0 0 0 2px #fff3cc;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #slots button.recording {
+    animation: pulse 650ms ease-in-out infinite alternate;
+  }
+}
+@keyframes pulse {
+  to {
+    opacity: 0.64;
+    box-shadow: 0 0 12px var(--gold);
+  }
+}
+#slotHint.recording {
+  color: var(--gold);
+}
 #slots button.filled:after {
   content: "";
   position: absolute;

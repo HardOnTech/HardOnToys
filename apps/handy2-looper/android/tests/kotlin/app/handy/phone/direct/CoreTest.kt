@@ -399,6 +399,24 @@ class CoreTest {
     }
 
     @Test
+    fun retainLongRecordingAtLimit() {
+        for (elapsed in listOf(59999L, 60000L, 60001L, 78000L)) {
+            val engine = MotionEngine()
+            engine.input(0.1, 1000)
+            engine.input(0.8, 51000)
+            check(engine.remaining(51000) == 10, "Warn for the last ten seconds")
+            engine.input(0.7, 1000 + elapsed)
+            check(engine.atLimit(1000 + elapsed) == (elapsed >= 60000), "Stop at the cap")
+            val take = engine.release(1000 + elapsed)
+            check(take.size in 3001..3101, "Keep a bounded loop with its bridge")
+            val library = LoopLibrary()
+            check(library.save(take) == 0, "Take can be saved")
+            check(LoopLibrary.decode(library.encode()).get(0).size == take.size, "Round trip")
+            check(!engine.touching(), "No further recording")
+        }
+    }
+
+    @Test
     fun testStrokeRange() {
         check(
             StrokeRange.trackInput(0.0, 50, true) == 1.0 &&

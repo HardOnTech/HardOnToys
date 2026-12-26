@@ -63,6 +63,15 @@ test("sampling closes a seam without leaving the normalized stroke", () => {
   assert.ok(valid(loop));
   assert.equal(loop.at(-1), loop[0]);
   assert.throws(() => record([], 60001));
+  const take = record(
+    [
+      { t: 0, y: 0.1 },
+      { t: 59999, y: 0.7 },
+    ],
+    60000,
+  );
+  assert.ok(valid(take));
+  assert.ok(take.length >= 3001 && take.length <= 3101);
   assert.equal(valid([0, Infinity]), false);
 });
 test("preserves holds and reversals, combines straight runs", () => {

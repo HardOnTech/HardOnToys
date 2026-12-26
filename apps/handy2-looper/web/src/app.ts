@@ -62,6 +62,29 @@ const smoothed = new WeakMap<number[], number[]>();
 let simulating = false,
   frozen = false;
 const savedSlots = slots;
+let temporary: number[] | null = null,
+  savedTemporary: number[] | null = null;
+let limitReached = false;
+const limitMs = 60000;
+function recordingHint() {
+  const free = slots.indexOf(null);
+  const remaining = Math.ceil((limitMs - (now() - downAt)) / 1000);
+  const destination = free < 0 ? "Temporary" : "Slot " + (free + 1);
+  const hint = el("slotHint");
+  const text = touch
+    ? remaining <= 10
+      ? destination + " · Stops in " + Math.max(0, remaining) + "s"
+      : "Recording · " + destination
+    : temporary
+      ? free < 0
+        ? "Temporary · Hold a slot to clear it"
+        : "Tap + to save the temporary loop"
+      : limitReached && current && !device?.active
+        ? "60 s limit · Paused"
+        : "Draw to save · Blue = Play · Hold to clear";
+  if (hint.textContent !== text) hint.textContent = text;
+  hint.classList.toggle("recording", !!touch || !!temporary);
+}
 let savedSettings = { ...settings };
 const storageKey = "handy2-looper.web.1";
 function warn(text: string) {
@@ -243,7 +266,9 @@ const buttons = slots.map((_, i) => {
   btn.oncontextmenu = (e) => e.preventDefault();
   btn.onpointerdown = () => {
     held = false;
+    if (!slots[i] || touch) return;
     timer = window.setTimeout(() => {
+      if (touch) return;
       held = true;
       slots[i] = null;
       save();
@@ -257,6 +282,17 @@ const buttons = slots.map((_, i) => {
   btn.onclick = (e) => {
     if (held && e.detail) {
       held = false;
+      return;
+    }
+    if (!slots[i] && temporary && !touch) {
+      slots[i] = temporary;
+      if (current === temporary) {
+        slot = i;
+        rememberSlot(i);
+      }
+      temporary = null;
+      save();
+      update();
       return;
     }
     if (slots[i]) begin(slots[i], i, false);
@@ -292,6 +328,7 @@ function preferredSlot() {
   return !simulating && slots[lastSlot] ? lastSlot : slots.findIndex(Boolean);
 }
 function update() {
+  recordingHint();
   document.body.classList.toggle("left", settings.leftHand);
   el<HTMLButtonElement>("simulate").disabled = busy || stopping;
   el("simulate").textContent = simulating ? "Exit simulator" : "Try simulator";
@@ -321,8 +358,14 @@ function update() {
     inputs.get(k)!.disabled =
       !ready || !device?.supportsOptions || active || busy || stopping;
   buttons.forEach((b, i) => {
-    b.disabled = !ready || busy || stopping || !slots[i];
+    const destination = i === slots.indexOf(null);
+    const saveHere = destination && !!temporary;
+    b.disabled =
+      !ready || busy || stopping || !!touch || (!slots[i] && !saveHere);
+    b.textContent = saveHere ? "+" : String(i + 1);
     b.className = slots[i] ? "filled" : "";
+    if (destination && touch) b.classList.add("destination", "recording");
+    if (saveHere) b.classList.add("destination");
     if (i === selected) b.classList.add("selected");
     if (slots[i] && i === slot && current && !touch)
       b.classList.add(active ? "playing" : "paused");
@@ -330,11 +373,15 @@ function update() {
       "aria-label",
       "Slot " +
         (i + 1) +
-        (i === selected
-          ? " selected for Play"
-          : slots[i]
-            ? " saved"
-            : " empty"),
+        (saveHere
+          ? " save temporary recording"
+          : destination && touch
+            ? " recording"
+            : i === selected
+              ? " selected for Play"
+              : slots[i]
+                ? " saved"
+                : " empty"),
     );
   });
   el("version").textContent =
@@ -365,7 +412,7 @@ function sample(t: number, sourceTime = now()) {
   const span = settings.range / 100;
   let y = 0;
   if (touch) {
-    if (now() - downAt > 60000) throw Error("Recording limit reached");
+    if (now() - downAt >= limitMs) queueMicrotask(() => finishRecording(true));
     y = at(touch, sourceTime - downAt);
   } else if (current) {
     phase += (elapsed * speed) / 100;
@@ -410,6 +457,7 @@ function start() {
 }
 function begin(a: number[], i: number, random: boolean, resume = false) {
   if (!ready || busy || stopping || touch || document.hidden) return;
+  limitReached = false;
   current = a;
   rememberSlot(i);
   slot = i;
@@ -497,6 +545,7 @@ async function toggleSimulation() {
     return;
   if (simulating) {
     simulating = false;
+    temporary = savedTemporary;
     slots = savedSlots;
     Object.assign(settings, savedSettings);
     resetConnectionSpeed();
@@ -513,6 +562,8 @@ async function toggleSimulation() {
     return;
   }
   savedSettings = { ...settings };
+  savedTemporary = temporary;
+  temporary = null;
   simulating = true;
   frozen = false;
   slots = Array(10).fill(null);
@@ -618,6 +669,17 @@ el("play").onclick = () => {
   if (current) begin(current, slot, shuffle, true);
   else {
     const i = preferredSlot();
+    if (!slots[i] && temporary && !touch) {
+      slots[i] = temporary;
+      if (current === temporary) {
+        slot = i;
+        rememberSlot(i);
+      }
+      temporary = null;
+      save();
+      update();
+      return;
+    }
     if (slots[i]) begin(slots[i], i, false);
   }
 };
@@ -648,6 +710,11 @@ graph.onpointerdown = (e) => {
     if (!ready) warn("Connect before recording.");
     return;
   }
+  if (temporary) {
+    recordingHint();
+    return;
+  }
+  limitReached = false;
   graph.setPointerCapture(e.pointerId);
   pointer = e.pointerId;
   current = null;
@@ -666,9 +733,17 @@ graph.onpointermove = (e) => {
 graph.onpointerup = (e) => {
   if (!touch || e.pointerId !== pointer) return;
   input(e);
+  finishRecording(now() - downAt >= limitMs);
+};
+function finishRecording(atLimit: boolean) {
+  if (!touch) return;
   pointer = -1;
+  limitReached = atLimit;
   try {
-    current = record(touch, now() - downAt);
+    current = record(
+      touch,
+      atLimit ? limitMs : Math.min(limitMs, now() - downAt),
+    );
     touch = null;
     phase = 0;
     slot = slots.indexOf(null);
@@ -676,14 +751,19 @@ graph.onpointerup = (e) => {
       slots[slot] = current;
       rememberSlot(slot);
       save();
-    } else warn("All slots full. This loop is temporary.");
+    } else temporary = current;
+    if (atLimit) {
+      timeline = [];
+      void stop();
+      return;
+    }
     prepare();
     status("Playing");
     update();
   } catch (e) {
     void fault(String(e));
   }
-};
+}
 graph.onlostpointercapture = graph.onpointercancel = (e) => {
   if (e.pointerId === pointer) void stop();
 };
@@ -794,6 +874,12 @@ function draw() {
   ctx.beginPath();
   ctx.arc(marker, y((end?.y ?? 50) / 100), 12, 0, Math.PI * 2);
   ctx.fill();
+  if (touch) {
+    ctx.textAlign = "center";
+    ctx.font = "bold 14px system-ui";
+    ctx.fillStyle = "#ffcb75";
+    ctx.fillText(el("slotHint").textContent ?? "", w / 2, simulating ? 40 : 21);
+  }
 }
 let lastFrame = 0;
 function frame(t: number) {
@@ -801,6 +887,10 @@ function frame(t: number) {
     if (device instanceof Simulator && !frozen && device.active)
       device.advance(Math.min(500, t - lastFrame));
     lastFrame = t;
+    if (touch) {
+      if (now() - downAt >= limitMs) finishRecording(true);
+      else recordingHint();
+    }
     {
       const playing = !!(
         settings.auto &&
