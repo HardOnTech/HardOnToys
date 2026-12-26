@@ -32,7 +32,7 @@ Follow [CONTRIBUTING.md](CONTRIBUTING.md) for testing, privacy and hardware safe
 ## Feature parity and documentation
 
 - Keep features in parity across all platforms of an app. Implement and test shared controls, defaults, behavior and safety fixes together. Check the other platforms before marking work complete. For a platform constraint, document the reason and supported alternative in the app comparison and link a follow-up issue. Never claim parity for unverified behavior.
-- Present each product once in the root README with all platforms named in the same heading. Keep platform availability, setup links, screenshots and known differences current.
+- Present each product once in the root README with its linked app name as the heading and supported platforms immediately below it. Keep platform availability, setup links, screenshots and known differences current.
 
 - Update affected documentation in the same PR as each feature or behavior change. Check repository, app and platform READMEs, user guides, offline help and release notes against the implemented controls and defaults.
 - Refresh affected screenshots, captions and alt text. Verify the rendered result. If a capture needs supervised hardware access, flag the stale image, link a follow-up ticket and state what remains unverified in the PR.
