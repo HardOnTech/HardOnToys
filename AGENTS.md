@@ -57,5 +57,6 @@ Follow [CONTRIBUTING.md](CONTRIBUTING.md) for testing, privacy and hardware safe
 ## Once public
 
 - Start changes on a separate branch based on the latest `main`. Keep follow-up edits on the existing PR branch.
+- Enable automatic deletion of merged PR branches on GitHub. Verify remote cleanup after merging. For backlog cleanup, check the exact branch tip is integrated into `main` and no open PR uses it. Keep protected branches, unmerged work, local worktrees and branches with uncertain history.
 - Submit changes through a pull request targeting `main`, including documentation. Do not push directly to `main`.
 - Leave the PR open for review unless the user explicitly requests a merge.
