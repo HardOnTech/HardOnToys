@@ -2,7 +2,7 @@
 
 HardOnTech is an independent open-source project. It is not affiliated with, endorsed by, or sponsored by any device manufacturer. All trademarks and product names belong to their respective owners.
 
-Handy2 Looper is designed to make it easy to control the device with the thumb of the hand holding your phone. Turn on **Left-handed** in Settings to move Stop and the graph marker to the left. The default is right-handed. Rotate to put playback and the graph on your chosen side, with settings and saved loops opposite. Changing sides or rotating during a drag discards that recording. Move your thumb up and down on the graph to record a motion, then lift your thumb to loop it. Touching the graph can start movement immediately.
+Handy2 Looper is designed to make it easy to control the device with the thumb of the hand holding your phone. Turn on **Left-handed** in Settings to move Stop and the graph marker to the left. The default is right-handed. New samples appear beside your thumb. Older samples move right in left-handed mode and left in right-handed mode. Both the blue targets and orange measurements follow this direction. Rotate to put playback and the graph on your chosen side, with settings and saved loops opposite. Changing sides or rotating during a drag discards that recording. Move your thumb up and down on the graph to record a motion, then lift your thumb to loop it. Touching the graph can start movement immediately.
 
 The Kotlin Android app stores up to ten loops locally. It communicates directly with the Handy2 over FW4 HSP.
 
