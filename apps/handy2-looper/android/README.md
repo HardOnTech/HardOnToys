@@ -63,7 +63,15 @@ These Android captures predate the docked slots and speed controls, arrow handle
 
 ## Offline simulator
 
-Start with Bluetooth disconnected. Open Settings and choose **Try simulator**. Pick Slow ramp, Hold or Turn, or draw on the graph. Use Freeze and +20 ms to inspect playback, adjust feedback delay or simulate link loss and a 60 °C (140 °F) fault. Exit sim discards the temporary slots and settings. Reopen it for a fresh session. The simulator never connects to a device. Its orange line is delayed synthetic feedback. Physical verification is tracked in [#25](https://github.com/HardOnTech/HardOnToys/issues/25).
+<img src="docs/images/looper-simulator.png" width="270" alt="Android simulator frozen on a synthetic Slow ramp with a blue target trace, orange delayed feedback and the +20 ms button">
+
+Start with Bluetooth disconnected. Open Settings and choose **Try simulator**. Pick Slow ramp, Hold or Turn, or draw on the graph. The orange line shows delayed synthetic feedback. You can adjust the delay without connecting a device.
+
+1. Choose **Slow ramp**, then **Freeze**. Tap **+20 ms** to advance the simulated clock while the status stays **Frozen**. **Continue** resumes the simulation.
+2. Tap **Link loss** to try a fault. The status changes to **Link lost** and Play becomes unavailable. You can also simulate a 60 °C (140 °F) fault.
+3. Choose **Exit sim** to discard the temporary slots and settings. Reopen the simulator for a fresh session.
+
+The remaining hardware checks are tracked in [#25](https://github.com/HardOnTech/HardOnToys/issues/25).
 
 ## Playback controls
 
