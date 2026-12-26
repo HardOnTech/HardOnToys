@@ -194,6 +194,51 @@ try {
   await page.waitForFunction(() => window.calls.includes(863));
   await page.click("#stop");
   await state("Paused");
+  // Jump only the recording clock, leaving the virtual device and event loop running.
+  await page.reload();
+  await page.click("#options");
+  await page.click("#simulate");
+  await page.click("#options");
+  await page.evaluate(() => {
+    const real = performance.now.bind(performance);
+    window.offset = 0;
+    performance.now = () => real() + window.offset;
+  });
+  const drag = async () => {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await state("Recording");
+    await page.mouse.move(x, y + 100, { steps: 5 });
+  };
+  await drag();
+  assert.equal(await page.locator("#slots .recording").textContent(), "1");
+  await page.evaluate(() => (window.offset = 50500));
+  await page.waitForFunction(() =>
+    document.querySelector("#slotHint").textContent.includes("Stops in"),
+  );
+  if (process.env.RECORDING_PREVIEW)
+    await page.screenshot({ path: process.env.RECORDING_PREVIEW });
+  await page.evaluate(() => (window.offset = 61000));
+  await state("Paused");
+  await page.mouse.up();
+  assert.equal(await page.locator("#slots .filled").count(), 1);
+  assert.equal(await page.locator("#slots .recording").count(), 0);
+  assert.equal(await page.textContent("#status"), "Paused");
+  await page.evaluate(() => (window.offset = 0));
+  for (let i = 1; i <= 10; i++) {
+    await drag();
+    await page.mouse.up();
+    await state("Playing");
+  }
+  await page.click("#stop");
+  await state("Paused");
+  assert.match(await page.textContent("#slotHint"), /Temporary/);
+  const target = page.locator("#slots button").nth(4);
+  await target.click({ delay: 900 });
+  assert.equal(await target.textContent(), "+");
+  await target.click();
+  assert.equal(await page.locator("#slots .filled").count(), 10);
+  assert.equal(await page.textContent("#status"), "Paused");
   assert.deepEqual(errors, []);
   console.log(
     "Browser passed: settings, recording, HSP, help Stop, resume, thermal fault, local storage",

@@ -838,7 +838,8 @@ class ControlService : Service() {
     }
 
     @Synchronized
-    fun input(position: Double, time: Long) {
+    fun input(position: Double, time: Long, first: Boolean = false) {
+        if (!motion.touching() && (!first || temporary != null)) return
         if (finishing()) return
         if (!armed || stopping) {
             return
@@ -846,27 +847,54 @@ class ControlService : Service() {
         try {
             if (!motion.touching()) {
                 cancelSlowdown()
+                reachedLimit = false
                 currentSlot = -1
                 pendingRecording = null
                 pausedLoop = null
                 pausedRandom = false
             }
             motion.input(position, time)
+            if (motion.atLimit(time)) release()
         } catch (error: RuntimeException) {
             fault(error)
         }
     }
 
+    @Volatile private var temporary: List<MotionEngine.Point>? = null
+    @Volatile private var reachedLimit = false
+
+    fun hasTemporary() = temporary != null
+    fun remainingSeconds() = motion.remaining(SystemClock.elapsedRealtime())
+    fun limitReached() = reachedLimit
+
+    @Synchronized
+    fun saveTemporary() {
+        val take = temporary ?: return
+        if (storageFailure.isNotEmpty()) throw IOException(storageFailure)
+        val index = loops.save(take)
+        if (index < 0) return
+        persistLoops()
+        temporary = null
+        if (currentSlot == -1 && (pausedLoop?.source === take || motion.active())) {
+            currentSlot = index
+        }
+        prepareLoop(index, loops.get(index), null)
+        publish()
+    }
+
     @Synchronized
     fun release() {
+        if (!motion.touching()) return
         if (finishing()) return
         if (!armed || stopping) {
             return
         }
         try {
-            val recording: List<MotionEngine.Point> = motion.release(SystemClock.elapsedRealtime())
+            val now = SystemClock.elapsedRealtime()
+            reachedLimit = motion.atLimit(now)
+            val recording = motion.release(now)
             pendingRecording = recording
-            val holding: Boolean = smoothingStrength > 0
+            val holding = reachedLimit || smoothingStrength > 0
             if (!holding) {
                 motion.startUnsmoothedIfPreparing(recording)
             }
@@ -882,6 +910,7 @@ class ControlService : Service() {
             val slot: Int = loops.save(recording)
             currentSlot = slot
             if (slot < 0) {
+                temporary = recording
                 prepareLoop(-1, recording, recording)
                 state(
                     ((if (holding) "Preparing playback" else "Playing original loop")) +
@@ -901,6 +930,8 @@ class ControlService : Service() {
             state("Preparing playback, but this recording was not saved.")
         } catch (error: RuntimeException) {
             fault(error)
+        } finally {
+            if (reachedLimit && !stopping) stopMotion()
         }
     }
 
@@ -1002,12 +1033,13 @@ class ControlService : Service() {
 
     @Synchronized
     fun selectLoop(slot: Int) {
-        if (finishing()) return
+        if (finishing() || motion.touching()) return
         if (!armed || stopping) {
             throw IllegalStateException("Wait for the connected device to be ready")
         }
         val prepared: List<MotionEngine.Point> = preparedLoop(slot)
         val original: List<MotionEngine.Point> = loops.get(slot)
+        reachedLimit = false
         motion.playLoop(original, prepared)
         pendingRecording = null
         pausedLoop = null
@@ -1046,7 +1078,7 @@ class ControlService : Service() {
 
     @Synchronized
     fun setRandomPlayback(enabled: Boolean) {
-        if (finishing()) return
+        if (finishing() || motion.touching()) return
         if (!armed || stopping) {
             throw IllegalStateException("Wait for the connected device to be ready")
         }
@@ -1061,6 +1093,7 @@ class ControlService : Service() {
                 )
             }
             if (!motion.active()) {
+                reachedLimit = false
                 motion.playLoop(loops.get(first), preparedLoop(first))
                 currentSlot = first
                 pausedLoop = null
@@ -1126,6 +1159,7 @@ class ControlService : Service() {
         if (paused.smoothed == null && smoothingStrength > 0) {
             throw IllegalStateException("Loop smoothing is not ready; wait or set smoothing to 0%.")
         }
+        reachedLimit = false
         motion.resumeLoop(paused)
         pausedLoop = null
         val restoreRandom: Boolean = pausedRandom
@@ -1250,6 +1284,10 @@ class ControlService : Service() {
                 wakeLock.acquire(10 * 60 * 1000L)
             }
             val now: Long = SystemClock.elapsedRealtime()
+            if (motion.atLimit(now)) {
+                release()
+                return
+            }
             motion.checkFresh(now)
             if (!playing) {
                 playBase = now

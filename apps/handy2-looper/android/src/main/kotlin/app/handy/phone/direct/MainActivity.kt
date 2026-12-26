@@ -66,6 +66,7 @@ class MainActivity : Activity() {
     private lateinit var connect: Button
     private lateinit var play: Button
     private lateinit var stop: Button
+    private lateinit var slotHint: TextView
     private val slots = ArrayList<Button>(LoopLibrary.CAPACITY)
     private lateinit var random: Button
     private lateinit var loopSpeed: SeekBar
@@ -165,35 +166,64 @@ class MainActivity : Activity() {
                         updatingSpeedRamp = true
                         speedRamp.setChecked(control?.speedRampEnabled() ?: rampOn)
                         updatingSpeedRamp = false
+                        val recording = phase == ControlService.Phase.Recording
+                        val free = occupied.indexOfFirst { !it }
+                        val temporary = control?.hasTemporary() == true
+                        val remaining = control?.remainingSeconds() ?: 60
+                        val destination = if (free < 0) "Temporary" else "Slot ${free + 1}"
+                        val hint = when {
+                            recording && remaining <= 10 -> "$destination · Stops in ${remaining}s"
+                            recording -> "Recording · $destination"
+                            temporary && free < 0 -> "Temporary · Hold a slot to clear it"
+                            temporary -> "Tap + to save the temporary loop"
+                            control?.limitReached() == true && phase == ControlService.Phase.Paused ->
+                                "60 s limit · Paused"
+                            else -> "Draw to save · Blue = Play · Hold to clear"
+                        }
+                        if (slotHint.text != hint) slotHint.text = hint
+                        slotHint.setTextColor(if (recording || temporary) 0xffffb454.toInt() else LooperColors.blue)
                         for (i in 0 until slots.size) {
-                            val visibility: Int = (if (occupied[i]) View.VISIBLE else View.GONE)
-                            if (slots[i].getVisibility() != visibility) {
-                                slots[i].setVisibility(visibility)
-                            }
+                            val target = recording && i == free
+                            val saveHere = !recording && temporary && free == i
+                            slots[i].isEnabled = !recording && (occupied[i] || saveHere)
+                            val tile = slots[i] as SlotButton
+                            tile.saved = occupied[i]
+                            tile.pulse(target)
                             val selected = i == currentSlot && phase == ControlService.Phase.Ready
                             val playing: Boolean =
                                 i == currentSlot && phase === ControlService.Phase.Playing
                             val paused: Boolean =
                                 i == currentSlot && phase === ControlService.Phase.Paused
-                            var label: String =
-                                (i + 1).toString() + ((if (readySlots[i]) "" else "…"))
+                            val label = when {
+                                saveHere -> "+"
+                                occupied[i] && !readySlots[i] -> "${i + 1}…"
+                                else -> (i + 1).toString()
+                            }
                             if (!label.contentEquals(slots[i].getText())) {
                                 slots[i].setText(label)
                             }
                             val tint: Int =
-                                (if (playing) 0xff15803d.toInt()
+                                (if (target || saveHere) 0xffffb454.toInt()
+                                else if (playing) LooperColors.mint
                                 else if (selected) 0xff1d4ed8.toInt()
-                                else if (paused) 0xff92400e.toInt() else LooperColors.button)
+                                else if (paused) 0xffffcb75.toInt() else LooperColors.button)
                             val colors: ColorStateList? = slots[i].getBackgroundTintList()
                             if (colors == null || colors.getDefaultColor() != tint) {
                                 slots[i].setBackgroundTintList(ColorStateList.valueOf(tint))
-                                slots[i].setTextColor(Color.WHITE)
                             }
+                            tile.setTextColor(when {
+                                playing || paused || target || saveHere -> LooperColors.background
+                                !occupied[i] -> 0xff8da1bb.toInt()
+                                else -> Color.WHITE
+                            })
                             slots[i].setSelected(playing || selected)
                             slots[i].setContentDescription(
                                 "Slot " +
                                     (i + 1) +
-                                    ((if (playing) ", playing"
+                                    ((if (target) ", recording"
+                                    else if (saveHere) ", save temporary recording"
+                                    else if (!occupied[i]) ", empty"
+                                    else if (playing) ", playing"
                                     else
                                         (if (paused) ", paused"
                                         else
@@ -619,6 +649,7 @@ class MainActivity : Activity() {
         advanced.addView(measuredPosition)
         updateDeviceOptions(false)
         val help = TextView(this)
+        slotHint = help
         help.setText("Draw to save · Blue = Play · Hold to clear")
         help.setPadding(0, 8, 0, 12)
         controls.addView(help)
@@ -627,12 +658,21 @@ class MainActivity : Activity() {
             controls.addView(slotRow, LinearLayout.LayoutParams(-1, -2, 1f))
             for (column in 0 until 5) {
                 val slot: Int = row * 5 + column
-                slots.add(button((slot + 1).toString(), slotRow))
-                slots[slot].setVisibility(View.GONE)
+                val tile = SlotButton()
+                tile.text = (slot + 1).toString()
+                tile.isEnabled = false
+                tile.setTextColor(0xff8da1bb.toInt())
+                tile.setPadding(0, 0, 0, 0)
+                tile.backgroundTintList = ColorStateList.valueOf(LooperColors.button)
+                slots.add(tile)
+                slotRow.addView(tile, LinearLayout.LayoutParams(0, -1, 1f))
                 slots[slot].setOnClickListener({ view ->
                     try {
                         val service = control ?: error("Connect Bluetooth first")
-                        service.selectLoop(slot)
+                        if ((view as SlotButton).saved) service.selectLoop(slot)
+                        else service.saveTemporary()
+                    } catch (error: java.io.IOException) {
+                        showStatus("Error: " + error.message)
                     } catch (error: RuntimeException) {
                         showStatus("Error: " + error.message)
                     }
@@ -641,7 +681,7 @@ class MainActivity : Activity() {
                     clear@{ view ->
                         try {
                             val service = control ?: error("Control service is unavailable")
-                            service.clearLoop(slot)
+                            if ((view as SlotButton).saved) service.clearLoop(slot)
                         } catch (error: java.io.IOException) {
                             showStatus("Error: " + error.message)
                         } catch (error: RuntimeException) {
@@ -720,7 +760,7 @@ class MainActivity : Activity() {
         setMotionButtonState(play, false, 0xff15803d.toInt())
         playbackRow.addView(play, LinearLayout.LayoutParams(transportSize, transportSize))
         stop = Button(this)
-        stop.setText("STOP")
+        stop.setText("Stop")
         stop.setTextColor(Color.WHITE)
         stop.setTextSize(16f)
         stop.setPadding(0, 0, 0, 0)
@@ -816,6 +856,7 @@ class MainActivity : Activity() {
                 if ((w > h) != (panes.orientation == LinearLayout.HORIZONTAL)) arrange(w > h)
             }
         }
+        polish(root)
         root.setFitsSystemWindows(true)
         setContentView(root)
         connect.setOnClickListener(
@@ -1242,6 +1283,61 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun polish(view: View) {
+        if (view is Button && view !is android.widget.CompoundButton) {
+            val tint = view.backgroundTintList ?: ColorStateList.valueOf(LooperColors.button)
+            val shape = GradientDrawable().apply {
+                cornerRadius = dp(13).toFloat()
+                setColor(Color.WHITE)
+            }
+            view.background = android.graphics.drawable.InsetDrawable(shape, dp(3))
+            view.backgroundTintList = tint
+            view.isAllCaps = false
+            view.setTypeface(view.typeface, android.graphics.Typeface.BOLD)
+            view.stateListAnimator = null
+            view.elevation = 0f
+        } else if (view is android.view.ViewGroup) {
+            for (i in 0 until view.childCount) polish(view.getChildAt(i))
+        }
+    }
+
+    private inner class SlotButton : Button(this@MainActivity) {
+        var saved = false
+            set(value) {
+                if (field != value) {
+                    field = value
+                    invalidate()
+                }
+            }
+        private val marker = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            color = LooperColors.blue
+            strokeWidth = dp(3).toFloat()
+            strokeCap = android.graphics.Paint.Cap.ROUND
+        }
+        private var pulsing = false
+
+        fun pulse(active: Boolean) {
+            if (pulsing == active) return
+            pulsing = active
+            if (active && android.animation.ValueAnimator.areAnimatorsEnabled()) {
+                startAnimation(android.view.animation.AlphaAnimation(1f, 0.58f).apply {
+                    duration = 650
+                    repeatCount = android.view.animation.Animation.INFINITE
+                    repeatMode = android.view.animation.Animation.REVERSE
+                })
+            } else clearAnimation()
+        }
+
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            if (saved) {
+                val x = width / 2f
+                val y = height - dp(10).toFloat()
+                canvas.drawLine(x - dp(3), y, x + dp(3), y, marker)
+            }
+        }
+    }
+
     private fun button(text: String, parent: LinearLayout): Button {
         val value = Button(this)
         value.setText(text)
@@ -1482,6 +1578,11 @@ class MainActivity : Activity() {
     private inner class StrokeView : View {
         private val paint: Paint = Paint(Paint.ANTI_ALIAS_FLAG)
         var history = StrokeHistory()
+        private val caption = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xffffcb75.toInt()
+            textSize = dp(14).toFloat()
+            textAlign = Paint.Align.CENTER
+        }
         var pointer = -1
         private var inputPosition: Double = 0.5
         private var rangePercent: Int = 100
@@ -1510,7 +1611,12 @@ class MainActivity : Activity() {
             }
 
         constructor() : super(this@MainActivity) {
-            setBackgroundColor(LooperColors.graph)
+            background = GradientDrawable().apply {
+                setColor(LooperColors.graph)
+                setStroke(dp(1), LooperColors.track)
+                cornerRadius = dp(15).toFloat()
+            }
+            clipToOutline = true
             setContentDescription("Stroke control, top is maximum and bottom is minimum")
         }
 
@@ -1635,6 +1741,9 @@ class MainActivity : Activity() {
             val y = (1 - history.position()).toFloat() * height
             val inset = minOf(thumbRadius, height / 2f)
             canvas.drawCircle(trackX, y.coerceIn(inset, height - inset), thumbRadius, paint)
+            if (pointer >= 0) {
+                canvas.drawText(slotHint.text.toString(), width / 2f, dp(22).toFloat(), caption)
+            }
         }
 
         override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -1652,7 +1761,7 @@ class MainActivity : Activity() {
                 return true
             }
             if (action == MotionEvent.ACTION_DOWN) {
-                if (control?.slowdownMode() == Slowdown.Mode.Finishing) return false
+                if (control?.slowdownMode() == Slowdown.Mode.Finishing || control?.hasTemporary() == true) return false
                 pointer = event.getPointerId(0)
                 getParent().requestDisallowInterceptTouchEvent(true)
                 main.removeCallbacks(keepalive)
@@ -1680,7 +1789,7 @@ class MainActivity : Activity() {
                         event.getHistoricalEventTime(i) + elapsedOffset,
                     )
                 }
-                sample(event.getY(index), event.getEventTime() + elapsedOffset)
+                sample(event.getY(index), event.getEventTime() + elapsedOffset, action == MotionEvent.ACTION_DOWN)
             }
             if (action == MotionEvent.ACTION_UP) {
                 pointer = -1
@@ -1691,10 +1800,10 @@ class MainActivity : Activity() {
             return true
         }
 
-        private fun sample(y: Float, time: Long) {
+        private fun sample(y: Float, time: Long, first: Boolean = false) {
             inputPosition =
                 StrokeRange.trackInput((y).toDouble() / getHeight(), rangePercent, rangeTop)
-            control?.input(inputPosition, time)
+            control?.input(inputPosition, time, first)
             invalidate()
         }
 
