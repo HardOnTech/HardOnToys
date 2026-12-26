@@ -24,7 +24,11 @@ try {
       ...new Uint8Array(new Float32Array([n]).buffer),
     ];
     const rx = new EventTarget();
-    rx.startNotifications = async () => {};
+    window.subscriptions = 0;
+    rx.startNotifications = async () => {
+      window.subscriptions++;
+    };
+    rx.stopNotifications = async () => {};
     const tx = {
       writeValueWithResponse: async (data) => {
         let i = 2;
@@ -45,6 +49,9 @@ try {
         const id = read(),
           method = read() >> 3;
         window.calls.push(method);
+        if (method === 713 && window.failure === "write")
+          return new Promise(() => {});
+        if (method === 713 && window.failure === "silent") return;
         const info = {
           713: [24, 1],
           718: msg(3, [52, 46, 52, 46, 48]),
@@ -55,6 +62,20 @@ try {
         const bytes = Uint8Array.from(
           msg(4, [8, ...varint(id), ...msg(method, info[method] || [])]),
         );
+        if (
+          method === 713 &&
+          window.failure === "first" &&
+          window.calls.length === 1
+        ) {
+          window.stale = bytes;
+          return;
+        }
+        if (method === 713 && window.stale) {
+          rx.value = new DataView(window.stale.buffer);
+          rx.dispatchEvent(new Event("characteristicvaluechanged"));
+          window.stale = null;
+        }
+        if (window.failure === "stale") bytes[3] = 99;
         rx.value = new DataView(bytes.buffer);
         rx.dispatchEvent(new Event("characteristicvaluechanged"));
       },
@@ -161,6 +182,54 @@ try {
   await page.reload();
   await state("Offline");
   assert.equal(await page.locator("#slots .filled").count(), 1);
+  for (const failure of ["write", "silent", "stale", "cancel", "first"]) {
+    await page.reload();
+    await page.evaluate(
+      (f) => (window.failure = f === "cancel" ? "silent" : f),
+      failure,
+    );
+    await page.click("#connect");
+    if (failure === "cancel") {
+      await page.click("#stop");
+      await page.waitForTimeout(4300);
+      assert.equal(
+        await page.evaluate(() => window.calls.filter((n) => n === 713).length),
+        1,
+      );
+      assert.equal(await page.evaluate(() => window.subscriptions), 1);
+      continue;
+    }
+    await page.waitForFunction(
+      () =>
+        ["Offline", "Ready"].includes(
+          document.querySelector("#status").textContent,
+        ),
+      null,
+      { timeout: 11000 },
+    );
+    const calls = await page.evaluate(() => window.calls);
+    assert.equal(
+      calls.filter((n) => n === 713).length,
+      failure === "write" ? 1 : 2,
+    );
+    assert.equal(
+      await page.evaluate(() => window.subscriptions),
+      failure === "write" ? 1 : 2,
+    );
+    assert.ok(!calls.includes(863));
+    if (failure === "first") await state("Ready");
+    else {
+      assert.ok(calls.every((n) => n === 713));
+      assert.match(
+        await page.textContent("#notice"),
+        failure === "write"
+          ? /write timed out/
+          : failure === "stale"
+            ? /no matching capability reply/
+            : /no Bluetooth notifications/,
+      );
+    }
+  }
   assert.deepEqual(errors, []);
   console.log(
     "Browser passed: settings, recording, HSP, help Stop, resume, thermal fault, local storage",

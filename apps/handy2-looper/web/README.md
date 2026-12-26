@@ -63,3 +63,9 @@ Blue points show simulated target positions. Orange shows a delayed copy of the 
 Turn on **Left-handed** in Settings to move Stop and the graph marker to the left. The default is right-handed. Rotate to put playback and the graph on your chosen side, with settings and saved loops opposite. Changing sides or rotating during a drag discards that recording. Choose outside simulation to save the preference.
 
 ![Left-handed landscape simulation](docs/images/left-landscape.png)
+
+## Bluetooth connection troubleshooting
+
+After pairing, RPC 713 reads the device capabilities. If the write completes without a reply, the browser shows **Retrying**, renews notifications and repeats that read once. A stalled write is not retried. Wait for **Ready**. If setup fails, disconnect other controllers and reconnect manually. Report the exact RPC message, OS and browser version without device identifiers.
+
+A **no Bluetooth notifications** error means the browser received no data after subscribing. **No matching capability reply** means data arrived without the requested response. Both leave the controller offline. Windows Edge has exhibited the first failure with Handy2 firmware 4.4.0 ([#33](https://github.com/HardOnTech/HardOnToys/issues/33)).
