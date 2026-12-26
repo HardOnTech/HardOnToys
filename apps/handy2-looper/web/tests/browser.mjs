@@ -261,6 +261,7 @@ try {
   await page.click("#finish");
   assert.equal(await page.textContent("#finish"), "Easing");
   assert.equal(await page.isDisabled("#speed"), true);
+  assert.equal(await page.isDisabled("#top"), true);
   await unavailable("edge", "finish", "shuffle", "turn");
   await page.waitForFunction(
     () => document.querySelector("#status").textContent === "Paused",
@@ -302,6 +303,7 @@ try {
   await page.mouse.move(x, y);
   await page.mouse.down();
   await state("Recording");
+  assert.equal(await page.isDisabled("#top"), true);
   await unavailable("edge", "finish", "shuffle", "play", "simulate");
   await page.setViewportSize({ width: 844, height: 390 });
   await page.waitForFunction(
@@ -420,6 +422,7 @@ try {
     await page.mouse.move(x, y);
     await page.mouse.down();
     await state("Recording");
+    assert.equal(await page.isDisabled("#top"), true);
     await page.mouse.move(x, y + 100, { steps: 5 });
   };
   await drag();

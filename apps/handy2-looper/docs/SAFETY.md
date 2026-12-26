@@ -6,7 +6,7 @@ HardOnTech is an independent open-source project. It is not affiliated with, end
 
 ## Locate Stop before starting
 
-**Avoid switching the stroke anchor (T/B) while connected.** A user reported sudden movement when changing the anchor at reduced range. See [#64](https://github.com/HardOnTech/HardOnToys/issues/64).
+**Avoid switching the stroke anchor (T/B) while connected.** A user reported sudden movement when changing the anchor at reduced range. The software now eases the offset across 100 generated targets. This does not limit total motor speed or cancel earlier queued targets. Physical verification is pending. See [#64](https://github.com/HardOnTech/HardOnToys/issues/64).
 
 In portrait, **Stop** is above the graph. In landscape, **Stop** is at the bottom of the button panel, nearest the graph. While reading **?** help, look for **Stop** at the bottom. The entire graph is touch-sensitive, including the former Stop location. A numbered slot or **Shuffle** can start playback immediately. Turning Shuffle off does not pause motion.
 

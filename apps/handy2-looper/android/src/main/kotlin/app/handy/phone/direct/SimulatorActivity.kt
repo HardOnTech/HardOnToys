@@ -30,6 +30,7 @@ class SimulatorActivity : Activity() {
     private lateinit var stage: LinearLayout
     private lateinit var dock: SlotDock
     private lateinit var speed: SeekBar
+    private lateinit var anchor: CheckBox
     private lateinit var automatic: CheckBox
     private lateinit var freeze: Button
     private lateinit var shuffleButton: Button
@@ -199,7 +200,7 @@ class SimulatorActivity : Activity() {
             lab.range.setPercent(it)
             lab.motion.setMinimumSpeed(lab.motion.minimumSpeed(), it)
         }
-        toggle("Anchor at top", true) { lab.range.setTop(it) }
+        anchor = toggle("Anchor at top", true) { lab.range.setTop(it) }
         slider("Smoothing", 0..100, 100, { "$it%" }) { lab.motion.setSmoothingPercent(it) }
         slider("Reduction", 0..200, 70, { "${it / 100.0}%" }) { lab.motion.setReduction(it) }
         slider("Minimum speed", 0..20, 0, { "$it%/s" }) {
@@ -249,6 +250,7 @@ class SimulatorActivity : Activity() {
     private fun refresh() {
         val text = "SIM · ${lab.state}"
         if (status.text != text) status.text = text
+        anchor.isEnabled = !lab.recording && !lab.finishing
         speed.isEnabled = !lab.finishing
         speed.progress = lab.motion.loopSpeedPercent()
         automatic.isEnabled = !lab.finishing

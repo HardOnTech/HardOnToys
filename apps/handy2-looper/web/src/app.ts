@@ -1,6 +1,6 @@
 import { enableInstallation } from "./install";
 import { Slowdown } from "./slowdown";
-import { graphX } from "./motion";
+import { graphX, StrokeAnchor } from "./motion";
 import { Simulator, examples } from "./simulator";
 import { Handy } from "./ble";
 import { motorLevel, chargeLevel, motorReading, motorStopC } from "./health";
@@ -209,6 +209,10 @@ function control(
         };
   }
   input.oninput = async () => {
+    if (k === "top" && (touch || finishing() || stopping)) {
+      input.checked = settings.top;
+      return;
+    }
     if (k === "speed" || k === "auto") {
       if (finishing()) return;
       slowdown.cancel();
@@ -466,6 +470,7 @@ function update() {
         ? "Edging"
         : "Restore";
   el("finish").textContent = finishing() ? "Easing" : "Finish";
+  inputs.get("top")!.disabled = !!touch || finishing() || stopping;
   inputs.get("speed")!.disabled = inputs.get("auto")!.disabled = finishing();
   inputs.get("auto")!.checked = settings.auto && !suppressedAuto;
   el("connect").textContent = simulating
@@ -554,7 +559,8 @@ function choose() {
     available.length > 1 ? available.filter((i) => i !== slot) : available;
   return choices[Math.floor(Math.random() * choices.length)];
 }
-function sample(t: number, sourceTime = now()) {
+let anchor = new StrokeAnchor();
+function sample(t: number, sourceTime = now(), position = commanded) {
   const elapsed = t - lastTime;
   lastTime = t;
   const span = settings.range / 100;
@@ -584,7 +590,7 @@ function sample(t: number, sourceTime = now()) {
   } else throw Error("No loop");
   commanded = slowdown.position(
     clock(),
-    (settings.top ? 1 - span : 0) + span * y,
+    anchor.offset(span, settings.top, position) + span * y,
   );
   return commanded;
 }
@@ -593,6 +599,7 @@ function start() {
   if (!d || !ready || stopping || busy || document.hidden) return;
   warn("");
   lastTime = 0;
+  anchor = new StrokeAnchor();
   timeline = [];
   const token = ++session;
   status(touch ? "Recording" : "Playing");

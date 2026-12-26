@@ -279,6 +279,39 @@ export function targets(p: Point[], gap: number) {
   return out;
 }
 
+// One step per 20 ms target, including lookahead. A reversal starts at the last offset.
+export class StrokeAnchor {
+  private anchor = NaN;
+  private from = 0;
+  private destination = NaN;
+  private step = 0;
+  offset(span: number, top: boolean, position: number) {
+    const travel = 1 - span;
+    if (!travel) {
+      this.anchor = NaN;
+      return 0;
+    }
+    const requested = top ? 1 : 0;
+    if (Number.isNaN(this.anchor)) {
+      this.anchor = clamp(
+        requested,
+        clamp((position - span) / travel),
+        clamp(position / travel),
+      );
+      this.destination = NaN;
+    }
+    if (requested !== this.destination) {
+      this.from = this.anchor;
+      this.destination = requested;
+      this.step = 0;
+    }
+    const t = Math.min(++this.step, 100) / 100;
+    this.anchor =
+      this.from + (this.destination - this.from) * t * t * (3 - 2 * t);
+    return travel * this.anchor;
+  }
+}
+
 // Map queued 20 ms frames back to finger history. Follow device clock updates
 // gradually so a corrected BLE origin cannot skip or replay a chunk of a drag.
 export class TouchClock {
