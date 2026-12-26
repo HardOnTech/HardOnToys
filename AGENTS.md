@@ -29,6 +29,14 @@ Follow [CONTRIBUTING.md](CONTRIBUTING.md) for testing, privacy and hardware safe
 - Follow the PR template. Write standalone release-note bullets under Features, Fixes and Breaking changes. Describe observable outcomes, identify affected users and give migration steps where needed. Write "None" for empty sections. Distinguish known issues from verified fixes.
 - Keep implementation details, rollout prerequisites, safety and privacy considerations, test results and outstanding checks separate from the release notes. Be explicit about what remains untested.
 
+## Feature parity and documentation
+
+- Keep features in parity across all platforms of an app. Implement and test shared controls, defaults, behavior and safety fixes together. Check the other platforms before marking work complete. For a platform constraint, document the reason and supported alternative in the app comparison and link a follow-up issue. Never claim parity for unverified behavior.
+- Present each product once in the root README with its linked app name as the heading and supported platforms immediately below it. Keep platform availability, setup links, screenshots and known differences current.
+
+- Update affected documentation in the same PR as each feature or behavior change. Check repository, app and platform READMEs, user guides, offline help and release notes against the implemented controls and defaults.
+- Refresh affected screenshots, captions and alt text. Verify the rendered result. If a capture needs supervised hardware access, flag the stale image, link a follow-up ticket and state what remains unverified in the PR.
+
 ## CI and documentation checks
 
 - Keep Ubuntu and Windows required for Android CI. Hosted macOS builds are disabled pending [#16](https://github.com/HardOnTech/HardOnToys/issues/16). Continue supporting local builds on macOS.
