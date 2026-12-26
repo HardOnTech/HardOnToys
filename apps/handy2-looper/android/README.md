@@ -57,7 +57,7 @@ These views use the 1.2.0-beta.1 Android UI on a Galaxy S25 Ultra with synthetic
 | --- | --- | --- |
 | <img src="docs/images/looper-help-playing.png" width="270" alt="Stop remains red and accessible in help"> | <img src="docs/images/looper-help.png" width="270" alt="Offline manual showing the Paused status"> | <img src="docs/images/bluetooth-fault.png" width="270" alt="Bluetooth fault with an unconfirmed Stop warning"> |
 
-These Android captures predate the fixed rows of rounded slots above the playback buttons, and the recording countdown. See the [web recording preview](../web/docs/images/recording.png) for the destination and timer. Updated phone captures are tracked in [#25](https://github.com/HardOnTech/HardOnToys/issues/25).
+These Android captures predate the docked slots and speed controls, arrow handles and recording countdown. The landscape example below uses the current Web simulator. See the [web recording preview](../web/docs/images/recording.png) for the destination and timer. Updated phone captures are tracked in [#25](https://github.com/HardOnTech/HardOnToys/issues/25).
 
 ![Left-handed landscape layout shown in the Web simulator](../web/docs/images/left-landscape.png)
 
