@@ -7,13 +7,15 @@
 | Hardware | Handy2 generation. The original controller was tested with a Handy2 Pro running firmware 4.4.0. The standard Handy2 has not been validated here. The first-generation Handy is outside this project's support scope. |
 | Firmware | The controller requires FW4 Bluetooth HSP and readable motor telemetry. Use FW4.4.0 as the reference version. Compatibility with earlier releases is unverified. Script speed and Jitter filter require FW4.4 or later within FW4. |
 | Connection | Select BLE or Wi-Fi + BLE. Legacy BLE is incompatible. Close other Bluetooth controllers before connecting. |
-| Phone | Android 8.0 (API 26) or later with Bluetooth Low Energy. Grant the requested Bluetooth and notification permissions. Older Android versions may also require location permission for scanning. |
+| Native Android | Android 8.0 (API 26) or later with Bluetooth Low Energy. Grant the requested Bluetooth and notification permissions. Older Android versions may also require location permission for scanning. |
+
+The [web app](../web/README.md) requires Web Bluetooth for hardware, a secure browser context and permission to connect. Edge and Chrome on Android worked in manual tests. Windows pairing can succeed without delivering Bluetooth notifications ([#33](https://github.com/HardOnTech/HardOnToys/issues/33)). The simulator requires no device.
 
 The manufacturer markets the device as **The Handy 2**. Check the [model comparison](https://www.thehandy.com/store/the-handy-2-us/) before assuming a setting is available. Overclocking is a Pro feature. See the [app guide](../android/README.md) for setup.
 
 ## Check the connected device
 
-Wait for startup travel to finish before connecting. Once connected, open **☰ → Advanced** and scroll above the playback buttons to check the firmware version and reported motion profile. A missing profile does not establish which settings the device uses. Script speed and Jitter filter can be changed while paused on compatible firmware. The app remembers confirmed choices locally. It does not write motor limits.
+Wait for startup travel to finish before connecting. In the Android app, open **☰ → Advanced** and scroll above the playback buttons to check the firmware version and reported motion profile. A missing profile does not establish which settings the device uses. Script speed and Jitter filter can be changed while paused on compatible firmware. The app remembers confirmed choices locally. It does not write motor limits.
 
 ## What we changed during Motion Lab research
 

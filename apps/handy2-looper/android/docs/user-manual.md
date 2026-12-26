@@ -24,7 +24,7 @@ We tested the Handy2 Pro with firmware 4.4.0. The standard Handy2 is unverified.
 
 ## Playback controls
 
-The row above the graph stays in place while you scroll through settings.
+The row above the graph stays in place while you scroll. From the right thumb side you reach Stop, Play, Finish, Edging and Shuffle. Left-handed mode reverses the row. On a fresh start, select a numbered slot or draw a loop. Play needs a paused loop.
 
 **Shuffle** can start playback immediately. It picks a prepared loop at random. During playback it chooses the next loop at each cycle boundary. With one available loop, it repeats that loop. The button turns blue while Shuffle is on. Tap it again to keep repeating the current loop. Use Stop to pause motion.
 
@@ -32,11 +32,11 @@ The row above the graph stays in place while you scroll through settings.
 
 **Stop** on your chosen side requests a stop and pauses a saved loop. Stopping during a live touch discards that unfinished recording. Verify that the device has stopped. Reconnecting clears the paused position and leaves the saved slots intact.
 
-**Edging** starts one random delay while a loop plays. Choose 5–15, 15–45 (default) or 30–90 seconds and a target of 25% (default), 50% or 75% under Advanced before tapping. Tap Cancel while waiting. The speed then eases down over two seconds and stays there. A higher target never speeds up a slower loop. Tap Restore to return to the previous speed, or move the speed slider to take over.
+**Edging** starts one random delay while a loop plays. Choose 5–15, 15–45 (default) or 30–90 seconds and a target of 25% (default), 50% or 75% under Advanced before tapping. While Waiting, tap Cancel to keep the current speed. Otherwise the slider shows the speed easing down over two seconds, then holding steady. Shuffle can still change loops. A higher target never speeds up a slower loop. Tap Restore to return to the previous speed, or move the speed slider to take over.
 
 **Finish** immediately cancels Edging and Shuffle. Over four seconds it slows toward 0.25× and narrows travel around the current commanded position, then requests Stop. Starting another loop requires your input. You decide when to tap Finish. There is no automatic detection.
 
-Both actions turn off Auto for this session and leave saved preferences and loops intact. Stop, disconnect and faults cancel pending actions. **Use Stop for an immediate stop request.** Bluetooth buffering, minimum speed and device limits affect the physical response. If motion continues, use the device Stop button.
+Edging and Finish turn off Auto for this session and leave saved preferences and loops intact. Stop, disconnect and faults cancel pending actions. **Use Stop for an immediate stop request.** Bluetooth buffering, minimum speed and device limits affect the physical response. If motion continues, use the device Stop button.
 
 ## Record your first loop
 
@@ -57,7 +57,7 @@ Both actions turn off Auto for this session and leave saved preferences and loop
 
 **Loop speed** adjusts recorded playback from 0.25× to 2.00×. It does not change the stored recording or live touch speed. Changes take effect after motion already queued on the device.
 
-**Auto** gradually increases speed to 2.00× over 5–12 minutes. Dragging the speed slider pauses the increase. Releasing it starts a new ramp. Auto can continue advancing while paused or in the background. Check the speed before resuming.
+**Auto** gradually increases speed to 2.00× over 5–12 minutes. Dragging the speed slider pauses the increase. Releasing it starts a new ramp. Auto can advance while idle, paused, disconnected or in the background. Check the speed before starting or resuming. Turn Auto off for a fixed speed.
 
 **☰ → Maximum stroke range** scales motion into part of the travel. At 50%, check **T/B** for the upper half or uncheck it for the lower half. Shading indicates the inactive area. The range is a software setting. Queued movement may still travel outside it.
 

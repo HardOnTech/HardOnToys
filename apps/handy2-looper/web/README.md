@@ -2,7 +2,21 @@
 
 Web · Experimental TypeScript implementation
 
-**Hardware verification is pending.** Do not rely on browser timers or the graph to confirm a physical stop. Read the [safety guide](../docs/SAFETY.md) and [device requirements](../docs/device-requirements.md). The first public download is on hold for [verification](https://github.com/HardOnTech/HardOnToys/issues/20) and [release approval](https://github.com/HardOnTech/HardOnToys/issues/21).
+Manual testing on Android Chrome and Edge confirmed playback. The operator also reported smooth live recording after [#37](https://github.com/HardOnTech/HardOnToys/pull/37) in the development preview. On Windows, both browsers paired without delivering device notifications ([#33](https://github.com/HardOnTech/HardOnToys/issues/33)). Use the simulator there. Do not rely on browser timers or the graph to confirm a physical stop. Read the [safety guide](../docs/SAFETY.md) and [device requirements](../docs/device-requirements.md). The installation instructions below cover the [development preview](https://github.com/HardOnTech/HardOnToys/pull/39). The first public download is on hold for [verification](https://github.com/HardOnTech/HardOnToys/issues/20) and [release approval](https://github.com/HardOnTech/HardOnToys/issues/21).
+
+## First loop
+
+No public hosted build is available yet. If you have the development preview, open it in a regular browser tab and start with **☰ → Try simulator**. You can experiment with the graph and playback without pairing anything.
+
+1. For hardware, exit the simulator, disconnect other controllers and let startup travel finish. Use BLE mode. Secure the device unloaded and clear the entire travel path. Keep the physical Stop within reach.
+2. Tap **Connect**, choose your Handy2 and wait for **Ready**. Check motor temperature, range and speed. Leave **Auto** off for a fixed speed.
+3. Drag vertically on the graph. Movement can start on contact. Lift to repeat. The first free slot stores the loop. If all ten slots are full, the new loop is temporary.
+4. Tap **Stop** to pause or discard a live drag. Check physical standstill. If movement continues, use the device Stop immediately. **Play** resumes a paused loop. On first launch, tap a saved slot or draw a loop.
+5. Hold a slot to clear it. **Shuffle** can start a loop immediately. Turning it off leaves playback running. **?** opens offline help and leaves Stop accessible.
+
+Stop and disconnect before hiding the page or switching apps. The browser requests Stop when hidden, but a suspended page can interrupt Bluetooth delivery.
+
+<img src="docs/images/playing.png" width="270" alt="Web simulator with a repeating loop, blue targets and delayed orange feedback">
 
 ## Build and test
 
@@ -12,17 +26,22 @@ Use Node.js 22.22 or compatible newer Node and npm. From this directory in Bash 
 npm ci
 npm test
 node tests/browser.mjs
+node tests/install.mjs
 ```
 
-The browser test uses installed Edge by default. Use `CHANNEL=chrome node tests/browser.mjs` with Chrome. It injects a synthetic Bluetooth device before loading the standalone page. No physical device is required.
+The browser test uses installed Edge by default. Set `CHANNEL=chrome` before either browser test to use Chrome. It injects a synthetic Bluetooth device before loading the standalone page. No physical device is required.
 
 The build emits identical `dist/index.html` and `dist/handy2-looper-<version>.html` with inline styling and JavaScript. No server API, Bluetooth helper or access token is needed. Use a secure browser context (HTTPS or localhost). Local HTML support varies. Verify Web Bluetooth availability before trying to connect.
 
+To run the hosted bundle locally, serve only the generated directory. From this folder, run `npx --no-install esbuild --servedir=dist --serve=127.0.0.1:5187` and open [the local preview](http://127.0.0.1:5187/). The server is visible only on this computer. Use a secure host for testing on another device.
+
 ## Android comparison
+
+[Compare the platforms](../README.md#compare-platforms). Edging and Finish are currently Android-only. The simulator is currently web-only. [Feature parity work](https://github.com/HardOnTech/HardOnToys/issues/40) tracks these gaps.
 
 | Android behavior | Web implementation |
 | --- | --- |
-| Right-thumb recording | Pointer capture, 20 ms samples, 60 second limit, bounded join and lift-to-loop |
+| Either-thumb recording | Pointer capture, 20 ms samples, 60 second limit, bounded join and lift-to-loop |
 | Slots and playback | Ten locally saved loops, first free slot, hold to delete, Shuffle, Play and Stop to pause |
 | Settings | Fixed graph, scrolling controls, Auto from 0.25–2×, top or bottom stroke range and remembered settings |
 | Processing | Periodic smoothing, strength blend, point reduction, minimum speed timing and straight-run Bluetooth targets |
@@ -38,7 +57,7 @@ Loops and preferences are local to the browser profile and origin. Pages on a sh
 
 ## Testing notes
 
-The synthetic fixture in `tests/android.json` contains 20 ms samples and expected values from Android's LoopSmoother, MotionEngine.simplify at 0.70%, then LoopTiming.retime at 20%/s, 0.25× and 50% range. The tests compare smoothing to 1e-12 and exact retained timestamps. Edge on Windows was tested with mock FW4 responses only. Actual Bluetooth throughput and physical stopping need operator verification.
+The synthetic fixture in `tests/android.json` contains 20 ms samples and expected values from Android's LoopSmoother, MotionEngine.simplify at 0.70%, then LoopTiming.retime at 20%/s, 0.25× and 50% range. The tests compare smoothing to 1e-12 and exact retained timestamps. Mock tests exercise the normal connection flow, recording, thermal faults and Stop. A real Windows connection failed at the capability read. Actual Bluetooth throughput and physical stopping need operator verification.
 
 [Preview notes](docs/releases/0.1.0-beta.1.md) · [Android app](../android/README.md) · [Motion Lab](../docs/motion-lab.md)
 
