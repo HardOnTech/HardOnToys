@@ -22,6 +22,8 @@ Follow [CONTRIBUTING.md](CONTRIBUTING.md) for testing, privacy and hardware safe
 
 ## App headings in PRs and release notes
 
+- Tag the exact tested commit for every release using `<app-folder>-<platform>-v<version>` (for example `handy2-looper-android-v1.2.0-beta.1` or `handy2-looper-web-v0.1.0-beta.1`). Git tags cover a repository commit. Use separate tags for independent platform versions, including when both ship from one commit. Never move a published tag. A merge alone must not publish a release.
+
 - Start every PR description and release note with the app’s display name as a level-one heading, such as `# Handy2 Looper`. Reserve level one for app names. Put platform and version information below the heading.
 - For changes spanning multiple apps, repeat the complete section for each app. Keep each app’s TL;DR, features, fixes, breaking changes and verification details under its own heading. Include the relevant PR links under each app in release notes. Keep the bracketed folder prefix in PR titles.
 
