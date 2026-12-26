@@ -2,7 +2,7 @@
 
 Web · Experimental TypeScript implementation
 
-Manual testing on Android Chrome and Edge confirmed playback. The operator also reported smooth live recording after [#37](https://github.com/HardOnTech/HardOnToys/pull/37) in the development preview. On Windows, both browsers paired without delivering device notifications ([#33](https://github.com/HardOnTech/HardOnToys/issues/33)). Use the simulator there. Do not rely on browser timers or the graph to confirm a physical stop. Read the [safety guide](../docs/SAFETY.md) and [device requirements](../docs/device-requirements.md). The installation instructions below cover the [development preview](https://github.com/HardOnTech/HardOnToys/pull/39). The first public download is on hold for [verification](https://github.com/HardOnTech/HardOnToys/issues/20) and [release approval](https://github.com/HardOnTech/HardOnToys/issues/21).
+Manual testing on Android Chrome and Edge confirmed playback. The operator also reported smooth live recording after [#37](https://github.com/HardOnTech/HardOnToys/pull/37) in the development preview. On Windows, Edge received a capability reply on retest after both browsers initially paired without receiving notifications ([#33](https://github.com/HardOnTech/HardOnToys/issues/33)). Use the simulator there. Do not rely on browser timers or the graph to confirm a physical stop. Read the [safety guide](../docs/SAFETY.md) and [device requirements](../docs/device-requirements.md). The installation instructions below cover the [development preview](https://github.com/HardOnTech/HardOnToys/pull/39). The first public download is on hold for [verification](https://github.com/HardOnTech/HardOnToys/issues/20) and [release approval](https://github.com/HardOnTech/HardOnToys/issues/21).
 
 ## First loop
 
@@ -67,7 +67,7 @@ Loops and preferences are local to the browser profile and origin. Pages on a sh
 
 ## Testing notes
 
-The synthetic fixture in `tests/android.json` contains 20 ms samples and expected values from Android's LoopSmoother, MotionEngine.simplify at 0.70%, then LoopTiming.retime at 20%/s, 0.25× and 50% range. The tests compare smoothing to 1e-12 and exact retained timestamps. Mock tests exercise the normal connection flow, recording, thermal faults and Stop. A real Windows connection failed at the capability read. Actual Bluetooth throughput and physical stopping need operator verification.
+The synthetic fixture in `tests/android.json` contains 20 ms samples and expected values from Android's LoopSmoother, MotionEngine.simplify at 0.70%, then LoopTiming.retime at 20%/s, 0.25× and 50% range. The tests compare smoothing to 1e-12 and exact retained timestamps. Mock tests exercise the normal connection flow, recording, thermal faults and Stop. On Windows Edge 160.0.4443.35 a guarded capability read succeeded on the first attempt after earlier failures. This did not exercise the retry on hardware. Actual Bluetooth throughput and physical stopping need operator verification.
 
 [Preview notes](docs/releases/0.1.0-beta.1.md) · [Android app](../android/README.md) · [Motion Lab](../docs/motion-lab.md)
 
