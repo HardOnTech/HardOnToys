@@ -136,8 +136,8 @@ class ControlService : Service() {
         motion.setSmoothingPercent(saved.smoothing)
         showMeasurements = saved.measured
         val now = SystemClock.elapsedRealtime()
-        speedRamp.setManual(saved.speed, now)
-        motion.setLoopSpeedPercent(speedRamp.setEnabled(saved.auto, now))
+        speedRamp.setEnabled(saved.auto, now)
+        motion.setLoopSpeedPercent(speedRamp.connect(saved.speed))
         loopStore = LoopStore(File(getFilesDir(), "loops.dat").toPath())
         try {
             loops = STORAGE_WORKER.submit<LoopLibrary> { loopStore.load() }.get()
@@ -492,7 +492,10 @@ class ControlService : Service() {
             return
         }
         val mode = slowdown.mode
-        val next = if (mode == Slowdown.Mode.Idle) speedRamp.advance(now) else slowdown.speed(now)
+        val running = playbackActive() && playing && !motion.touching() && !motion.preparingPlayback()
+        val next =
+            if (mode == Slowdown.Mode.Idle) speedRamp.advance(now, running)
+            else slowdown.speed(now)
         if (mode != slowdown.mode && motion.loopSpeedPercent() == next) publish()
         if (motion.loopSpeedPercent() != next) {
             motion.setLoopSpeedPercent(next)
@@ -639,6 +642,7 @@ class ControlService : Service() {
             throw IllegalStateException("Wait for the current connection operation")
         }
         safety.beginConnection(automatic)
+        motion.setLoopSpeedPercent(speedRamp.connect(PlaybackSettings(preferences.all).speed))
         busy = true
         faultReason = ""
         disconnecting = false
@@ -1151,6 +1155,7 @@ class ControlService : Service() {
         savePausedLoop()
         generation.incrementAndGet()
         armed = false
+        speedRamp.advance(SystemClock.elapsedRealtime(), false)
         cancelSlowdown()
         autoPrepare = false
         randomPlayback = false
@@ -1428,6 +1433,7 @@ class ControlService : Service() {
         generation.incrementAndGet()
         Log.e("HandyDirect", "Control failed", error)
         armed = false
+        speedRamp.advance(SystemClock.elapsedRealtime(), false)
         cancelSlowdown()
         autoPrepare = false
         randomPlayback = false

@@ -6,7 +6,7 @@ const ref = JSON.parse(await readFile("tests/android.json"));
 const api = await build({
   stdin: {
     contents:
-      'export * from "./src/simulator"; export * from "./src/motion"; export * from "./src/health"; export * from "./src/ble"; export * from "./src/rpc";',
+      'export * from "./src/auto"; export * from "./src/simulator"; export * from "./src/motion"; export * from "./src/health"; export * from "./src/ble"; export * from "./src/rpc";',
     resolveDir: process.cwd(),
   },
   bundle: true,
@@ -15,6 +15,8 @@ const api = await build({
 });
 const {
   at,
+  AutoRamp,
+  connectionSpeed,
   TouchClock,
   smooth,
   curve,
@@ -215,4 +217,24 @@ test("Bluetooth queue sends a continuous diagonal across three live batches", as
   assert.equal(batches, 4);
   assert.equal(d.sent.at(-1).t, 500);
   for (const p of d.sent) assert.equal(p.y, 20 + p.t / 10);
+});
+
+test("Auto ignores idle time and caps each connection without raising slow speeds", () => {
+  for (const manual of [25, 100, 175]) {
+    const initial = Math.min(100, manual);
+    assert.equal(connectionSpeed(manual, false), manual);
+    const ramp = new AutoRamp();
+    for (let i = 0; i < 2; i++) {
+      const t = i * 5000000;
+      const speed = connectionSpeed(manual, true);
+      assert.equal(speed, initial);
+      assert.equal(ramp.advance(t + 900000, speed, false), initial);
+      assert.equal(ramp.advance(t + 900001, speed, true), initial);
+      const raised = ramp.advance(t + 1000000, speed, true);
+      assert.ok(raised > initial);
+      assert.equal(ramp.advance(t + 1000001, raised, false), raised);
+      assert.equal(ramp.advance(t + 3000000, raised, true), raised);
+      ramp.reset();
+    }
+  }
 });
