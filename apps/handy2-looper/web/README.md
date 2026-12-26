@@ -22,6 +22,8 @@ Stop and disconnect before hiding the page or switching apps. The browser reques
 
 ## Build and test
 
+See the [web release checklist](docs/releases/README.md) for versioning, source tags and publication.
+
 Use Node.js 22.22 or compatible newer Node and npm. From this directory in Bash or Git Bash run
 
 ```bash
