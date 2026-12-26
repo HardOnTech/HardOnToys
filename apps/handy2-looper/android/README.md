@@ -165,8 +165,7 @@ and bottom when unchecked. Changing either setting while playing applies after
 queued motion and transitions gradually. Until the transition completes, motion
 may remain outside the newly selected range. It is an app-level setting, not a
 hardware-enforced safety limit. Orange readings show sampled device positions.
-The stroke surface shades the inactive area and confines the thumb track to the
-selected range. Touches outside the track clamp to the nearest end.
+The outer frame always shows 100% of travel. Below 100%, a blue inner frame marks the selected range at the top or bottom. Touches in the dimmed area still control motion and map to the nearest endpoint.
 Range and top/bottom selection are saved on this phone. New installs use 100% and top.
 Saved loops are unchanged.
 
@@ -208,7 +207,7 @@ the active slot does not interrupt the loop already playing; clearing the last
 slot also turns random selection off. Storage errors are displayed and block
 further slot changes to avoid overwriting the existing library.
 
-The stroke surface keeps 40% of the space below the header and warning bar, with
+In portrait, the stroke surface keeps up to 40% of the space below the header and warning bar, with
 Shuffle, Edging, Finish, Play and Stop in a fixed row below the two rows of saved slots. Opening settings leaves the graph in place.
 Scroll Settings to reach more controls. The blue arrow handle on your chosen side
 matches the slider thumbs and shows the graph position, not a sensor measurement. The graph

@@ -330,6 +330,7 @@ class SimulatorActivity : Activity() {
     }
 
     private inner class Trace : View(this@SimulatorActivity) {
+        private val frame = RangeFrame(resources.displayMetrics.density)
         private val handle = getDrawable(R.drawable.motion_handle)!!
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             strokeWidth = dp(2).toFloat()
@@ -338,7 +339,11 @@ class SimulatorActivity : Activity() {
         }
         private var pointer = -1
         init {
-            setBackgroundColor(LooperColors.graph)
+            background = GradientDrawable().apply {
+                setColor(LooperColors.graph)
+                cornerRadius = dp(15).toFloat()
+            }
+            clipToOutline = true
             contentDescription = "Offline recording area"
         }
 
@@ -367,6 +372,7 @@ class SimulatorActivity : Activity() {
 
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
+            frame.draw(canvas, width, height, lab.range.percent(), lab.range.top())
             val samples = lab.history.samples()
             val newest = samples.lastOrNull()?.timeMs ?: 0L
             val start = if (leftHand) dp(42).toFloat() else 0f

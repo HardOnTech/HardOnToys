@@ -962,6 +962,18 @@ function draw() {
     ctx.setTransform(z, 0, 0, z, 0, 0);
   }
   ctx.clearRect(0, 0, w, h);
+  if (settings.range < 100 && w > 8 && h > 8) {
+    const span = (h * settings.range) / 100;
+    ctx.fillStyle = "#102036";
+    ctx.fillRect(0, 0, w, h);
+    ctx.beginPath();
+    ctx.roundRect(4, settings.top ? 4 : h - span, w - 8, span - 4, 11);
+    ctx.fillStyle = "#142742";
+    ctx.fill();
+    ctx.strokeStyle = "#82c3ff";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
   if (simulating) {
     ctx.fillStyle = "#ffcd78";
     ctx.font = "bold 12px system-ui";
@@ -969,13 +981,6 @@ function draw() {
     ctx.fillText("SIMULATION", 12, 20);
   }
   const y = (v: number) => 15 + (1 - v) * (h - 30);
-  ctx.fillStyle = "#061325aa";
-  ctx.fillRect(
-    0,
-    settings.top ? y(1 - settings.range / 100) : 0,
-    w,
-    settings.range === 100 ? 0 : h * (1 - settings.range / 100),
-  );
   ctx.strokeStyle = "#294261";
   ctx.lineWidth = 1;
   ctx.beginPath();

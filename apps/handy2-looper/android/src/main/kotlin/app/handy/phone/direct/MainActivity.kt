@@ -1605,6 +1605,7 @@ class MainActivity : Activity() {
     }
 
     private inner class StrokeView : View {
+        private val frame = RangeFrame(resources.displayMetrics.density)
         private val handle = getDrawable(R.drawable.motion_handle)!!
         private val paint: Paint = Paint(Paint.ANTI_ALIAS_FLAG)
         var history = StrokeHistory()
@@ -1643,7 +1644,6 @@ class MainActivity : Activity() {
         constructor() : super(this@MainActivity) {
             background = GradientDrawable().apply {
                 setColor(LooperColors.graph)
-                setStroke(dp(1), LooperColors.track)
                 cornerRadius = dp(15).toFloat()
             }
             clipToOutline = true
@@ -1692,19 +1692,7 @@ class MainActivity : Activity() {
             val span: Float = getHeight() * rangePercent / 100f
             val trackTop: Float = (if (rangeTop) 0f else getHeight() - span)
             val trackBottom: Float = (if (rangeTop) span else (getHeight()).toFloat())
-            paint.setColor(LooperColors.background)
-            if (trackTop > 0) {
-                canvas.drawRect(0f, 0f, (getWidth()).toFloat(), trackTop, paint)
-            }
-            if (trackBottom < getHeight()) {
-                canvas.drawRect(
-                    0f,
-                    trackBottom,
-                    (getWidth()).toFloat(),
-                    (getHeight()).toFloat(),
-                    paint,
-                )
-            }
+            frame.draw(canvas, width, height, rangePercent, rangeTop)
             paint.setColor(LooperColors.track)
             paint.setStrokeWidth((dp(2)).toFloat())
             canvas.drawLine(trackX, trackTop, trackX, trackBottom, paint)
