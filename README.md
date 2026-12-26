@@ -19,7 +19,7 @@ Both screenshots use synthetic data. [Compare features and browser compatibility
 
 **Getting started without a development setup**
 
-[Open Web preview](https://hardontech.github.io/HardOnToys/handy2-looper/) · [Download standalone HTML](https://github.com/HardOnTech/HardOnToys/releases/download/handy2-looper-web-v0.1.0-beta.1/handy2-looper-0.1.0-beta.1.html) · [Checksums and release notes](https://github.com/HardOnTech/HardOnToys/releases/tag/handy2-looper-web-v0.1.0-beta.1)
+[Open Web preview](https://hardontech.github.io/HardOnToys/handy2-looper/) · [Download standalone HTML](https://github.com/HardOnTech/HardOnToys/releases/download/handy2-looper-web-v0.1.0-beta.2/handy2-looper-0.1.0-beta.2.html) · [Checksums and release notes](https://github.com/HardOnTech/HardOnToys/releases/tag/handy2-looper-web-v0.1.0-beta.2)
 
 **Experimental Web preview for adults.** Start with **☰ → Try simulator**. Physical Stop, range transitions and some browser combinations still need supervised testing.
 

@@ -220,25 +220,11 @@ function control(
     }
     if (k === "script" || k === "jitter") {
       const d = device;
-      if (!ready || !d || d.active || busy) {
+      if (!ready || !d?.supportsOptions || d.active || busy || stopping) {
         input.checked = !!settings[k];
         return;
       }
-      busy = true;
-      update();
-      try {
-        await d.option(k === "script", input.checked);
-        if (d !== device) return;
-      } catch (e) {
-        input.checked = !!settings[k];
-        if (device === d) void fault(String(e));
-        return;
-      } finally {
-        if (d === device) {
-          busy = false;
-          update();
-        }
-      }
+      // Store intent only. The next HSP setup resets both firmware options.
     }
     if (k === "leftHand" && touch) void stop();
     value(k, flag ? input.checked : input.valueAsNumber);
@@ -608,6 +594,7 @@ function start() {
       sample,
       () => (touch ? Math.min(160, gap(settings.gap)) : gap(settings.gap)),
       () => settings.measure,
+      { script: settings.script, jitter: settings.jitter },
     )
     .catch((e) => {
       if (session === token) void fault(String(e));
@@ -807,11 +794,6 @@ el("connect").onclick = async () => {
     if (d !== device) {
       d.close();
       return;
-    }
-    if (d.supportsOptions) {
-      await d.option(true, settings.script);
-      if (d !== device) return;
-      await d.option(false, settings.jitter);
     }
     if (device !== d || document.hidden) {
       d.close();

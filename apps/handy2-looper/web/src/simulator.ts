@@ -38,6 +38,7 @@ export class Simulator {
     sample: (t: number) => number,
     gap: () => number,
     measure: () => boolean,
+    _firmwareOptions?: { script: boolean; jitter: boolean },
   ) {
     this.stop();
     this.sent = [];
@@ -98,9 +99,6 @@ export class Simulator {
   }
   async refresh() {
     checkTemperature(this.motorTemperature);
-  }
-  async option() {
-    throw Error("Firmware controls require hardware");
   }
   fail(message: string) {
     this.close();

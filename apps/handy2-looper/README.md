@@ -20,7 +20,7 @@ Read the [safety guide](docs/SAFETY.md) and [device requirements](docs/device-re
 | Simulation | [Offline simulator](android/docs/user-manual.md#offline-simulator) | [Offline examples, stepping and fault tests](web/README.md#try-the-simulator) |
 | Leaving the app | Background playback can continue. Stop is available in the notification. | Keep the tab visible. Hiding it requests Stop. |
 | Help | **?** opens the [bundled manual](android/docs/user-manual.md) | **?** opens the built-in browser guide |
-| Preview notes | [Android 1.2.0-beta.1](android/docs/releases/1.2.0-beta.1.md) | [Web 0.1.0-beta.1](web/docs/releases/0.1.0-beta.1.md) |
+| Preview notes | [Android 1.2.0-beta.1](android/docs/releases/1.2.0-beta.1.md) | [Web 0.1.0-beta.2](web/docs/releases/0.1.0-beta.2.md) |
 
 ## Compatibility and availability
 
@@ -29,7 +29,7 @@ The reference device is a Handy2 Pro with firmware 4.4.0. The original Handy is 
 - **Android app** requires Android 8 or later and Bluetooth Low Energy. [Signed APK distribution](https://github.com/HardOnTech/HardOnToys/issues/4) is pending.
 - **Web on Android** worked in manual tests with Chrome and Edge. The operator also confirmed installation in Edge. [Mobile verification](https://github.com/HardOnTech/HardOnToys/issues/20) continues.
 - **Web on Windows** can run the simulator. Edge and Chrome initially paired without receiving notifications. A later Windows Edge capability read succeeded. Full Windows playback remains unverified. See [#33](https://github.com/HardOnTech/HardOnToys/issues/33).
-- **Web · Experimental** · [Open Web preview](https://hardontech.github.io/HardOnToys/handy2-looper/) · [Download standalone HTML](https://github.com/HardOnTech/HardOnToys/releases/download/handy2-looper-web-v0.1.0-beta.1/handy2-looper-0.1.0-beta.1.html) · [Checksums and release notes](https://github.com/HardOnTech/HardOnToys/releases/tag/handy2-looper-web-v0.1.0-beta.1). Try the simulator before connecting. Physical verification remains open.
+- **Web · Experimental** · [Open Web preview](https://hardontech.github.io/HardOnToys/handy2-looper/) · [Download standalone HTML](https://github.com/HardOnTech/HardOnToys/releases/download/handy2-looper-web-v0.1.0-beta.2/handy2-looper-0.1.0-beta.2.html) · [Checksums and release notes](https://github.com/HardOnTech/HardOnToys/releases/tag/handy2-looper-web-v0.1.0-beta.2). Try the simulator before connecting. Physical verification remains open.
 
 ## Further reading
 

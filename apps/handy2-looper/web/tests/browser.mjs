@@ -297,7 +297,11 @@ try {
       text,
     );
   await state("Ready");
-  assert.ok(!(await page.evaluate(() => window.calls)).includes(863));
+  assert.ok(
+    !(await page.evaluate(() => window.calls)).some((m) =>
+      [873, 874, 863].includes(m),
+    ),
+  );
   const x = initial.x + 100,
     y = initial.y + 80;
   await page.mouse.move(x, y);

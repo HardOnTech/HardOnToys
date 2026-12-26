@@ -239,12 +239,12 @@ export class Handy {
   get supportsOptions() {
     return /^v?4\.(?:[4-9]|[1-9]\d+)(?:[.\-+].*)?$/i.test(this.firmware);
   }
-  async option(script: boolean, value: boolean) {
-    if (this.active || !this.supportsOptions)
-      throw Error("Pause first. Device options require FW4.4+");
-    const r = await this.call(script ? 874 : 873, int(1, Number(value)));
-    if (!r.has(1) || Boolean(r.body(1).num(script ? 16 : 14)) !== value)
-      throw Error("Device setting was not confirmed");
+  private async enableOption(method: 873 | 874) {
+    const r = await this.call(method, int(1, 1));
+    if (!r.has(1) || r.body(1).num(method === 874 ? 16 : 14) !== 1)
+      throw Error(
+        "Device setting was not confirmed. Reconnect and disable the option in Advanced before retrying.",
+      );
   }
   private async position() {
     const s = await this.call(842);
@@ -270,6 +270,7 @@ export class Handy {
     sample: (t: number, sourceTime: number, position: number) => number,
     gap: () => number,
     measure: () => boolean,
+    options = { script: false, jitter: false },
   ) {
     const token = ++this.generation;
     const current = () => this.active && this.generation === token;
@@ -285,6 +286,13 @@ export class Handy {
     if (!current()) return;
     await this.call(860, int(1, Date.now() & 65535));
     if (!current()) return;
+    // HSP setup resets both flags. Never write these before setup or while pairing.
+    if (this.supportsOptions) {
+      if (options.script) await this.enableOption(874);
+      if (!current()) return;
+      if (options.jitter) await this.enableOption(873);
+      if (!current()) return;
+    }
     let y = await this.initial(),
       tail = 0,
       index = -1,
