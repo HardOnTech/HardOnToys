@@ -99,6 +99,64 @@ test("temperature interlocks and protocol errors", () => {
     7,
   );
 });
+test("HSP options follow setup and require confirmation before motion", async () => {
+  for (const scenario of [
+    "off",
+    "on",
+    "jitter",
+    "rejected",
+    "stopped",
+    "unsupported",
+  ]) {
+    const d = new Handy(),
+      calls = [];
+    d.firmware = scenario === "unsupported" ? "4.3.0" : "4.4.0";
+    d.call = async (m, b) => {
+      calls.push(m);
+      if (m === 874 || m === 873) {
+        assert.deepEqual([...b], [8, 1]);
+        if (scenario === "stopped") await d.stop();
+        return {
+          has: () => true,
+          body: () => ({
+            num: (k) =>
+              Number(scenario !== "rejected" && k === (m === 874 ? 16 : 14)),
+          }),
+        };
+      }
+      if (m === 842) throw Error("sensor checkpoint");
+    };
+    const run = d.run(
+      () => 0,
+      () => 80,
+      () => false,
+      {
+        script: !["off", "jitter"].includes(scenario),
+        jitter: scenario !== "off",
+      },
+    );
+    if (scenario === "stopped") await run;
+    else
+      await assert.rejects(
+        run,
+        scenario === "rejected" ? /not confirmed/ : /sensor checkpoint/,
+      );
+    assert.deepEqual(calls, [
+      715,
+      701,
+      841,
+      860,
+      ...{
+        on: [874, 873, 842],
+        off: [842],
+        jitter: [873, 842],
+        rejected: [874],
+        stopped: [874, 715],
+        unsupported: [842],
+      }[scenario],
+    ]);
+  }
+});
 test("Stop cancels preparation before a delayed response", async () => {
   const d = new Handy(),
     calls = [];
