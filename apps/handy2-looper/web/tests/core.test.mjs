@@ -6,7 +6,7 @@ const ref = JSON.parse(await readFile("tests/android.json"));
 const api = await build({
   stdin: {
     contents:
-      'export * from "./src/auto"; export * from "./src/simulator"; export * from "./src/motion"; export * from "./src/health"; export * from "./src/ble"; export * from "./src/rpc";',
+      'export * from "./src/slowdown"; export * from "./src/auto"; export * from "./src/simulator"; export * from "./src/motion"; export * from "./src/health"; export * from "./src/ble"; export * from "./src/rpc";',
     resolveDir: process.cwd(),
   },
   bundle: true,
@@ -16,6 +16,7 @@ const api = await build({
 const {
   at,
   graphX,
+  Slowdown,
   AutoRamp,
   connectionSpeed,
   TouchClock,
@@ -242,6 +243,28 @@ test("graph mirrors asymmetric sample ages beside the thumb", () => {
       assert.ok(Math.abs(left + graphX(age, width, false) - width) < 1e-8);
       assert.ok(Math.abs((left - 39) / (width - 39) - age / 2400) < 1e-8);
     }
+});
+test("Android slowdown timings, bounds, taper and cancellation", () => {
+  const a = new Slowdown();
+  a.arm(0, 25, 5, 15, 75);
+  assert.equal(a.speed(20000), 25);
+  a.arm(0, 100, 5, 5, 50);
+  assert.equal(a.speed(4999), 100);
+  assert.equal(a.speed(6000), 75);
+  assert.equal(a.speed(7000), 50);
+  a.finish(1000, 100, 0.3);
+  for (let t = 1000; t <= 5000; t += 20) {
+    const y = t % 800 < 400 ? 0 : 1;
+    if (t >= 3000)
+      assert.ok(
+        Math.abs(a.position(t, y) - 0.3) <= Math.abs(y - 0.3) / 2 + 1e-8,
+      );
+    assert.equal(a.complete(t), t === 5000);
+  }
+  assert.equal(a.speed(5000), 25);
+  assert.equal(a.position(5000, 1), 0.3);
+  a.cancel();
+  assert.equal(a.complete(10000), false);
 });
 test("Auto ignores idle time and caps each connection without raising slow speeds", () => {
   for (const manual of [25, 100, 175]) {

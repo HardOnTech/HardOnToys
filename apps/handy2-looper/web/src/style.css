@@ -241,8 +241,23 @@ nav button {
   padding-inline: 5px;
   min-height: 50px;
 }
-#shuffle {
-  flex: 1.65;
+nav {
+  gap: 4px;
+}
+nav button {
+  font-size: clamp(11px, 3.2vw, 15px);
+  padding-inline: 2px;
+  min-width: 0;
+}
+#edge:not(:disabled),
+#finish:not(:disabled) {
+  background: #6b449c;
+}
+@media (orientation: landscape) and (max-width: 800px) {
+  nav button {
+    font-size: 11px !important;
+    padding-inline: 1px !important;
+  }
 }
 #play {
   background: #22569e;

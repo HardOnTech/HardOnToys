@@ -59,6 +59,10 @@ These Android captures predate the rounded slot controls and recording countdown
 
 ![Left-handed landscape layout with Stop and the graph on the left](docs/images/looper-landscape.png)
 
+## Offline simulator
+
+Start with Bluetooth disconnected. Open Settings and choose **Try simulator**. Pick Slow ramp, Hold or Turn, or draw on the graph. Use Freeze and +20 ms to inspect playback, adjust feedback delay or simulate link loss and a 60 °C fault. Exit sim discards the temporary slots and settings. Reopen it for a fresh session. The simulator never connects to a device. Its orange line is delayed synthetic feedback. Physical verification is tracked in [#25](https://github.com/HardOnTech/HardOnToys/issues/25).
+
 ## Playback controls
 
 **Edging** starts one random delay while a loop plays. Choose 5–15, 15–45 (default) or 30–90 seconds and a target of 25% (default), 50% or 75% under Advanced before tapping. While Waiting, tap Cancel to keep the current speed. Otherwise the slider shows the speed easing down over two seconds, then holding steady. Shuffle can still change loops. A higher target never speeds up a slower loop. Tap Restore to return to the previous speed, or move the speed slider to take over.

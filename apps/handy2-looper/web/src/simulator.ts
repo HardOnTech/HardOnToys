@@ -26,6 +26,7 @@ export class Simulator {
   sent: Point[] = [];
   measured: Point[] = [];
   elapsed = 0;
+  sessionTime = 0;
   onLoss = (message: string) => {};
   private sample?: (t: number) => number;
   private gap = () => 80;
@@ -57,6 +58,7 @@ export class Simulator {
       return;
     }
     this.elapsed += dt;
+    this.sessionTime += dt;
     while (this.active && this.tail + 20 <= this.elapsed) {
       this.tail += 20;
       let y: number;

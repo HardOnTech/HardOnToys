@@ -658,7 +658,7 @@ class MainActivity : Activity() {
             controls.addView(slotRow, LinearLayout.LayoutParams(-1, -2, 1f))
             for (column in 0 until 5) {
                 val slot: Int = row * 5 + column
-                val tile = SlotButton()
+                val tile = SlotButton(this)
                 tile.text = (slot + 1).toString()
                 tile.isEnabled = false
                 tile.setTextColor(0xff8da1bb.toInt())
@@ -841,6 +841,21 @@ class MainActivity : Activity() {
         hand.setTextColor(Color.WHITE)
         hand.isChecked = leftHand
         settingsPanel.addView(hand, 0)
+        val simulate = Button(this).apply {
+            text = "Try simulator"
+            backgroundTintList = ColorStateList.valueOf(LooperColors.button)
+            setOnClickListener {
+                if (connected || selecting || scanner != null || autoConnectAddress != null ||
+                    (bound && control == null) || control?.availableForSimulation() == false
+                ) {
+                    showStatus("Disconnect and confirm Stop before trying the simulator.")
+                } else {
+                    startActivity(Intent(this@MainActivity, SimulatorActivity::class.java)
+                        .putExtra("leftHand", leftHand))
+                }
+            }
+        }
+        settingsPanel.addView(simulate, 0)
         hand.setOnCheckedChangeListener { _, checked ->
             leftHand = checked
             preferences.edit().putBoolean("leftHand", checked).apply()
@@ -1298,43 +1313,6 @@ class MainActivity : Activity() {
             view.elevation = 0f
         } else if (view is android.view.ViewGroup) {
             for (i in 0 until view.childCount) polish(view.getChildAt(i))
-        }
-    }
-
-    private inner class SlotButton : Button(this@MainActivity) {
-        var saved = false
-            set(value) {
-                if (field != value) {
-                    field = value
-                    invalidate()
-                }
-            }
-        private val marker = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-            color = LooperColors.blue
-            strokeWidth = dp(3).toFloat()
-            strokeCap = android.graphics.Paint.Cap.ROUND
-        }
-        private var pulsing = false
-
-        fun pulse(active: Boolean) {
-            if (pulsing == active) return
-            pulsing = active
-            if (active && android.animation.ValueAnimator.areAnimatorsEnabled()) {
-                startAnimation(android.view.animation.AlphaAnimation(1f, 0.58f).apply {
-                    duration = 650
-                    repeatCount = android.view.animation.Animation.INFINITE
-                    repeatMode = android.view.animation.Animation.REVERSE
-                })
-            } else clearAnimation()
-        }
-
-        override fun onDraw(canvas: Canvas) {
-            super.onDraw(canvas)
-            if (saved) {
-                val x = width / 2f
-                val y = height - dp(10).toFloat()
-                canvas.drawLine(x - dp(3), y, x + dp(3), y, marker)
-            }
         }
     }
 
