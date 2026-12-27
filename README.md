@@ -59,15 +59,15 @@ Use Bash on Linux or macOS and Git Bash on Windows. Follow the [Android build gu
 
 Builds write to each platform’s own `dist/` directory. [Motion Lab research and graphs](apps/handy2-looper/docs/motion-lab.md) explain the smoothing and timing work behind the controller.
 
+## Support development
+
+If you enjoy Handy2 Looper, you can [sponsor HardOnTech on GitHub](https://github.com/sponsors/HardOnTech). One-time contributions help fund testing hardware and development. Sponsorship is optional. All features remain free.
+
 ## Contributing
 
 [Share an idea or report a bug](https://github.com/HardOnTech/HardOnToys/issues/new/choose) · [Browse issues](https://github.com/HardOnTech/HardOnToys/issues) · [Contributor guide](CONTRIBUTING.md) · [Privacy and security](SECURITY.md)
 
 All changes go through pull requests. Documentation, tests and simulator feedback are welcome without hardware.
-
-## Support development
-
-If you enjoy Handy2 Looper, you can [sponsor HardOnTech on GitHub](https://github.com/sponsors/HardOnTech). One-time contributions help fund testing hardware and development. Sponsorship is optional. All features remain free.
 
 ## License and independence
 
