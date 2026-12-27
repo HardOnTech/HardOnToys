@@ -1314,7 +1314,7 @@
       const loopName = (i) => names[i] || "Loop " + number(i);
       let editing = -1;
       const menu = by("loopMenu");
-      let holding, menuIndex = -1;
+      let holding, menuIndex = -1, outsidePress = false;
       function cancelHold(suppress = true) {
         if (!holding) return;
         clearTimeout(holding.timer);
@@ -1333,6 +1333,7 @@
         cancelHold();
         if (!button.isConnected || button.disabled || !allowed()) return;
         menuIndex = i;
+        outsidePress = false;
         by("menuTitle").textContent = names[i] ? number(i) + " · " + names[i] : loopName(i);
         by("quickClear").disabled = playing && slot === i;
         by("clearLabel").textContent = "Clear";
@@ -1400,14 +1401,11 @@
           if (menu.hidden || menu.contains(e.target) || by("stop").contains(e.target)) return;
           e.preventDefault();
           e.stopImmediatePropagation();
-          if (type === "pointerdown") presses.delete("slot" + menuIndex);
+          if (type === "pointerdown") outsidePress = true;
           if (type === "click") {
-            if (presses.get("slot" + menuIndex) === null &&
-                by("slots").children[menuIndex]?.contains(e.target)) {
-              presses.delete("slot" + menuIndex);
-              return;
-            }
-            closeMenu();
+            // WebView can send the opening touch's click to a different
+            // element after focus changes. Only a new press dismisses it.
+            if (outsidePress) closeMenu();
           }
         }, true);
       }
@@ -1710,6 +1708,7 @@
       }
       function receive(s) {
         if (state.session !== s.session) {
+          closeMenu();
           cancelDrag();
           resizing = null;
           blocked = false;
@@ -1721,13 +1720,24 @@
         if (drag && (!s.ready || s.phase === "Fault" || s.remaining === 0))
           cancelDrag();
         if (s.library) {
+          // A WebView history update can replay the entire library. Keep the
+          // pressed button and its pointer capture alive for identical frames.
           s.library.forEach((v, i) => {
-            samples[i] = v?.wave || null;
-            names[i] = v?.name || "";
-            durations[i] = (v?.duration || 0) / 1000;
+            const wave = v?.wave || null;
+            const name = v?.name || "";
+            const duration = (v?.duration || 0) / 1000;
+            const previous = samples[i];
+            const sameWave = previous === wave ||
+              (previous && wave && previous.length === wave.length &&
+                wave.every((point, j) => point === previous[j]));
+            if (names[i] === name && durations[i] === duration && sameWave) return;
+            if (i === menuIndex || i === holding?.index) closeMenu();
+            slotKey = "";
+            samples[i] = wave;
+            names[i] = name;
+            durations[i] = duration;
           });
-          slotKey = "";
-          if (opened === "library" && editing < 0) library();
+          if (!slotKey && opened === "library" && editing < 0) library();
         }
         for (const key of ["speed", "minimum", "reduce", "smooth"]) {
           const input = by(key);
@@ -1765,7 +1775,15 @@
       }
       window.receive = receive;
       function render() {
-        closeMenu();
+        cancelHold();
+        if (!menu.hidden) {
+          if (!allowed() || !samples[menuIndex] || !state.prepared[menuIndex]) closeMenu();
+          else {
+            const active = playing && slot === menuIndex;
+            by("quickClear").disabled = active;
+            if (active) by("clearLabel").textContent = "Clear";
+          }
+        }
         for (const clear of all("#list [data-slot]"))
           clear.disabled = playing && +clear.dataset.slot === slot;
         status();
