@@ -6,7 +6,7 @@ This experimental APK updates Looper Preview 0.2 alongside the regular controlle
 
 Choose **Connect → Try offline simulator**. Drag on the graph and lift to loop. Save a take and use the pencil to rename a saved loop. Stop before leaving the simulator. Simulator recordings and names are temporary.
 
-The turquoise slider follows your thumb. Drag either blue handle on the opposite edge to move the upper or lower limit. The minimum span is 50%. Left-handed mode mirrors both edges.
+The turquoise slider follows your thumb. Drag either turquoise handle on the opposite edge to move the upper or lower limit. The minimum span is 50%. Left-handed mode mirrors both edges.
 
 ![Playing a loop with both range handles on the left](preview/playing.png)
 ![Settings with the graph still visible](preview/settings.png)
