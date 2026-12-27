@@ -85,6 +85,8 @@ Use physical Stop if the app loses contact. Confirm standstill, resolve the warn
 
 ## Background and safety
 
+Android queues extra movement during recorded playback when you switch apps. This helps cover brief scheduling delays and temperature checks. On return, speed changes can take about 200 ms longer to reach the device. The notification Stop control bypasses loop easing. Confirm standstill and use the physical Stop if needed.
+
 Stop and disconnect before leaving the device. A live drag is cancelled when leaving the app, but loop playback may continue. [Safety guide](../docs/SAFETY.md).
 
 ## Protocol references and validation

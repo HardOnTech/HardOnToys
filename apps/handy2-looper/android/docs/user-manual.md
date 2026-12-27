@@ -62,6 +62,8 @@ Smoothing blends raw and filtered motion. Point reduction removes nearly straigh
 
 ## Leaving the app
 
+Android queues extra movement during recorded playback when you switch apps. This helps cover brief scheduling delays and temperature checks. On return, speed changes can take about 200 ms longer to reach the device. The notification Stop control bypasses loop easing. Confirm standstill and use the physical Stop if needed.
+
 A saved loop can continue with the screen off. The ongoing notification includes Stop if notifications are allowed. Leaving during a live touch cancels the recording. To finish, tap Stop, check that motion has ceased, then tap Device → Disconnect.
 
 Recordings, settings and the last Bluetooth device address stay in private app storage. The manual works offline. Clearing app data or uninstalling can erase the saved library.

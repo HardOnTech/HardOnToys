@@ -14,7 +14,7 @@ The graph has more room for motion. Stroke values remain available to screen rea
 
 ## Fixes
 
-None.
+Recorded loops keep extra movement queued when Android hides the controller. This reduces the risk of a Bluetooth underrun during brief delays. Speed changes can take about 200 ms longer to reach the device after returning. See [#85](https://github.com/HardOnTech/HardOnToys/pull/85).
 
 ## Breaking changes
 
