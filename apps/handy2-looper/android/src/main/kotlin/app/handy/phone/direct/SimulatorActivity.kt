@@ -86,7 +86,7 @@ class SimulatorActivity : Activity() {
                        format: (Int) -> String, parent: LinearLayout = panel, set: (Int) -> Unit): SeekBar {
         val label = TextView(this)
         val group = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        parent.addView(group)
+        parent.addView(group, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
         group.addView(label)
         val bar = SeekBar(this)
         bar.useHandle()
@@ -198,6 +198,7 @@ class SimulatorActivity : Activity() {
         slider("Edging target", 0..2, 0, { "${targets[it]}%" }) { goal = it }
         slider("Maximum range", 50..100, 100, { "$it%" }) {
             lab.range.setPercent(it)
+            graph.invalidate()
             lab.motion.setMinimumSpeed(lab.motion.minimumSpeed(), it)
         }
         anchor = toggle("Anchor at top", true) { lab.range.setTop(it) }
@@ -374,33 +375,31 @@ class SimulatorActivity : Activity() {
 
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
-            val center = frame.draw(canvas, width, height, lab.range.percent(), lab.range.top())
+            val scale = frame.draw(canvas, width, height, lab.range.percent(), lab.range.top())
             val placeholder = !lab.history.hasTarget()
             val samples = lab.history.samples()
             val newest = samples.lastOrNull()?.timeMs ?: 0L
-            val start = if (leftHand) dp(42).toFloat() else 0f
-            val end = if (leftHand) width.toFloat() else width - dp(42).toFloat()
+            val start = if (leftHand) dp(45).toFloat() else dp(18).toFloat()
+            val end = if (leftHand) width - dp(18).toFloat() else width - dp(45).toFloat()
             var px = 0f
             var py = 0f
             var prior = false
             fun point(time: Long, position: Double, paused: Boolean) {
                 val x = StrokeHistory.graphX(newest - time, start, end, leftHand)
-                val y = if (paused && placeholder) center else ((1 - position) * height).toFloat()
+                val y = if (paused && placeholder) scale.center else scale.y(position)
                 if (prior && !paused) canvas.drawLine(px, py, x, y, paint)
                 canvas.drawCircle(x, y, dp(2).toFloat(), paint)
                 px = x
                 py = y
                 prior = !paused
             }
-            paint.color = LooperColors.blue
+            paint.color = LooperColors.mint
             for (p in samples) point(p.timeMs, p.position, p.paused)
-            val radius = minOf(dp(16).toFloat(), height / 2f)
-            val y = if (placeholder) center else ((1 - lab.history.position()) * height).toFloat()
-            handle.drawVertical(canvas, if (leftHand) dp(20).toFloat() else width - dp(20).toFloat(),
-                y.coerceIn(radius, height - radius), radius)
             paint.color = 0xffffb454.toInt()
             prior = false
             for (p in lab.history.measurements()) point(p.timeMs, p.position, false)
+            val trackX = if (leftHand) dp(24).toFloat() else width - dp(24).toFloat()
+            frame.finish(canvas, scale, handle, trackX, if (placeholder) null else lab.history.position())
             val message = when {
                 lab.recording -> {
                     val remaining = lab.motion.remaining(lab.clock.toLong())

@@ -1,10 +1,13 @@
 package app.handy.phone.direct
 
+import android.content.res.ColorStateList
 import android.graphics.Canvas
 import android.graphics.drawable.Drawable
 import android.widget.SeekBar
 
 internal fun SeekBar.useHandle() {
+    progressTintList = ColorStateList.valueOf(LooperColors.mint)
+    progressBackgroundTintList = ColorStateList.valueOf(LooperColors.track)
     thumbTintList = null
     thumb = context.getDrawable(R.drawable.motion_handle)
     val radius = thumb.intrinsicWidth / 2

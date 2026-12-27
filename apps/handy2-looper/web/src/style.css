@@ -9,6 +9,7 @@
   background: #070e1c;
   color: #f2f7ff;
   --surface: #213452;
+  --slider: #80e5c7;
   --blue: #82c3ff;
   --green: #87e4c0;
   --gold: #ffcd78;
@@ -273,8 +274,12 @@ input[type="range"]::-webkit-slider-thumb {
 }
 input[type="range"] {
   appearance: none;
-  background: linear-gradient(var(--line), var(--line)) center/100% 5px
-    no-repeat;
+  background: linear-gradient(
+      to right,
+      var(--slider) var(--fill),
+      var(--line) var(--fill)
+    )
+    center/100% 5px no-repeat;
 }
 .check {
   min-height: 42px;

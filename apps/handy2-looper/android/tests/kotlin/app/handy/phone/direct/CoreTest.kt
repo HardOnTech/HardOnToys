@@ -9,6 +9,23 @@ import java.util.concurrent.atomic.AtomicInteger
 import org.junit.Test
 
 class CoreTest {
+    @Test
+    fun graphScaleKeepsAnchoredEndpointsInsideFrame() {
+        for (height in listOf(112, 320, 700)) {
+            for (percent in listOf(50, 75, 99, 100)) {
+                for (top in listOf(true, false)) {
+                    val scale = GraphScale(height, 1f, percent, top)
+                    val high = if (top) 1.0 else percent / 100.0
+                    val low = if (top) 1 - percent / 100.0 else 0.0
+                    check(scale.start == scale.y(high) && scale.end == scale.y(low), "anchor")
+                    check(scale.start < scale.center && scale.center < scale.end, "track direction")
+                    check(scale.margin >= 16f && scale.start >= scale.margin &&
+                        scale.end + scale.margin <= height, "handle clearance")
+                }
+            }
+        }
+    }
+
     private fun check(condition: Boolean, message: String) {
         if (!condition) {
             throw AssertionError(message)

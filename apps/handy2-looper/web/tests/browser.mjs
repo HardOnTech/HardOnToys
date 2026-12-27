@@ -201,8 +201,8 @@ try {
           ).data[2];
         if (percent === 100) return blue(0.1) === 0 && blue(0.9) === 0;
         const middle = top
-          ? 0.25 + 2 / c.clientHeight
-          : 0.75 - 2 / c.clientHeight;
+          ? 0.25 + 10.5 / c.clientHeight
+          : 0.75 - 10.5 / c.clientHeight;
         return (
           blue(middle) > 66 &&
           blue(0.1) === (top ? 66 : 54) &&
@@ -217,6 +217,15 @@ try {
   await rangeFrame(50, true);
   await rangeFrame(50, false);
   await rangeFrame(100, true);
+  // The idle handle is centered, with turquoise below and the inactive track above.
+  const track = await page.locator("#graph").evaluate((canvas) => {
+    const ctx = canvas.getContext("2d");
+    const at = (fraction) => Array.from(
+      ctx.getImageData(canvas.width - 24, Math.floor(canvas.height * fraction), 1, 1).data,
+    );
+    return [at(0.25), at(0.75)];
+  });
+  assert.deepEqual(track, [[71, 100, 129, 255], [128, 229, 199, 255]]);
   const anchored = await dockBounds();
   const scrollHandle = page.locator("#settingsScrollRail .scrollHandle");
   assert.ok(await scrollHandle.isVisible());

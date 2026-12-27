@@ -1,6 +1,17 @@
+// Full-travel samples already include the selected range and anchor.
+export function graphScale(height: number, percent: number, top: boolean) {
+  const padding = Math.min(21, height / 3);
+  const y = (position: number) =>
+    padding + (1 - position) * (height - 2 * padding);
+  const start = y(top ? 1 : percent / 100);
+  const end = y(top ? 1 - percent / 100 : 0);
+  const margin = padding * (17 / 21);
+  return { y, start, end, upper: start - margin, lower: end + margin };
+}
+
 export function graphX(ageMs: number, width: number, leftHand: boolean) {
-  const distance = ((width - 39) * ageMs) / 2400;
-  return leftHand ? 39 + distance : width - 39 - distance;
+  const distance = ((width - 63) * ageMs) / 2400;
+  return leftHand ? 45 + distance : width - 45 - distance;
 }
 
 export type Point = { t: number; y: number };

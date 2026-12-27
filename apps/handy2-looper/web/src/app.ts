@@ -1,6 +1,6 @@
 import { enableInstallation } from "./install";
 import { Slowdown } from "./slowdown";
-import { graphX, StrokeAnchor } from "./motion";
+import { graphScale, graphX, StrokeAnchor } from "./motion";
 import { Simulator, examples } from "./simulator";
 import { Handy } from "./ble";
 import { motorLevel, chargeLevel, motorReading, motorStopC } from "./health";
@@ -73,6 +73,7 @@ function showSpeed(v: number) {
   if (v === speed) return;
   speed = v;
   inputs.get("speed")!.value = String(speed);
+  updateTrack(inputs.get("speed")!);
   el("speedValue").textContent = (speed / 100).toFixed(2) + "×";
   timing();
 }
@@ -159,7 +160,14 @@ function resetConnectionSpeed() {
   ramp();
   speed = connectionSpeed(settings.speed, settings.auto && !suppressedAuto);
   inputs.get("speed")!.value = String(speed);
+  updateTrack(inputs.get("speed")!);
   el("speedValue").textContent = (speed / 100).toFixed(2) + "×";
+}
+function updateTrack(input: HTMLInputElement) {
+  const progress =
+    (input.valueAsNumber - Number(input.min)) /
+    (Number(input.max) - Number(input.min));
+  input.style.setProperty("--fill", `calc(15px + (100% - 30px) * ${progress})`);
 }
 function value(k: Key, v: number | boolean) {
   Object.assign(settings, { [k]: v });
@@ -233,6 +241,7 @@ function control(
       if (k === "auto" || !settings.auto) settings.speed = speed;
       ramp();
     }
+    if (!flag) updateTrack(input);
     if (!flag) out.textContent = format(input.valueAsNumber);
     save();
     prepare();
@@ -305,6 +314,7 @@ try {
 resetConnectionSpeed();
 for (const [k, input] of inputs)
   if (input.type === "range") {
+    updateTrack(input);
     const v = input.valueAsNumber;
     el(k + "Value").textContent =
       k === "timer"
@@ -970,6 +980,9 @@ setInterval(async () => {
     checking = false;
   }
 }, 350);
+const sliderColor = getComputedStyle(document.documentElement)
+  .getPropertyValue("--slider")
+  .trim();
 function draw() {
   const w = graph.clientWidth,
     h = graph.clientHeight,
@@ -981,10 +994,14 @@ function draw() {
   }
   ctx.clearRect(0, 0, w, h);
   const reduced = settings.range < 100 && w > 8 && h > 8;
-  const span = (h * settings.range) / 100;
   const inset = reduced ? 4 : 0;
-  const upper = settings.top ? inset : h - span;
-  const lower = settings.top ? span : h - inset;
+  const {
+    y,
+    start,
+    end: bottom,
+    upper,
+    lower,
+  } = graphScale(h, settings.range, settings.top);
   const center = (upper + lower) / 2;
   if (reduced) {
     ctx.fillStyle = "#102036";
@@ -1003,7 +1020,7 @@ function draw() {
     ctx.textAlign = "left";
     ctx.fillText("SIMULATION", 12, 20);
   }
-  const y = (v: number) => 15 + (1 - v) * (h - 30);
+
   ctx.strokeStyle = "#294261";
   ctx.lineWidth = 1;
   ctx.beginPath();
@@ -1015,7 +1032,7 @@ function draw() {
   ctx.stroke();
   const d = device;
   const end = d?.sent.at(-1),
-    marker = settings.leftHand ? 21 : w - 21;
+    marker = settings.leftHand ? 24 : w - 24;
   const to = end
     ? Math.max(
         end.t,
@@ -1046,8 +1063,19 @@ function draw() {
     }
   }
   if (d) {
-    trace(d.sent, "#82c3ff");
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(
+      inset + 1,
+      upper + 1,
+      w - 2 * inset - 2,
+      lower - upper - 2,
+      11,
+    );
+    ctx.clip();
+    trace(d.sent, sliderColor);
     if (settings.measure) trace(d.measured, "#ffb16d");
+    ctx.restore();
   }
   if (!end) {
     ctx.fillStyle = "#b8cce4";
@@ -1060,7 +1088,22 @@ function draw() {
     );
   }
   ctx.save();
-  ctx.translate(marker, end ? y(end.y / 100) : center);
+  const thumbY = end
+    ? Math.min(bottom, Math.max(start, y(end.y / 100)))
+    : center;
+  ctx.lineWidth = 5;
+  ctx.lineCap = "round";
+  for (const [from, color] of [
+    [start, "#476481"],
+    [thumbY, sliderColor],
+  ] as const) {
+    ctx.strokeStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(marker, from);
+    ctx.lineTo(marker, bottom);
+    ctx.stroke();
+  }
+  ctx.translate(marker, thumbY);
   ctx.rotate(Math.PI / 2);
   ctx.scale(30 / 32, 30 / 32);
   ctx.translate(-16, -16);
@@ -1118,6 +1161,7 @@ function frame(t: number) {
       if (speed !== v) {
         speed = v;
         inputs.get("speed")!.value = String(v);
+        updateTrack(inputs.get("speed")!);
         el("speedValue").textContent = (v / 100).toFixed(2) + "×";
         timing();
       }
