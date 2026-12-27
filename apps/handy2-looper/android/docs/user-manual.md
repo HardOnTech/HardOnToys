@@ -2,6 +2,8 @@
 
 <img src="images/looper-icon.png" width="48" alt="" align="absmiddle">
 
+If you installed the [new controller](preview.md), drag the two handles to adjust stroke limits. Hold a saved loop to rename or clear it. Settings → Playback → Speed up loops for shorter strokes is on by default. At half range, 1× becomes 2×. Stop before changing it. The guide below covers the original controls.
+
 ## Before you start
 
 In portrait, **Stop** is above the graph. In landscape, **Stop** is at the bottom of the button panel, nearest the graph. Touching any part of the graph can start movement immediately, including the lower-left corner where Stop used to be.

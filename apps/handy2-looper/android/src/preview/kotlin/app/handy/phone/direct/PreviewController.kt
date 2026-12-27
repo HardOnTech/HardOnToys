@@ -85,8 +85,9 @@ class MainActivity : Activity() {
     }
 
     private fun loadRange(service: ControlService) {
-        lower = prefs.getInt("lower", 0)
-        upper = prefs.getInt("upper", 100)
+        val saved = PlaybackSettings(getSharedPreferences("playback", MODE_PRIVATE).all)
+        lower = prefs.getInt("lower", if (saved.top) 100 - saved.range else 0)
+        upper = prefs.getInt("upper", if (saved.top) 100 else saved.range)
         compensate = prefs.getBoolean("compensate", true)
         if (!service.playbackActive()) {
             service.setPreviewLimits(lower, upper)
@@ -96,6 +97,10 @@ class MainActivity : Activity() {
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
+        if (!prefs.contains("left")) {
+            val left = getSharedPreferences("layout", MODE_PRIVATE).getBoolean("leftHand", false)
+            prefs.edit().putBoolean("left", left).apply()
+        }
         val frame = FrameLayout(this)
         frame.setBackgroundColor(0xff0d1521.toInt())
         web = WebView(this)
@@ -134,7 +139,8 @@ class MainActivity : Activity() {
         }
         web.addJavascriptInterface(Commands(), "Preview")
         web.loadDataWithBaseURL("https://preview.invalid/",
-            assets.open("controller.html").bufferedReader().use { it.readText() },
+            assets.open("controller.html").bufferedReader().use { it.readText() }
+                .replace("Looper Preview", applicationInfo.loadLabel(packageManager).toString()),
             "text/html", "UTF-8", null)
         bound = bindService(Intent(this, ControlService::class.java), connection, BIND_AUTO_CREATE)
         if (!bound) showStatus("Control service unavailable")

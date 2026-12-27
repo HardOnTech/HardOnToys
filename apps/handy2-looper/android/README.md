@@ -1,6 +1,6 @@
 # <img src="docs/images/looper-icon.png" width="48" alt="" align="absmiddle"> Handy2 Looper
 
-[Android side-by-side preview](docs/preview.md) includes named loops and two draggable range limits. The regular web controller retains the T/B controls while [Web Bluetooth integration](https://github.com/HardOnTech/HardOnToys/issues/89) is pending.
+The [new Android controller](docs/preview.md) supports a side-by-side preview or an in-place debug upgrade. It adds named loops, draggable limits and faster playback for shorter strokes by default. The regular web controller retains the T/B controls while [Web Bluetooth integration](https://github.com/HardOnTech/HardOnToys/issues/89) is pending.
 
 
 HardOnTech is an independent open-source project. It is not affiliated with, endorsed by, or sponsored by any device manufacturer. All trademarks and product names belong to their respective owners.

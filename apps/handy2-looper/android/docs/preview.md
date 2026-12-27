@@ -20,7 +20,18 @@ These are browser renders using synthetic readings. Phone layout and hardware ch
 
 Read the [Android guide](user-manual.md) first. Disconnect the regular controller and keep the device unobstructed with its physical stop within reach. Choose Connect, grant the requested permissions and select the intended device. Preparation and touching the graph can cause immediate movement. Check Stop before testing playback or changing limits. A new range takes effect through the motion service. Allow time for queued motion and easing.
 
-## Build locally
+## Update Handy2 Looper in place
+
+For a local upgrade from the regular debug app, use the same signing key and the commands below. This build uses the Handy2 Looper name, icon and package (app.handy.phone.direct). It reads the existing recording file in place, keeps the original slot numbers and uses the previous stroke limits and handedness on first launch. It does not import the separate preview library.
+
+Stop and disconnect first. Back up recordings before upgrading. Never uninstall the regular app to resolve a signing conflict. Check the original slots after installing and review the new speed default before connecting.
+
+```powershell
+.\gradlew.bat --project-cache-dir .gradle/upgrade -PlooperUpgrade assembleDebug testDebugUnitTest lintDebug
+adb install --no-incremental -r build/upgrade/outputs/apk/debug/Handy2Looper-debug.apk
+```
+
+## Build the side-by-side preview locally
 
 From the Android directory with the usual Android toolchain, run the following in PowerShell.
 

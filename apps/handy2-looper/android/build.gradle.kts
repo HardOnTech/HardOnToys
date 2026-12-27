@@ -12,8 +12,11 @@ val bundleManual by
 
 // Explicit opt-in only. Normal debug and release builds retain the original app.
 // Release scripts read the unqualified version assignments in defaultConfig.
-val preview = providers.gradleProperty("looperPreview").isPresent
-if (preview) layout.buildDirectory.set(file("build/preview"))
+val upgrade = providers.gradleProperty("looperUpgrade").isPresent
+val sideBySide = providers.gradleProperty("looperPreview").isPresent
+require(!(upgrade && sideBySide)) { "Choose one controller package" }
+val preview = upgrade || sideBySide
+if (preview) layout.buildDirectory.set(file(if (upgrade) "build/upgrade" else "build/preview"))
 android {
     if (preview) {
         sourceSets.named("main") {
@@ -36,6 +39,14 @@ android {
         versionCode = 4
         versionName = "1.2.0-beta.2"
         if (preview) {
+            manifestPlaceholders["controllerLabel"] = if (upgrade) "Handy2 Looper" else "Looper Preview"
+            manifestPlaceholders["controllerIcon"] = if (upgrade) "@mipmap/ic_launcher" else "@drawable/preview"
+        }
+        if (upgrade) {
+            this.versionCode = 5
+            this.versionName = "1.2.0-beta.3-local"
+        }
+        if (sideBySide) {
             applicationId = "app.handy.looper.preview"
             this.versionCode = 3
             this.versionName = "0.3.0-preview"
