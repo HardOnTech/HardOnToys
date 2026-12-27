@@ -1220,7 +1220,13 @@ class ControlService : Service() {
         }
     }
 
+    // Worker-only timings for the last completed tick. No position or packet data.
+    private var tickFinishedAt = 0L
+    private var tickWriteMs = 0L
+    private var tickReadMs = 0L
+
     private fun tick() {
+        val tickStartedAt = SystemClock.elapsedRealtime()
         try {
             if (stopping) {
                 try {
@@ -1299,13 +1305,22 @@ class ControlService : Service() {
             }
             val elapsed: Int = (if (playing) ((now - playBase)).toInt() else 0)
             val ahead: Int = timing.lookAhead()
+            if (playing && elapsed > reducer.emittedTime()) {
+                Log.w(
+                    "HandyDirect",
+                    "Underrun lateMs=${elapsed - reducer.emittedTime()} visible=$visible " +
+                        "workerGapMs=${tickStartedAt - tickFinishedAt} " +
+                        "previousWriteMs=$tickWriteMs previousReadMs=$tickReadMs",
+                )
+            }
+            tickWriteMs = 0L
+            tickReadMs = 0L
             var end: Int = (if (playing) timing.end(elapsed, reducer.emittedTime()) else ahead)
             val outgoing: MutableList<MotionEngine.Point> = ArrayList()
             val gap: Int = bluetoothGap
-            // Budget space for a slider read even at short target intervals.
-            val sampling: Boolean = visible && showMeasurements && !measurementFailed
-            val reserve: Boolean = sampling || gap > BlePointReducer.SHORT_GAP_MS
-            val recordedGap: Int = (if (playing && reserve && motion.canExtendRamp()) gap else 0)
+            val recordedGap = if (playing && motion.canExtendRamp()) {
+                timing.recordedGap(gap, visible, showMeasurements && !measurementFailed)
+            } else 0
             if (recordedGap > 0) {
                 end = timing.recordedEnd(elapsed, reducer.emittedTime(), recordedGap)
             }
@@ -1393,6 +1408,8 @@ class ControlService : Service() {
             publish()
         } catch (error: Exception) {
             fault(error)
+        } finally {
+            tickFinishedAt = SystemClock.elapsedRealtime()
         }
     }
 
@@ -1431,7 +1448,8 @@ class ControlService : Service() {
         val response: ByteArray = readSlider()
         safety.requireCoolMotor(motorC)
         var end: Long = SystemClock.elapsedRealtime()
-        nextMeasurement = end + ((if (end - start > 65) 200 else 0))
+        tickReadMs = end - start
+        nextMeasurement = end + (if (tickReadMs > 65) 200 else 0)
         if (!graph || !armed || stopping) {
             return
         }
@@ -1453,6 +1471,7 @@ class ControlService : Service() {
         val started: Long = SystemClock.elapsedRealtime()
         val response: ByteArray = transport.call(861, Rpc.add(points, index + points.size))
         val now: Long = SystemClock.elapsedRealtime()
+        tickWriteMs += now - started
         timing.acknowledge(now - started)
         // HspAdd replies include the device clock. Compare it with the PREVIOUS
         // tail to detect a late refill without issuing another Bluetooth request.

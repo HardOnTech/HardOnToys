@@ -14,6 +14,8 @@ The slider appears on your chosen side. Drag anywhere on the graph as before. Or
 
 At reduced T/B ranges, the target line and dots stay inside the inner frame at both ends.
 
+Recorded loops keep extra targets queued when you switch apps. This reduces the risk of a Bluetooth underrun during short delays. Speed changes can take about 200 ms longer to take effect when you return.
+
 ## Breaking changes
 
 None.

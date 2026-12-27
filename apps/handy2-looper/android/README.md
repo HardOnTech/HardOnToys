@@ -228,10 +228,11 @@ Enable **Measured position** to compare orange slider readings with the blue
 targets during recorded playback. Readings are timestamped using the estimated
 device playback clock. The app samples after motion writes when the
 queue permits. Temperature checks continue when the graph is off, during
-touch input and during background playback. The overlay
-uses the recorded playback queue even at short intervals, which can add
-about 200 ms to the time before a control change takes effect. A missing
-orange segment means there were no recent readings. It does not imply a stop.
+touch input and during background playback. With the overlay on or the app
+in the background, recorded playback keeps extra targets queued even at
+short intervals. This leaves time for temperature reads and brief scheduling
+delays. A control change can take about 200 ms longer to reach the device.
+Stop still sends a separate command. A missing orange segment means there were no recent readings. It does not imply a stop.
 If an invalid position suspends the overlay, tap its checkbox to retry.
 Temperature or communication faults trigger a Stop request independently of the overlay.
 

@@ -10,7 +10,7 @@ For your first test, secure the device, leave it unloaded and clear the full tra
 
 **Stop** requests a stop over Bluetooth. If the device keeps moving or you see **Stop NOT confirmed**, use the physical control immediately. Check that the device has stopped before troubleshooting.
 
-**Opening help does not pause a loop.** In help, Stop stays on your chosen side at the bottom. Tap × or use Android Back to return to the controls. Stop before leaving the phone unattended. A saved loop can continue playing in the background.
+**Opening help does not pause a loop.** In help, Stop stays on your chosen side at the bottom. Tap × or use Android Back to return to the controls. Stop before leaving the phone unattended. A saved loop can continue playing in the background. The app queues extra targets to cover short delays and temperature checks. When you return, speed changes can take about 200 ms longer to take effect. Stop still sends a separate command.
 
 ## Using either thumb
 

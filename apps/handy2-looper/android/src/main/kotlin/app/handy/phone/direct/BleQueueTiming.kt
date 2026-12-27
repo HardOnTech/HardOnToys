@@ -65,6 +65,11 @@ class BleQueueTiming {
         return (elapsed + lookAhead()) / GRID_MS * GRID_MS
     }
 
+    // Temperature reads continue when Android hides the graph. Keep the same
+    // refill budget for them without enabling background position sampling.
+    fun recordedGap(gap: Int, visible: Boolean, measuring: Boolean): Int =
+        if (!visible || measuring || gap > BlePointReducer.SHORT_GAP_MS) gap else 0
+
     fun recordedEnd(elapsed: Int, sentThrough: Int, gap: Int): Int {
         return Math.max(
             end(elapsed, sentThrough),
