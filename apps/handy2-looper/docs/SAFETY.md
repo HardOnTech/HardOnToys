@@ -6,7 +6,7 @@ HardOnTech is an independent open-source project. It is not affiliated with, end
 
 ## Locate Stop before starting
 
-**Stop** deliberately continues playback as the loop slows. The 500 ms maximum applies to the speed ramp. Queued movement, the connection and the motor can add delay. **Stop now** skips the ramp. Stop during recording still discards the drag immediately. Use the physical Stop if the app fails to respond.
+**Stop** deliberately continues playback as the loop slows. The 500 ms maximum applies to the speed ramp. Queued movement, the connection and the motor can add delay. Stop during recording still discards the drag immediately. Use the physical Stop if the app fails to respond.
 
 **Stop, confirm standstill and disconnect before dragging the two range handles.** A user reported sudden movement when changing the anchor at reduced range. The software now eases the offset across 100 generated targets. This does not limit total motor speed or cancel earlier queued targets. Physical verification is pending. See [#64](https://github.com/HardOnTech/HardOnToys/issues/64).
 

@@ -202,7 +202,7 @@ try {
   await state("SIM · Playing");
   await click("stop");
   await state("SIM · Pausing");
-  await click("stopNow");
+  await click("stop");
   await state("SIM · Paused");
   await click("play");
   await state("SIM · Playing");

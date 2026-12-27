@@ -12,7 +12,7 @@ Draw with your thumb and lift to repeat. Hold a waveform to rename or clear it, 
 
 | Android | Web |
 | :---: | :---: |
-| <img src="apps/handy2-looper/android/docs/images/controller.png" width="220" alt="Android playback with Stop, Stop now and two range handles"> | <img src="apps/handy2-looper/web/docs/images/playing.png" width="220" alt="Web simulator with the target path and separate Stop and Stop now controls"> |
+| <img src="apps/handy2-looper/android/docs/images/controller.png" width="220" alt="Android playback with Stop and two range handles"> | <img src="apps/handy2-looper/web/docs/images/playing.png" width="220" alt="Web simulator with the target path and Play and Stop controls"> |
 | [Install on Android](apps/handy2-looper/android/README.md#install-on-your-android-phone) · [User manual](apps/handy2-looper/android/docs/user-manual.md) | [Browser guide](apps/handy2-looper/web/README.md) · [Try the simulator](apps/handy2-looper/web/README.md#try-the-simulator) |
 
 Both screenshots use synthetic data. [Compare features and browser compatibility](apps/handy2-looper/README.md#compare-platforms).

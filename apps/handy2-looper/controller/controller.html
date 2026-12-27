@@ -380,16 +380,10 @@
         border-radius: 10px;
         font-weight: 800;
       }
-      nav #stopNow {
-        border: 1px solid #ff747e;
-        color: #ff9aa1;
-        font-weight: 800;
-      }
       nav #play {
         background: var(--a);
         color: #092e2c;
       }
-      nav #stopNow svg,
       nav #stop svg,
       nav #play svg {
         fill: currentColor;
@@ -892,7 +886,6 @@
           ><button id="edge" data-i="edge">Edging</button
           ><button id="finish" data-i="flag">Finish</button
           ><button id="play"></button
-          ><button id="stopNow" data-i="stop" hidden>Stop now</button
           ><button id="stop" data-i="stop">Stop</button>
         </nav>
         <div id="graph">
@@ -1000,7 +993,7 @@
                   ><span class="between">Loop easing<output></output></span
                   ><input id="ease" type="range" min="0" max="500" step="50" value="250" data-unit=" ms"
                 /></label>
-                <article><p>Play and Resume ease in. Stop eases out. Set zero to turn easing off. Stop now skips the ramp.</p></article>
+                <article><p>Play and Resume ease in. Stop eases out. Set zero to turn easing off.</p></article>
                 <article>
                   <p>
                     Longer intervals can delay changes. Script speed and jitter
@@ -1045,7 +1038,7 @@
                 <p>
                   Touching the graph can start movement immediately. Drag
                   vertically and lift to loop. Tap a saved waveform or Shuffle
-                  to start. Stop slows the loop and saves your place. Adjust Loop easing in Advanced. Tap Stop now or press Stop again to skip easing. Stop discards an active drag. A
+                  to start. Stop slows the loop and saves your place. Adjust Loop easing in Advanced. Stop discards an active drag. A
                   Bluetooth fault can prevent Stop reaching the device. Confirm
                   standstill and use the physical button if needed.
                 </p>
@@ -1407,7 +1400,7 @@
       // Dismissing over the graph must not start a recording. Stop stays available.
       for (const type of ["pointerdown", "click"]) {
         document.addEventListener(type, e => {
-          if (menu.hidden || menu.contains(e.target) || e.target.closest("#stop, #stopNow")) return;
+          if (menu.hidden || menu.contains(e.target) || by("stop").contains(e.target)) return;
           e.preventDefault();
           e.stopImmediatePropagation();
           if (type === "pointerdown") outsidePress = true;
@@ -1704,11 +1697,9 @@
                 ? ""
                 : "Drag to record · Lift to loop";
         const play = by("play");
-        const label = s.phase === "Paused" ? "Resume" : "Play";
+        const label = s.phase === "Paused" ? "Resume" : playing ? "Playing" : "Play";
         if (play.textContent !== label) play.innerHTML = icon("play") + label;
-        play.hidden = playing;
         play.disabled = playing || blocked || !!record || !s.canPlay;
-        by("stopNow").hidden = !playing;
         by("stop").disabled =
           !record &&
           !s.active &&
@@ -1879,7 +1870,6 @@
       command(by("shuffle"), () => send("shuffle", !state.shuffle));
       for (const key of ["edge", "finish"])
         command(by(key), () => send(key, state.mode));
-      by("stopNow").onclick = stop;
       by("stop").onclick = () => {
         if (!playing || !allowed() || drag || resizing || !state.ease) return stop();
         closeMenu();
