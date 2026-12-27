@@ -189,10 +189,35 @@ try {
   await click("play");
   await state("SIM · Playing");
   await click("options");
+  await page.locator("summary").filter({ hasText: "Advanced" }).click();
+  const ease = page.locator("#ease");
+  assert.equal(await ease.inputValue(), "250");
+  await ease.press("End");
+  assert.equal(await ease.inputValue(), "500");
+  await click("close");
+  await click("stop");
+  await state("SIM · Pausing");
+  await state("SIM · Paused");
+  await click("play");
+  await state("SIM · Playing");
+  await click("stop");
+  await state("SIM · Pausing");
+  await click("stop");
+  await state("SIM · Paused");
+  await click("play");
+  await state("SIM · Playing");
+  await click("options");
   await click("hot");
   await state("SIM · Fault");
   await click("device");
   await state("Offline");
+  assert.equal(await page.locator("#graph .legend, #band").count(), 0);
+  assert.equal(await page.textContent("#hint"), "");
+  assert.doesNotMatch(
+    await page.textContent("#subtitle"),
+    /Hold to edit|Connect to play/i,
+  );
+  assert.ok(await page.locator("#upper").getAttribute("aria-valuetext"));
   assert.deepEqual(
     await page.evaluate(() => [window.requests, window.calls.length]),
     [0, 0],
@@ -358,6 +383,7 @@ try {
   await page.waitForFunction(() => window.calls.includes(863));
   assert.ok(await page.locator("#slots .selected > svg").isVisible());
   await page.click("#stop");
+  await state("Pausing");
   await state("Paused");
   // Jump only the recording clock, leaving the virtual device and event loop running.
   await page.reload();

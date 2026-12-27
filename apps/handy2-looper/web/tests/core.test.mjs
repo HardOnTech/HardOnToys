@@ -6,7 +6,7 @@ const ref = JSON.parse(await readFile("tests/android.json"));
 const api = await build({
   stdin: {
     contents:
-      'export * from "./src/slowdown"; export * from "./src/auto"; export * from "./src/simulator"; export * from "./src/motion"; export * from "./src/health"; export * from "./src/ble"; export * from "./src/rpc";',
+      'export * from "./src/ease"; export * from "./src/slowdown"; export * from "./src/auto"; export * from "./src/simulator"; export * from "./src/motion"; export * from "./src/health"; export * from "./src/ble"; export * from "./src/rpc";',
     resolveDir: process.cwd(),
   },
   bundle: true,
@@ -14,6 +14,7 @@ const api = await build({
   write: false,
 });
 const {
+  LoopEase,
   StrokeAnchor,
   motorReading,
   at,
@@ -392,4 +393,20 @@ test("Auto ignores idle time and caps each connection without raising slow speed
       ramp.reset();
     }
   }
+});
+
+test("early pause ramps from the current rate and zero bypasses easing", () => {
+  const ease = new LoopEase();
+  ease.begin(100, 500);
+  assert.equal(ease.rate(100), 0);
+  assert.equal(ease.rate(350), 0.5);
+  ease.pause(350, 500);
+  assert.equal(ease.rate(350), 0.5);
+  assert.equal(ease.rate(600), 0.25);
+  assert.equal(ease.complete(849), false);
+  assert.equal(ease.complete(850), true);
+  assert.equal(ease.rate(900), 0);
+  ease.begin(900, 0);
+  assert.equal(ease.rate(900), 1);
+  assert.equal(ease.pausing, false);
 });

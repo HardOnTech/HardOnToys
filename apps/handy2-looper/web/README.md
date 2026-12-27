@@ -32,6 +32,8 @@ Choose **Connect → Try offline simulator**. No Bluetooth is used. Draw your ow
 
 ## Playback controls
 
+**Play** and **Resume** gradually bring the loop up to speed. Tap **Stop** to slow down and hold your place. Set **Settings → Advanced → Loop easing** from Off to 500 ms in 50 ms steps. The default is 250 ms. Bluetooth buffering can delay physical movement or stopping.
+
 - **Play** starts the selected or first saved loop. **Resume** continues paused playback. Tap a different waveform to switch loops.
 - **Stop** discards a drag or pauses playback. Check the physical device. A lost connection can prevent a Stop command from arriving.
 - **Shuffle** switches recordings at loop boundaries. Turning it off leaves playback running.
@@ -63,6 +65,8 @@ Turquoise dots are targets. Orange dots are feedback when **Measured position** 
 Use **Expand** for more room and **Panel** to restore the graph. Playback includes compensation, Edging delay and target, and minimum speed. Leave minimum speed off to keep the original timing within a sweep. New installations start at 1×, full travel and Auto off.
 
 ## Advanced settings
+
+<img src="docs/images/loop-easing.png" width="270" alt="Loop easing set to 250 ms in Advanced">
 
 Smoothing blends raw and filtered motion. Point reduction removes nearly straight samples. Bluetooth interval limits gaps between transmitted points. Defaults are 100% smoothing, 0.70% point reduction and 80 ms. Start there and change one setting at a time. Script speed and Jitter filter depend on device support. Adjust them only while stopped. Keep firmware safety features enabled.
 

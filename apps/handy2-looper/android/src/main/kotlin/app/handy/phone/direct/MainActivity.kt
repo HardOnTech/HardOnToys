@@ -85,6 +85,7 @@ class MainActivity : Activity() {
     }
 
     private fun loadRange(service: ControlService) {
+        service.easeMs = prefs.getInt("easeMs", 250).coerceIn(0, 500)
         val saved = PlaybackSettings(getSharedPreferences("playback", MODE_PRIVATE).all)
         lower = prefs.getInt("lower", if (saved.top) 100 - saved.range else 0)
         upper = prefs.getInt("upper", if (saved.top) 100 else saved.range)
@@ -212,7 +213,8 @@ class MainActivity : Activity() {
             main.post handle@{
                 val s = control ?: return@handle
                 if (!visible || isDestroyed) return@handle
-                if (action == "stop") {
+                if (action == "stop" || (action == "pause" &&
+                        (expected != epoch(s) || SystemClock.elapsedRealtime() - sent > 500))) {
                     stop()
                     return@handle
                 }
@@ -245,6 +247,16 @@ class MainActivity : Activity() {
         val index = d.optInt(0, -1)
         val enabled = d.optBoolean(0)
         val prefsEdit = prefs.edit()
+        if (action == "pause") {
+            val pausing = sim?.motion?.ease?.pausing ?: s.pausing
+            if (pausing || recording || !playing || mode == Slowdown.Mode.Finishing) stop()
+            else if (sim == null) s.pauseLoop()
+            else if (sim.frozen || sim.motion.easeMs == 0) stop()
+            else sim.motion.pauseLoop()
+            return
+        }
+        if ((sim?.motion?.ease?.pausing ?: s.pausing) &&
+            action !in listOf("disconnect", "simulation", "speedEnd")) return
         when (action) {
             "connect" -> {
                 if (sim != null || live.connected || playing) return
@@ -262,7 +274,10 @@ class MainActivity : Activity() {
                 simNames.fill("")
                 if (sim == null) {
                     compensate = true
-                    simulator = OfflineSession().apply { motion.setStrokeCompensation(compensate) }
+                    simulator = OfflineSession().apply {
+                        motion.setStrokeCompensation(compensate)
+                        motion.easeMs = s.easeMs
+                    }
                     simSmoothing = 100
                     lower = 0
                     upper = 100
@@ -348,6 +363,12 @@ class MainActivity : Activity() {
             "gap" -> if (index in 0..27) {
                 val gap = BlePointReducer.gapAt(index)
                 if (sim != null) sim.gap = gap else s.setBluetoothGap(gap)
+            }
+            "ease" -> if (index in 0..500 && index % 50 == 0) {
+                if (sim != null) sim.motion.easeMs = index else {
+                    s.easeMs = index
+                    prefsEdit.putInt("easeMs", index).apply()
+                }
             }
             "smooth" -> if (index in 0..100) {
                 if (sim != null) sim.motion.setSmoothingPercent(index).also { simSmoothing = index } else s.setSmoothingStrength(index)
@@ -436,6 +457,8 @@ class MainActivity : Activity() {
             put("frozen", sim?.frozen == true)
             put("simDelay", sim?.delay ?: 120)
             put("phase", phase)
+            put("pausing", sim?.motion?.ease?.pausing ?: s.pausing)
+            put("ease", sim?.motion?.easeMs ?: s.easeMs)
             put("ready", sim?.fault?.isEmpty() ?: state.armed)
             put("connected", sim == null && state.connected)
             put("canSim", sim != null || s.availableForSimulation())

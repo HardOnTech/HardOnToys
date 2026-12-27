@@ -179,6 +179,10 @@ internal class OfflineSession {
     }
 
     fun step() {
+        if (motion.ease.complete(clock)) {
+            stop()
+            return
+        }
         if (!motion.active() || fault.isNotEmpty()) return
         val time = clock.toLong()
         if (recording) {

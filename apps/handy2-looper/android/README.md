@@ -36,6 +36,8 @@ Use **Settings → Simulator tools** for example loops, feedback delay, Freeze, 
 
 ## Playback controls
 
+**Play** and **Resume** gradually bring the loop up to speed. Tap **Stop** to slow down and hold your place. Set **Settings → Advanced → Loop easing** from Off to 500 ms in 50 ms steps. The default is 250 ms. Bluetooth buffering can delay physical movement or stopping.
+
 See [Playback](docs/user-manual.md#playback-controls), [editing recordings](docs/user-manual.md#manage-recordings) and [speed and travel](docs/user-manual.md#change-speed-and-travel).
 
 ## Build and test
