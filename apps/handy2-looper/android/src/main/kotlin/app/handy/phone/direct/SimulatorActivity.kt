@@ -86,7 +86,7 @@ class SimulatorActivity : Activity() {
                        format: (Int) -> String, parent: LinearLayout = panel, set: (Int) -> Unit): SeekBar {
         val label = TextView(this)
         val group = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        parent.addView(group)
+        parent.addView(group, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
         group.addView(label)
         val bar = SeekBar(this)
         bar.useHandle()
