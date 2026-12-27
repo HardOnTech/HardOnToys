@@ -58,7 +58,8 @@ Use Playwright Interactive where supported or the Web project's Playwright scrip
 - Keep Ubuntu and Windows required for Android CI. Hosted macOS builds are disabled pending [#16](https://github.com/HardOnTech/HardOnToys/issues/16). Continue supporting local builds on macOS.
 
 - For changes limited to agent instructions, bundled skills under `.agents/skills/`, documentation or documentation images, review the diff, formatting, links and affected instructions. Skip full platform builds. Validate skill metadata without executing contributed scripts. Keep required job names intact so skipped checks allow merging.
-- Run normal checks for code, build scripts, workflows and mixed changes. Use a manual workflow run when full validation is needed.
+- Changes to the path filter itself (`.github/workflows/docs-only.sh`) may use the lightweight checks alongside docs and bundled skills. Its built-in tests must pass first. Run them locally with `bash .github/workflows/docs-only.sh --test`.
+- Run normal checks for app code, build scripts, other CI files and mixed changes outside that allowlist. Use a manual workflow run when full validation is needed.
 
 ## App structure
 
