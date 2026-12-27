@@ -964,11 +964,11 @@
               </article>
               <details>
                 <summary>Playback</summary>
-                <label class="setting">Compensate stroke speed
-                  <input type="checkbox" id="compensate" aria-describedby="compHelp" />
+                <label class="setting">Speed up loops for shorter strokes
+                  <input type="checkbox" id="compensate" checked aria-describedby="compHelp" />
                 </label>
-                <article><p id="compHelp">Shorter strokes play faster, up to 2×.
-                  At 50% range, 1× becomes 2×. Stop before changing this setting.</p></article>
+                <article><p id="compHelp">Keeps movement speed more consistent when you shorten the stroke.
+                  At half range, 1× becomes 2× (the maximum). Stop before changing this setting.</p></article>
                 <label class="setting"
                   >Edging delay<select id="delay">
                     <option>5–15 s</option>
@@ -1060,7 +1060,7 @@
                 <p>
                   Playback settings can compensate for shorter strokes by increasing
                   the loop rate. The arrow shows the adjusted rate, capped at 2×.
-                  Recording time stays unchanged. Compensation starts off.
+                  Recording time stays unchanged. This setting is on by default.
                   Auto increases loop speed. Edging slows it after a delay.
                   Restore returns to the previous speed. Finish brings playback
                   to an end. Settings, Help and switching apps do not pause live

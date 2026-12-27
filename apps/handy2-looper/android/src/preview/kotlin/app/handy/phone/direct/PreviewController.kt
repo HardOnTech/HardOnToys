@@ -28,7 +28,7 @@ class MainActivity : Activity() {
     private var session = 0
     private var simClock = 0L
     private var recording = false
-    private var compensate = false
+    private var compensate = true
     private var speedDragging = false
     private val prefs by lazy { getSharedPreferences("preview", MODE_PRIVATE) }
     private lateinit var web: WebView
@@ -87,7 +87,7 @@ class MainActivity : Activity() {
     private fun loadRange(service: ControlService) {
         lower = prefs.getInt("lower", 0)
         upper = prefs.getInt("upper", 100)
-        compensate = prefs.getBoolean("compensate", false)
+        compensate = prefs.getBoolean("compensate", true)
         if (!service.playbackActive()) {
             service.setPreviewLimits(lower, upper)
             service.setPreviewCompensation(compensate)
@@ -253,8 +253,8 @@ class MainActivity : Activity() {
                 recording = false
                 simNames.fill("")
                 if (sim == null) {
-                    simulator = OfflineSession()
-                    compensate = false
+                    compensate = true
+                    simulator = OfflineSession().apply { motion.setStrokeCompensation(compensate) }
                     simSmoothing = 100
                     lower = 0
                     upper = 100
