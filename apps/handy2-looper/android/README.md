@@ -2,7 +2,7 @@
 
 HardOnTech is an independent open-source project. It is not affiliated with, endorsed by, or sponsored by any device manufacturer. All trademarks and product names belong to their respective owners.
 
-Handy2 Looper is designed to make it easy to control the device with the thumb of the hand holding your phone. Turn on **Left-handed** in Settings to move the graph marker and vertical scrollbars to the left and reverse the playback buttons. The default is right-handed. New samples appear beside your thumb. Older samples move right in left-handed mode and left in right-handed mode. Both the blue targets and orange measurements follow this direction. In landscape, your thumb side holds Loop speed, Auto, the recording hint and the graph. The other half holds Settings, slots and playback buttons. Left-handed mode swaps the halves. In portrait, two rows of saved slots, the taller playback row and the thumb graph stay together at the bottom. Loop speed and Auto stay together above the slot hint while Settings scrolls separately. Inset arrows show which way to drag each handle, including the scrollbar.
+Handy2 Looper is designed to make it easy to control the device with the thumb of the hand holding your phone. Turn on **Left-handed** in Settings to move the graph marker and vertical scrollbars to the left and reverse the playback buttons. The default is right-handed. New samples appear beside your thumb. Older samples move right in left-handed mode and left in right-handed mode. Both the turquoise targets and orange measurements follow this direction. In landscape, your thumb side holds Loop speed, Auto, the recording hint and the graph. The other half holds Settings, slots and playback buttons. Left-handed mode swaps the halves. In portrait, two rows of saved slots, the taller playback row and the thumb graph stay together at the bottom. Loop speed and Auto stay together above the slot hint while Settings scrolls separately. Inset arrows show which way to drag each handle, including the scrollbar.
 
 Motor readings use the temperature unit in your regional settings when available. Otherwise, a US region uses °F and other regions use °C. The stop threshold stays at 60 °C (140 °F). Changing sides or rotating during a drag discards that recording. Move your thumb up and down on the graph to record a motion, then lift your thumb to loop it. Touching the graph can start movement immediately.
 
@@ -39,6 +39,8 @@ Tap **?** for the [offline manual](docs/user-manual.md). Opening help leaves pla
 
 ## Screenshots
 
+The [simulator](#offline-simulator) shows the current vertical slider. The connected phone images below predate the turquoise trace and are [awaiting a supervised refresh](https://github.com/HardOnTech/HardOnToys/issues/25).
+
 These views use the 1.2.0-beta.1 Android UI on a Galaxy S25 Ultra with synthetic loops, readings and connection states. The offline preview had no Bluetooth permissions. The traces illustrate the controls. [Physical checks](https://github.com/HardOnTech/HardOnToys/issues/25) are tracked separately.
 
 | Ready | Playing with Shuffle | Paused |
@@ -63,7 +65,7 @@ These Android captures predate the docked slots and speed controls, arrow handle
 
 ## Offline simulator
 
-<img src="docs/images/looper-simulator.png" width="270" alt="Android simulator frozen on a synthetic Slow ramp with a blue target trace, orange delayed feedback and the +20 ms button">
+<img src="docs/images/looper-simulator.png" width="270" alt="Android simulator frozen on a synthetic Slow ramp with a turquoise target trace, orange delayed feedback and the +20 ms button">
 
 Start with Bluetooth disconnected. Open Settings and choose **Try simulator**. Pick Slow ramp, Hold or Turn, or draw on the graph. The orange line shows delayed synthetic feedback. You can adjust the delay without connecting a device.
 
@@ -85,7 +87,7 @@ Both actions turn off Auto for this session and leave saved preferences and loop
 
 The **Shuffle** button can start a prepared loop immediately. Turning Shuffle off leaves the current loop playing. Tap **Stop** to pause. Tap a numbered slot to play it directly. The active slot turns green. **Stop** pauses a saved loop and turns the slot amber. **Play** resumes it. When Ready, Play starts the blue slot from the beginning. This is the last played saved loop, or the first available slot if that loop is missing. With no saved loops, draw one first. The entire graph below the buttons is touch-sensitive, including the lower-left corner where older builds placed Stop.
 
-During playback, blue dots show targets acknowledged by the device. The orange line connects sampled positions. Turn on **Measured position** under **Advanced** to compare the two. See [Bluetooth fault](#bluetooth-fault) if the phone cannot confirm a stop.
+During playback, turquoise dots show targets acknowledged by the device. The orange line connects sampled positions. Turn on **Measured position** under **Advanced** to compare the two. See [Bluetooth fault](#bluetooth-fault) if the phone cannot confirm a stop.
 
 ## Build and test
 
@@ -173,7 +175,7 @@ and bottom when unchecked. Changing either setting while playing applies after
 queued motion and transitions gradually. Until the transition completes, motion
 may remain outside the newly selected range. It is an app-level setting, not a
 hardware-enforced safety limit. Orange readings show sampled device positions.
-The outer frame always shows 100% of travel. The center guide follows the selected range. Before the first target, the handle marks that midpoint. Switching T/B during playback eases the range offset over two seconds of generated targets. The graph shows the requested range immediately. Queued movement can continue outside it. T/B is locked during recording and Finish. Changing it while stopped does not start motion. Physical behavior is unverified. Stop first and keep clear of the full travel. Below 100%, a blue inner frame marks the selected range at the top or bottom. Touches in the dimmed area still control motion and map to the nearest endpoint.
+The outer frame always shows 100% of travel. The center guide follows the selected range. Before the first target, the handle marks that midpoint. Switching T/B during playback eases the range offset over two seconds of generated targets. The graph shows the requested range immediately. Traces are cropped at the frame, so motion can extend beyond what you see. Queued movement can continue outside it. T/B is locked during recording and Finish. Changing it while stopped does not start motion. Physical behavior is unverified. Stop first and keep clear of the full travel. Below 100%, a blue inner frame marks the selected range at the top or bottom. Touches in the dimmed area still control motion and map to the nearest endpoint.
 Range and top/bottom selection are saved on this phone. New installs use 100% and top.
 Saved loops are unchanged.
 
@@ -217,9 +219,8 @@ further slot changes to avoid overwriting the existing library.
 
 In portrait, the stroke surface keeps up to 40% of the space below the header and warning bar, with
 Shuffle, Edging, Finish, Play and Stop in a fixed row below the two rows of saved slots. Opening settings leaves the graph in place.
-Scroll Settings to reach more controls. The blue arrow handle on your chosen side
-matches the slider thumbs and shows the graph position, not a sensor measurement. The graph
-shows the latest 2.4 seconds of scheduled motion. Each outlined blue dot
+Scroll Settings to reach more controls. The vertical slider follows the latest target on your chosen side. Its turquoise track fills from the bottom. The graph
+shows the latest 2.4 seconds of scheduled motion. Each outlined turquoise dot
 marks one acknowledged Bluetooth target at its transmitted whole-percent
 position. Horizontal spacing follows target timestamps. The connecting line
 is a visual guide. Smaller gray dots extend the last target during pauses.

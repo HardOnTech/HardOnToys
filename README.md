@@ -12,7 +12,7 @@ Draw a motion with your thumb and lift to repeat it. Save up to ten loops, shuff
 
 | Android | Web |
 | :---: | :---: |
-| <img src="apps/handy2-looper/android/docs/images/handy2-looper.png" width="220" alt="Android playing slot 4 with Shuffle, Edging, Finish and the motion graph"> | <img src="apps/handy2-looper/web/docs/images/playing.png" width="220" alt="Web simulator playing slot 1 with target and delayed feedback traces"> |
+| <img src="apps/handy2-looper/android/docs/images/looper-simulator.png" width="220" alt="Android simulator with the vertical slider and turquoise target trace at 50% range"> | <img src="apps/handy2-looper/web/docs/images/playing.png" width="220" alt="Web simulator with turquoise targets and orange feedback at 50% range"> |
 | [Install on Android](apps/handy2-looper/android/README.md#install-on-your-android-phone) · [User manual](apps/handy2-looper/android/docs/user-manual.md) | [Browser guide](apps/handy2-looper/web/README.md) · [Try the simulator](apps/handy2-looper/web/README.md#try-the-simulator) |
 
 Both screenshots use synthetic data. [Compare features and browser compatibility](apps/handy2-looper/README.md#compare-platforms).

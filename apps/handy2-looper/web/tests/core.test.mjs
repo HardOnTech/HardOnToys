@@ -18,6 +18,7 @@ const {
   motorReading,
   at,
   graphX,
+  graphScale,
   Slowdown,
   AutoRamp,
   connectionSpeed,
@@ -326,12 +327,28 @@ test("Bluetooth queue sends a continuous diagonal across three live batches", as
   for (const p of d.sent) assert.equal(p.y, 20 + p.t / 10);
 });
 
+test("graph scale leaves room for both ends of the vertical slider", () => {
+  for (const height of [112, 320, 700])
+    for (const percent of [50, 75, 99, 100])
+      for (const top of [true, false]) {
+        const { y, start, end, upper, lower } = graphScale(
+          height,
+          percent,
+          top,
+        );
+        assert.ok(upper >= 0 && lower <= height);
+        assert.ok(start - upper >= 16 && lower - end >= 16);
+        assert.equal(y(top ? 1 : percent / 100), start);
+        assert.equal(y(top ? 1 - percent / 100 : 0), end);
+        assert.ok(start < end);
+      }
+});
 test("graph mirrors asymmetric sample ages beside the thumb", () => {
   for (const width of [300, 740])
     for (const age of [0, 160, 920, 2400]) {
       const left = graphX(age, width, true);
       assert.ok(Math.abs(left + graphX(age, width, false) - width) < 1e-8);
-      assert.ok(Math.abs((left - 39) / (width - 39) - age / 2400) < 1e-8);
+      assert.ok(Math.abs((left - 45) / (width - 63) - age / 2400) < 1e-8);
     }
 });
 test("Android slowdown timings, bounds, taper and cancellation", () => {

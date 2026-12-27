@@ -1163,8 +1163,6 @@ class MainActivity : Activity() {
 
     private fun enlargeThumb(bar: SeekBar) {
         bar.useHandle()
-        bar.progressTintList = ColorStateList.valueOf(LooperColors.mint)
-        bar.progressBackgroundTintList = ColorStateList.valueOf(LooperColors.track)
         bar.setMinimumHeight(dp(48))
     }
 
@@ -1720,20 +1718,14 @@ class MainActivity : Activity() {
             super.onDraw(canvas)
             val thumbRadius = thumbDiameter / 2f
             val trackX = if (leftHand) dp(24).toFloat() else width - dp(24).toFloat()
-            val span: Float = getHeight() * rangePercent / 100f
-            val trackTop: Float = (if (rangeTop) 0f else getHeight() - span)
-            val trackBottom: Float = (if (rangeTop) span else (getHeight()).toFloat())
-            val center = frame.draw(canvas, width, height, rangePercent, rangeTop)
+            val scale = frame.draw(canvas, width, height, rangePercent, rangeTop)
             val placeholder = !history.hasTarget()
-            paint.setColor(LooperColors.track)
-            paint.setStrokeWidth((dp(2)).toFloat())
-            canvas.drawLine(trackX, trackTop, trackX, trackBottom, paint)
-            paint.setColor(LooperColors.blue)
+            paint.setColor(LooperColors.mint)
             paint.setStrokeWidth(3f)
             val samples: List<StrokeHistory.Sample> = history.samples()
             val newest: Long = (if (samples.isEmpty()) 0L else samples[samples.size - 1].timeMs)
-            val right = if (leftHand) width - dp(3).toFloat() else trackX - thumbRadius - dp(5)
-            val left = if (leftHand) trackX + thumbRadius + dp(5) else dp(3).toFloat()
+            val right = if (leftHand) width - dp(18).toFloat() else trackX - thumbRadius - dp(5)
+            val left = if (leftHand) trackX + thumbRadius + dp(5) else dp(18).toFloat()
             val pixelsPerMs: Float = (right - left) / StrokeHistory.WINDOW_MS
             val spacing: Float = 20 * pixelsPerMs
             val radius: Float = Math.min((dp(2)).toFloat(), spacing * 0.38f)
@@ -1745,9 +1737,9 @@ class MainActivity : Activity() {
                 }
                 canvas.drawLine(
                     StrokeHistory.graphX(newest - samples[i - 1].timeMs, left, right, leftHand),
-                    ((1 - samples[i - 1].position)).toFloat() * getHeight(),
+                    scale.y(samples[i - 1].position),
                     StrokeHistory.graphX(newest - sample.timeMs, left, right, leftHand),
-                    ((1 - sample.position)).toFloat() * getHeight(),
+                    scale.y(sample.position),
                     paint,
                 )
             }
@@ -1755,7 +1747,7 @@ class MainActivity : Activity() {
             for (i in 0 until samples.size) {
                 val sample: StrokeHistory.Sample = samples[i]
                 val x: Float = StrokeHistory.graphX(newest - sample.timeMs, left, right, leftHand)
-                val y = if (placeholder) center else (1 - sample.position).toFloat() * height
+                val y = if (placeholder) scale.center else scale.y(sample.position)
                 if (sample.paused) {
                     paint.setColor(0xff94a3b8.toInt())
                     canvas.drawCircle(x, y, radius * 0.65f, paint)
@@ -1763,7 +1755,7 @@ class MainActivity : Activity() {
                 }
                 paint.setColor(0xff0b1220.toInt())
                 canvas.drawCircle(x, y, rim, paint)
-                paint.setColor(LooperColors.blue)
+                paint.setColor(LooperColors.mint)
                 canvas.drawCircle(x, y, radius, paint)
             }
             if (measuredPosition.isChecked()) {
@@ -1777,7 +1769,7 @@ class MainActivity : Activity() {
                         break
                     }
                     val x: Float = StrokeHistory.graphX(newest - point.timeMs, left, right, leftHand)
-                    val y: Float = ((1 - point.position)).toFloat() * getHeight()
+                    val y: Float = scale.y(point.position)
                     if (previous != null && point.timeMs - previous.timeMs <= 250) {
                         canvas.drawLine(px, py, x, y, paint)
                     }
@@ -1787,9 +1779,7 @@ class MainActivity : Activity() {
                     py = y
                 }
             }
-            val y = if (placeholder) center else (1 - history.position()).toFloat() * height
-            val inset = minOf(thumbRadius, height / 2f)
-            handle.drawVertical(canvas, trackX, y.coerceIn(inset, height - inset), thumbRadius)
+            frame.finish(canvas, scale, handle, trackX, if (placeholder) null else history.position())
             if (pointer >= 0) {
                 canvas.drawText(slotHint.text.toString(), width / 2f, dp(22).toFloat(), caption)
             }
