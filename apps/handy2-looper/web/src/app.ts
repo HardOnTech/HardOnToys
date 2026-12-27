@@ -639,6 +639,14 @@ function dispatch(action: string, args: unknown[], epoch: string) {
     return;
   }
   if (busy) return;
+  if (action === "simulation") {
+    void toggleSimulation();
+    return;
+  }
+  if (action === "connect") {
+    if (!device) void connect();
+    return;
+  }
   if (action === "tourSeen") {
     tourSeen = true;
     try {
@@ -646,14 +654,6 @@ function dispatch(action: string, args: unknown[], epoch: string) {
     } catch {
       // Remember the choice for this tab only.
     }
-    return;
-  }
-  if (action === "simulation") {
-    void toggleSimulation();
-    return;
-  }
-  if (action === "connect") {
-    if (!device) void connect();
     return;
   }
   if (action === "rename" || action === "clear") {
