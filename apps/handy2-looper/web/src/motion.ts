@@ -296,13 +296,14 @@ export class StrokeAnchor {
   private from = 0;
   private destination = NaN;
   private step = 0;
-  offset(span: number, top: boolean, position: number) {
+  offset(span: number, top: boolean, position: number, lower?: number) {
     const travel = 1 - span;
     if (!travel) {
       this.anchor = NaN;
       return 0;
     }
-    const requested = top ? 1 : 0;
+    const requested =
+      lower === undefined ? (top ? 1 : 0) : clamp(lower / travel);
     if (Number.isNaN(this.anchor)) {
       this.anchor = clamp(
         requested,

@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - .github/workflows/looper-release.yml
+      - apps/handy2-looper/controller/**
       - apps/handy2-looper/android/**
       - '!apps/handy2-looper/android/**/*.md'
       - '!apps/handy2-looper/android/**/*.mdx'

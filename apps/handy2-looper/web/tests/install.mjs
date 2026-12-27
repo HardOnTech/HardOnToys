@@ -94,7 +94,8 @@ try {
   });
   await page.click("#install");
   assert.equal(await page.isVisible("#install"), false);
-  await page.locator("#range").fill("65");
+  await page.click("#close");
+  await page.locator("#lower").press("End");
   await page.evaluate(() => {
     const key = "handy2-looper.web.1";
     const data = JSON.parse(localStorage.getItem(key));
@@ -122,9 +123,9 @@ try {
       );
     }),
   );
-  assert.equal(await page.inputValue("#range"), "65");
+  assert.equal(await page.getAttribute("#lower", "aria-valuenow"), "50");
   assert.equal(await page.locator("#slots .filled").count(), 1);
-  assert.equal(await page.textContent("#status"), "Offline");
+  assert.equal(await page.textContent("#state"), "Offline");
   console.log(
     "Offline launch, scoped worker, install event, settings and loop restored without playback",
   );

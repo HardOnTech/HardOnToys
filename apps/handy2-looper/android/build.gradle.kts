@@ -10,21 +10,10 @@ val bundleManual by
         into(manualAssets)
     }
 
-// Explicit opt-in only. Normal debug and release builds retain the original app.
-// Release scripts read the unqualified version assignments in defaultConfig.
-val upgrade = providers.gradleProperty("looperUpgrade").isPresent
 val sideBySide = providers.gradleProperty("looperPreview").isPresent
-require(!(upgrade && sideBySide)) { "Choose one controller package" }
-val preview = upgrade || sideBySide
-if (preview) layout.buildDirectory.set(file(if (upgrade) "build/upgrade" else "build/preview"))
+if (sideBySide) layout.buildDirectory.set(file("build/preview"))
 android {
-    if (preview) {
-        sourceSets.named("main") {
-            manifest.srcFile("src/preview/AndroidManifest.xml")
-            assets.srcDir("src/preview/assets")
-            res.srcDir("src/preview/res")
-        }
-    }
+    sourceSets.named("main") { assets.srcDir("../controller") }
     buildFeatures { buildConfig = true }
     sourceSets.named("main") { assets.srcDir(manualAssets) }
     namespace = "app.handy.phone.direct"
@@ -36,16 +25,10 @@ android {
         applicationId = "app.handy.phone.direct"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.2.0-beta.2"
-        if (preview) {
-            manifestPlaceholders["controllerLabel"] = if (upgrade) "Handy2 Looper" else "Looper Preview"
-            manifestPlaceholders["controllerIcon"] = if (upgrade) "@mipmap/ic_launcher" else "@drawable/preview"
-        }
-        if (upgrade) {
-            this.versionCode = 5
-            this.versionName = "1.2.0-beta.3-local"
-        }
+        versionCode = 6
+        versionName = "1.3.0-beta.1"
+        manifestPlaceholders["controllerLabel"] = if (sideBySide) "Looper Preview" else "Handy2 Looper"
+        manifestPlaceholders["controllerIcon"] = if (sideBySide) "@drawable/preview" else "@mipmap/ic_launcher"
         if (sideBySide) {
             applicationId = "app.handy.looper.preview"
             this.versionCode = 3
@@ -61,10 +44,6 @@ android {
 
 kotlin {
     jvmToolchain(17)
-    if (preview) sourceSets.named("main") {
-        kotlin.srcDir("src/preview/kotlin")
-        kotlin.exclude("**/MainActivity.kt")
-    }
     sourceSets.named("test") { kotlin.srcDir("tests/kotlin") }
 }
 

@@ -121,6 +121,7 @@
         letter-spacing: -0.6px;
         margin-right: auto;
       }
+      header b img { vertical-align: middle; margin-right: 6px; }
       header b svg {
         color: var(--a);
         width: 29px;
@@ -356,6 +357,7 @@
         width: 13px;
         height: 13px;
       }
+      #slots .editOnly span svg { color: var(--a); }
       #slots .rec {
         color: #ff8790;
         box-shadow: inset 0 0 0 2px;
@@ -950,6 +952,31 @@
           </div>
           <div id="scroll" tabindex="0">
             <section id="settings">
+              <!-- PLATFORM_SETTINGS -->
+              <details id="lab" hidden>
+                <summary>Simulator tools</summary>
+                <article>
+                  <button id="sweep">Sweep</button>
+                  <button id="hold">Hold</button>
+                  <button id="turn">Turn</button>
+                  <label class="setting"
+                    >Feedback delay <output id="delayLabel">120 ms</output></label
+                  >
+                  <input
+                    id="simDelay" data-unit=" ms"
+                    type="range"
+                    min="0"
+                    max="600"
+                    step="20"
+                    value="120"
+                    aria-label="Feedback delay"
+                  />
+                  <button id="freeze">Freeze</button>
+                  <button id="step">Step</button>
+                  <button id="hot">Simulate heat</button>
+                  <button id="lost">Simulate disconnect</button>
+                </article>
+              </details>
               <label class="setting"
                 >Measured position<input type="checkbox" id="measure" checked
               /></label>
@@ -1028,6 +1055,7 @@
             <section id="guide">
               <article>
                 <h3>Before you connect</h3>
+                <small>Handy2 Looper · APP_VERSION</small>
                 <p>
                   This experimental controller can move a real Handy2. Secure it
                   unloaded, clear its full travel and keep the physical Stop
@@ -1046,11 +1074,11 @@
                   The first free slot stores your loop locally. With all slots
                   full, keep the temporary take by clearing a slot and tapping
                   +. Recordings stop at 60 seconds. Hold a saved loop until it glows to rename or clear it.
-                  You can also use the pencil.
+                  Offline, tap a card with a pencil to edit it without playback.
                 </p>
                 <h3>Range and feedback</h3>
                 <p>
-                  Drag the turquoise handles opposite the thumb slider. Stop before
+                  Drag the turquoise handles opposite the thumb slider. Stop and disconnect before
                   changing range. The frame shows requested limits immediately.
                   Queued movement may continue outside it. Turquoise dots show
                   acknowledged targets, orange shows readings. A graph cannot
@@ -1063,12 +1091,11 @@
                   Recording time stays unchanged. This setting is on by default.
                   Auto increases loop speed. Edging slows it after a delay.
                   Restore returns to the previous speed. Finish brings playback
-                  to an end. Settings, Help and switching apps do not pause live
-                  playback.
+                  to an end. Settings and Help do not pause playback. <!-- BACKGROUND -->
                 </p>
                 <p>
                   Offline simulator recordings and names are temporary. Saved
-                  loops stay on this phone in the current app.
+                  loops stay in this app on this device.
                 </p>
               </article>
             </section>
@@ -1291,6 +1318,8 @@
         close: "",
       }))
         by(button).onclick = () => panel(id);
+      // Reload starts on the controller, even if a panel was open.
+      if (history.state?.panel || history.state?.loopMenu) history.replaceState(null, "", location.href);
       window.onpopstate = (e) => {
         closeMenu(false);
         if (opened || e.state?.panel) panel(e.state?.panel || "", true);
@@ -1331,7 +1360,7 @@
       }
       function showMenu(button, i) {
         cancelHold();
-        if (!button.isConnected || button.disabled || !allowed()) return;
+        if (!button.isConnected || button.disabled || !canEdit(i)) return;
         menuIndex = i;
         outsidePress = false;
         by("menuTitle").textContent = names[i] ? number(i) + " · " + names[i] : loopName(i);
@@ -1352,7 +1381,7 @@
         button.setAttribute("aria-haspopup", "dialog");
         button.oncontextmenu = e => e.preventDefault();
         button.onpointerdown = e => {
-          if (!e.isPrimary || e.button !== 0 || button.disabled || !allowed()) return;
+          if (!e.isPrimary || e.button !== 0 || button.disabled || !canEdit(i)) return;
           cancelHold();
           if (e.isTrusted) button.setPointerCapture(e.pointerId);
           button.classList.add("holding");
@@ -1591,6 +1620,12 @@
           }
         };
       }
+      function offlineEdit() {
+        return !state.connected && !state.sim && state.phase === "Offline" && !blocked;
+      }
+      function canEdit(i) {
+        return !!samples[i] && (offlineEdit() || (allowed() && state.prepared[i]));
+      }
       function allowed() {
         return (
           !blocked &&
@@ -1621,7 +1656,7 @@
             ? "Device"
             : "Connect";
         by("device").disabled =
-          !s.session || ["Connecting", "Stopping"].includes(s.phase);
+          !!record || !s.session || ["Connecting", "Stopping"].includes(s.phase);
         by("link").textContent = s.connected ? "Disconnect" : "Scan for Handy2";
         by("link").disabled =
           !!sim || !s.session || ["Connecting", "Stopping"].includes(s.phase);
@@ -1639,6 +1674,18 @@
         by("notice").hidden = !s.alert;
         by("notice").textContent = s.alert || "";
         by("feedback").hidden = !s.measure;
+        by("lab").hidden = !sim;
+        if (sim) {
+          for (const id of ["sweep","hold","turn","step","freeze","hot","lost"])
+            by(id).disabled = !s.ready || !!record || s.mode === "Finishing" ||
+              (id === "step" && !s.frozen) || (id === "freeze" && !s.active);
+          by("freeze").textContent = s.frozen ? "Continue" : "Freeze";
+          const delay = by("simDelay");
+          if (!delay.matches(":active") && +delay.value !== (s.simDelay ?? 120)) {
+            delay.value = s.simDelay ?? 120;
+            adjust(delay);
+          }
+        }
         const free = samples.indexOf(null);
         by("title").textContent = record
           ? free < 0
@@ -1656,7 +1703,7 @@
         by("subtitle").textContent = record
           ? "Lift to play"
           : !sim && !s.connected
-            ? "Connect or try the simulator"
+            ? samples.some(Boolean) ? "Hold to edit · Connect to play" : "Connect or try the simulator"
             : playing
               ? "Tap to switch · Hold to edit"
               : samples.some(Boolean)
@@ -1689,7 +1736,7 @@
           !s.active &&
           !["Preparing", "Playing", "Recording"].includes(s.phase);
         by("shuffle").disabled = !ready || !s.prepared.some(Boolean);
-        by("edge").disabled = by("finish").disabled = !ready || !playing;
+        by("edge").disabled = by("finish").disabled = !ready || !playing || !!s.frozen;
         const edge = s.mode === "Idle" ? "Edging" : "Restore";
         if (by("edge").textContent !== edge)
           by("edge").innerHTML = icon("edge") + edge;
@@ -1716,7 +1763,7 @@
         }
         state = s;
         slot = s.slot;
-        playing = s.phase === "Playing";
+        playing = s.phase === "Playing" || s.phase === "Frozen";
         if (drag && (!s.ready || s.phase === "Fault" || s.remaining === 0))
           cancelDrag();
         if (s.library) {
@@ -1777,7 +1824,7 @@
       function render() {
         cancelHold();
         if (!menu.hidden) {
-          if (!allowed() || !samples[menuIndex] || !state.prepared[menuIndex]) closeMenu();
+          if (!canEdit(menuIndex)) closeMenu();
           else {
             const active = playing && slot === menuIndex;
             by("quickClear").disabled = active;
@@ -1803,18 +1850,18 @@
           b.setAttribute(
             "aria-label",
             s
-              ? "Play " + loopName(i) + " in slot " + number(i)
+              ? (offlineEdit() ? "Edit " : "Play ") + loopName(i) + " in slot " + number(i)
               : "Empty slot " + number(i),
           );
           b.setAttribute("aria-pressed", String(active));
           const save = !s && state.temporary && i === samples.indexOf(null);
           b.disabled =
-            !!drag || (!save && (!s || !allowed() || !state.prepared[i]));
+            !!drag || (!save && !canEdit(i));
           if (save) b.setAttribute("aria-label", "Save temporary recording");
           b.innerHTML =
             "<span>" +
             number(i) +
-            (recording
+            (s && offlineEdit() ? icon("edit") : recording
               ? ""
               : active
                 ? icon(playing ? "wave" : "check")
@@ -1838,7 +1885,13 @@
             b.append(label);
             b.title = number(i) + " · " + names[i];
           }
-          command(b, () => send(save ? "save" : "slot", i), "slot" + i);
+          if (s) b.classList.add("filled");
+          if (s && offlineEdit()) b.classList.add("editOnly");
+          command(b, () => {
+            if (save) send("save", i);
+            else if (offlineEdit()) showMenu(b, i);
+            else if (allowed() && state.prepared[i]) send("slot", i);
+          }, "slot" + i);
           if (s) bindHold(b, i);
           slots.append(b);
         });
@@ -1848,6 +1901,12 @@
       for (const key of ["edge", "finish"])
         command(by(key), () => send(key, state.mode));
       by("stop").onclick = stop;
+      for (const id of ["sweep","hold","turn","step","freeze","hot","lost"])
+        by(id).onclick = () => { if (state.sim) send(id); };
+      by("simDelay").oninput = (e) => {
+        adjust(e.target);
+        if (state.sim) send("simDelay", +e.target.value);
+      };
       by("device").onclick = () => {
         if (state.sim) {
           if (opened) panel("");

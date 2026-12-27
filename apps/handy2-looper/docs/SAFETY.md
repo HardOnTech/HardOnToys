@@ -6,11 +6,11 @@ HardOnTech is an independent open-source project. It is not affiliated with, end
 
 ## Locate Stop before starting
 
-**Avoid switching the stroke anchor (T/B) while connected.** A user reported sudden movement when changing the anchor at reduced range. The software now eases the offset across 100 generated targets. This does not limit total motor speed or cancel earlier queued targets. Physical verification is pending. See [#64](https://github.com/HardOnTech/HardOnToys/issues/64).
+**Stop, confirm standstill and disconnect before dragging the two range handles.** A user reported sudden movement when changing the anchor at reduced range. The software now eases the offset across 100 generated targets. This does not limit total motor speed or cancel earlier queued targets. Physical verification is pending. See [#64](https://github.com/HardOnTech/HardOnToys/issues/64).
 
-In portrait, **Stop** is above the graph. In landscape, **Stop** is at the bottom of the button panel, nearest the graph. While reading **?** help, look for **Stop** at the bottom. The entire graph is touch-sensitive, including the former Stop location. A numbered slot or **Shuffle** can start playback immediately. Turning Shuffle off does not pause motion.
+In portrait, **Stop** is above the graph. In landscape, **Stop** is at the bottom of the button panel, nearest the graph. The Stop button stays available while reading Help. The entire graph is touch-sensitive, including the former Stop location. A numbered slot or **Shuffle** can start playback immediately. Turning Shuffle off does not pause motion.
 
-Check the saved speed, Auto and stroke range before each use. Auto increases speed only during loop playback. On connection with Auto enabled, playback speed starts at the saved manual speed or 1×, whichever is lower. Turn it off for a fixed speed. Opening settings or help does not stop a loop.
+**Speed up loops for shorter strokes** is on by default. At half range a 1× setting plays at 2×. Review the adjusted speed, Auto and both limits before use. Auto increases speed only during loop playback. On connection with Auto enabled, playback speed starts at the saved manual speed or 1×, whichever is lower. Turn off Auto and stroke compensation for fixed timing. Opening settings or help does not stop a loop.
 
 ## Before running a device
 

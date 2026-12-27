@@ -1,9 +1,9 @@
 import { enableInstallation } from "./install";
 import { Slowdown } from "./slowdown";
-import { graphScale, graphX, StrokeAnchor } from "./motion";
+import { StrokeAnchor } from "./motion";
 import { Simulator, examples } from "./simulator";
 import { Handy } from "./ble";
-import { motorLevel, chargeLevel, motorReading, motorStopC } from "./health";
+import { motorLevel, chargeLevel, motorReading } from "./health";
 import {
   at,
   record,
@@ -14,22 +14,19 @@ import {
   valid,
   type Point,
 } from "./motion";
-import { addScrollHandle } from "./scroll";
-document
-  .querySelectorAll<HTMLElement>("#settingsScroll,article,#notice")
-  .forEach(addScrollHandle);
+
 declare const VERSION: string;
 const el = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
-const graph = el<HTMLCanvasElement>("graph"),
-  ctx = graph.getContext("2d")!,
-  help = el<HTMLDialogElement>("manual");
+
 const defaults = {
   speed: 100,
   auto: false,
   timer: 1,
   goal: 0,
   range: 100,
+  lower: 0,
+  compensate: true,
   top: true,
   leftHand: false,
   strength: 100,
@@ -43,7 +40,7 @@ const defaults = {
 type Key = keyof typeof defaults;
 const settings = { ...defaults };
 let slots: (number[] | null)[] = Array(10).fill(null);
-const inputs = new Map<Key, HTMLInputElement>();
+
 const now = () => performance.now();
 let device: Handy | Simulator | undefined,
   ready = false,
@@ -55,7 +52,6 @@ let current: number[] | null = null,
   slot = -1,
   phase = 0,
   touch: Point[] | null = null,
-  pointer = -1,
   downAt = 0;
 import { AutoRamp, connectionSpeed } from "./auto";
 const windows = [
@@ -72,9 +68,7 @@ const clock = () => (device instanceof Simulator ? device.sessionTime : now());
 function showSpeed(v: number) {
   if (v === speed) return;
   speed = v;
-  inputs.get("speed")!.value = String(speed);
-  updateTrack(inputs.get("speed")!);
-  el("speedValue").textContent = (speed / 100).toFixed(2) + "×";
+
   timing();
 }
 function slow(finish: boolean) {
@@ -89,7 +83,7 @@ function slow(finish: boolean) {
   )
     return;
   suppressedAuto = true;
-  inputs.get("auto")!.checked = false;
+
   ramp();
   if (finish) {
     shuffle = false;
@@ -103,8 +97,7 @@ function slow(finish: boolean) {
   }
   update();
 }
-el("edge").onclick = () => slow(false);
-el("finish").onclick = () => slow(true);
+
 const autoRamp = new AutoRamp();
 let speed = 100,
   dragging = false;
@@ -119,39 +112,77 @@ let simulating = false,
 const savedSlots = slots;
 let temporary: number[] | null = null,
   savedTemporary: number[] | null = null;
-let limitReached = false;
+
 const limitMs = 60000;
-function recordingHint() {
-  const free = slots.indexOf(null);
-  const remaining = Math.ceil((limitMs - (now() - downAt)) / 1000);
-  const destination = free < 0 ? "Temporary" : "Slot " + (free + 1);
-  const hint = el("slotHint");
-  const text = touch
-    ? remaining <= 10
-      ? destination + " · Stops in " + Math.max(0, remaining) + "s"
-      : "Recording · " + destination
-    : temporary
-      ? free < 0
-        ? "Temporary · Hold a slot to clear it"
-        : "Tap + to save the temporary loop"
-      : limitReached && current && !device?.active
-        ? "60 s limit · Paused"
-        : "Draw to save · Blue = Play · Hold to clear";
-  if (hint.textContent !== text) hint.textContent = text;
-  hint.classList.toggle("recording", !!touch || !!temporary);
-}
+
 let savedSettings = { ...settings };
 const storageKey = "handy2-looper.web.1";
+
+let label = "Offline",
+  notice = "",
+  playbackEpoch = 1;
+let names = Array<string>(10).fill("");
+const savedNames = names;
+const bounds: Partial<Record<Key, [number, number]>> = {
+  speed: [25, 200],
+  timer: [0, 2],
+  goal: [0, 2],
+  range: [50, 100],
+  lower: [0, 50],
+  strength: [0, 100],
+  reduction: [0, 200],
+  floor: [0, 20],
+  gap: [0, 27],
+};
+function status(text: string) {
+  label = text;
+  update();
+}
 function warn(text: string) {
-  el("notice").textContent = text;
+  notice = text;
+  update();
 }
 function save() {
   if (simulating) return;
   try {
-    localStorage.setItem(storageKey, JSON.stringify({ settings, slots }));
+    localStorage.setItem(
+      storageKey,
+      JSON.stringify({ settings, slots, names }),
+    );
   } catch {
     warn("Storage unavailable. Changes are temporary.");
   }
+}
+try {
+  const data = JSON.parse(localStorage.getItem(storageKey) || "{}");
+  for (const key of Object.keys(settings) as Key[]) {
+    const v = data.settings?.[key],
+      limit = bounds[key];
+    if (
+      limit
+        ? Number.isInteger(v) && v >= limit[0] && v <= limit[1]
+        : typeof v === "boolean"
+    )
+      Object.assign(settings, { [key]: v });
+  }
+  if (
+    !Number.isInteger(data.settings?.lower) ||
+    settings.lower + settings.range > 100
+  )
+    settings.lower = settings.top ? 100 - settings.range : 0;
+  for (let i = 0; i < 10; i++)
+    if (valid(data.slots?.[i])) {
+      slots[i] = data.slots[i];
+      if (typeof data.names?.[i] === "string")
+        names[i] = data.names[i].slice(0, 24);
+    }
+} catch {
+  notice = "Could not read local recordings.";
+}
+function effective() {
+  return settings.compensate
+    ? Math.min(200, Math.round((speed * 100) / settings.range))
+    : speed;
 }
 function ramp() {
   autoRamp.reset();
@@ -159,257 +190,112 @@ function ramp() {
 function resetConnectionSpeed() {
   ramp();
   speed = connectionSpeed(settings.speed, settings.auto && !suppressedAuto);
-  inputs.get("speed")!.value = String(speed);
-  updateTrack(inputs.get("speed")!);
-  el("speedValue").textContent = (speed / 100).toFixed(2) + "×";
-}
-function updateTrack(input: HTMLInputElement) {
-  const progress =
-    (input.valueAsNumber - Number(input.min)) /
-    (Number(input.max) - Number(input.min));
-  input.style.setProperty("--fill", `calc(15px + (100% - 30px) * ${progress})`);
-}
-function value(k: Key, v: number | boolean) {
-  Object.assign(settings, { [k]: v });
 }
 const gap = (i: number) => (i < 10 ? 20 * (i + 1) : 200 + (i - 9) * 100);
-function control(
-  parent: string,
-  k: Key,
-  label: string,
-  min = 0,
-  max = 100,
-  format = (v: number) => v + "%",
-) {
-  const wrap = document.createElement("label"),
-    input = document.createElement("input"),
-    out = document.createElement("output");
-  const flag = typeof settings[k] === "boolean";
-  wrap.className = flag ? "check" : "control";
-  input.id = k;
-  inputs.set(k, input);
-  if (flag) {
-    input.type = "checkbox";
-    input.checked = !!settings[k];
-    wrap.append(input, label);
-  } else {
-    input.type = "range";
-    input.min = String(min);
-    input.max = String(max);
-    input.value = String(settings[k]);
-    out.textContent = format(Number(input.value));
-    out.id = k + "Value";
-    wrap.append(label, out, input);
-  }
-  el(parent).append(wrap);
-  if (k === "speed") {
-    input.onpointerdown = () => {
-      dragging = true;
-      slowdown.cancel();
-      update();
-    };
-    input.onlostpointercapture =
-      input.onpointerup =
-      input.onpointercancel =
-        () => {
-          dragging = false;
-          ramp();
-        };
-  }
-  input.oninput = async () => {
-    if (k === "top" && (touch || finishing() || stopping)) {
-      input.checked = settings.top;
-      return;
+const waves = new WeakMap<number[], number[]>();
+function library() {
+  return slots.map((a, i) => {
+    if (!a) return null;
+    let wave = waves.get(a);
+    if (!wave) {
+      wave = Array.from(
+        { length: 56 },
+        (_, j) => a[Math.round((j * (a.length - 1)) / 55)],
+      );
+      waves.set(a, wave);
     }
-    if (k === "speed" || k === "auto") {
-      if (finishing()) return;
-      slowdown.cancel();
-      if (k === "auto") suppressedAuto = false;
-    }
-    if (k === "script" || k === "jitter") {
-      const d = device;
-      if (!ready || !d?.supportsOptions || d.active || busy || stopping) {
-        input.checked = !!settings[k];
-        return;
-      }
-      // Store intent only. The next HSP setup resets both firmware options.
-    }
-    if (k === "leftHand" && touch) void stop();
-    value(k, flag ? input.checked : input.valueAsNumber);
-    if (k === "speed") speed = settings.speed;
-    if (k === "auto" || k === "speed") {
-      if (k === "auto" || !settings.auto) settings.speed = speed;
-      ramp();
-    }
-    if (!flag) updateTrack(input);
-    if (!flag) out.textContent = format(input.valueAsNumber);
-    save();
-    prepare();
-    update();
-  };
+    return { wave, name: names[i], duration: (a.length - 1) * 20 };
+  });
 }
-try {
-  const data = JSON.parse(localStorage.getItem(storageKey) || "{}");
-  for (const k of Object.keys(settings) as Key[]) {
-    const v = data.settings?.[k];
-    if (typeof settings[k] === "boolean" && typeof v === "boolean") value(k, v);
-  }
-  for (let i = 0; i < 10; i++)
-    if (valid(data.slots?.[i])) slots[i] = data.slots[i];
-} catch {
-  warn("Could not read local recordings.");
+let dirty = true;
+function update() {
+  dirty = true;
 }
-control(
-  "speedPanel",
-  "speed",
-  "Loop speed",
-  25,
-  200,
-  (v) => (v / 100).toFixed(2) + "×",
-);
-control("speedPanel", "auto", "Auto");
-control("basic", "leftHand", "Left-handed");
-control("basic", "range", "Maximum stroke range", 50);
-control("basic", "top", "Anchor at top");
-control("tuning", "strength", "Smoothing strength");
-control(
-  "tuning",
-  "reduction",
-  "Point reduction",
-  0,
-  200,
-  (v) => (v / 100).toFixed(2) + "%",
-);
-control("tuning", "floor", "Minimum loop speed", 0, 20, (v) =>
-  v ? v + "%/s" : "Off",
-);
-control(
-  "tuning",
-  "gap",
-  "Bluetooth max interval",
-  0,
-  27,
-  (v) => gap(v) + " ms",
-);
-control("tuning", "script", "Script speed");
-control("tuning", "jitter", "Jitter filter");
-control("tuning", "measure", "Measured position");
-control(
-  "tuning",
-  "timer",
-  "Edging delay",
-  0,
-  2,
-  (v) => windows[v].join("–") + " s",
-);
-control("tuning", "goal", "Edging target", 0, 2, (v) => goals[v] + "%");
-try {
-  const old = JSON.parse(localStorage.getItem(storageKey) || "{}").settings;
-  for (const [k, input] of inputs)
-    if (input.type === "range" && Number.isInteger(old?.[k])) {
-      input.value = String(old[k]);
-      value(k, input.valueAsNumber);
-    }
-} catch {}
-resetConnectionSpeed();
-for (const [k, input] of inputs)
-  if (input.type === "range") {
-    updateTrack(input);
-    const v = input.valueAsNumber;
-    el(k + "Value").textContent =
-      k === "timer"
-        ? windows[v].join("–") + " s"
-        : k === "goal"
-          ? goals[v] + "%"
-          : k === "gap"
-            ? gap(v) + " ms"
-            : k === "floor"
-              ? v
-                ? v + "%/s"
-                : "Off"
-              : k === "speed"
-                ? (v / 100).toFixed(2) + "×"
-                : k === "reduction"
-                  ? (v / 100).toFixed(2) + "%"
-                  : v + "%";
-  }
-const buttons = slots.map((_, i) => {
-  const btn = document.createElement("button");
-  btn.innerHTML = `<span></span><svg viewBox="-8 -8 16 16" aria-hidden="true">
-    <path class="disk" d="M-6-6H3L6-3V6H-6Z M-3-6V-2H2V-6 M-3 6V1H3V6"/>
-    <path class="triangle" d="M-5-7L7 0L-5 7Z"/>
-    <circle class="record-dot" r="6"/>
-    <path class="trash" d="M-6-4H6 M-2-6.5H2 M-5-4L-4 6H4L5-4 M-1.5-1.5V3 M1.5-1.5V3"/>
-  </svg>`.replace(/>\s+</g, "><");
-  el("slots").append(btn);
-  let timer = 0,
-    preview = 0,
-    held = false;
-  function cancelHold() {
-    clearTimeout(timer);
-    clearTimeout(preview);
-    delete btn.dataset.clearing;
-  }
-  btn.oncontextmenu = (e) => e.preventDefault();
-  btn.onpointerdown = (event) => {
-    if (!event.isPrimary || event.button !== 0) return;
-    cancelHold();
-    held = false;
-    if (!slots[i] || touch) return;
-    const candidate = slots[i];
-    preview = window.setTimeout(() => {
-      if (btn.disabled || !slots[i] || slots[i] !== candidate) return;
-      held = true;
-      btn.dataset.clearing = "true";
-    }, 250);
-    timer = window.setTimeout(() => {
-      const confirmed =
-        btn.dataset.clearing === "true" &&
-        !btn.disabled &&
-        !document.hidden &&
-        slots[i] === candidate &&
-        !touch;
-      cancelHold();
-      if (!confirmed) return;
-      slots[i] = null;
-      save();
-      update();
-    }, 1600);
-  };
-  btn.onpointerup = btn.onpointercancel = btn.onpointerleave = cancelHold;
-  window.addEventListener("blur", cancelHold);
-  document.addEventListener("visibilitychange", cancelHold);
-  btn.onclick = (e) => {
-    if (held && e.detail) {
-      held = false;
-      return;
-    }
-    if (!slots[i] && temporary && !touch) {
-      slots[i] = temporary;
-      if (current === temporary) {
-        slot = i;
-        rememberSlot(i);
-      }
-      temporary = null;
-      save();
-      update();
-      return;
-    }
-    if (slots[i]) begin(slots[i], i, false);
-  };
-  return btn;
-});
-function status(text: string) {
-  el("status").textContent = text;
-  el("status").style.color =
-    text === "Fault"
-      ? "#ff8b89"
-      : text === "Paused"
+const bridge = window as unknown as {
+  receive: (frame: object) => void;
+  Preview: { post: (action: string, json: string, epoch: string) => void };
+};
+function publish() {
+  const d = device,
+    active = !!d?.active;
+  const charge = d?.charge ?? NaN,
+    temp = d?.motorTemperature ?? NaN;
+  const mode = slowdown.mode;
+  const end = d?.sent.at(-1);
+  const to = end
+    ? Math.max(
+        end.t,
+        d instanceof Simulator
+          ? d.elapsed
+          : d?.active && d.origin
+            ? now() - d.origin
+            : 0,
+      )
+    : 0;
+  const trace = (a: Point[] = []) => a.map((p) => [to - p.t, p.y / 100]);
+  const color = (s: string) =>
+    s === "Critical"
+      ? "#ff8989"
+      : s === "Warning"
         ? "#ffcd78"
-        : text === "Offline"
-          ? "#aabbd4"
-          : "";
+        : s === "Normal"
+          ? "#87e4c0"
+          : "#b0c1db";
+  el("battery").style.color = color(chargeLevel(charge));
+  el("temp").style.color = color(motorLevel(temp));
+  bridge.receive({
+    frozen,
+    simDelay: d instanceof Simulator ? d.delay : 120,
+    session: String(playbackEpoch),
+    phase: frozen && active ? "Frozen" : label,
+    alert: notice,
+    connected: !!d && ready,
+    sim: simulating,
+    ready: ready && !busy && !stopping,
+    active: active || busy,
+    canSim: !device && !busy && !stopping && !notice.includes("NOT confirmed"),
+    canPlay:
+      ready &&
+      !active &&
+      !stopping &&
+      !busy &&
+      !!(current || slots.some(Boolean)),
+    recording: !!touch,
+    remaining: touch
+      ? Math.max(0, Math.ceil((limitMs - now() + downAt) / 1000))
+      : 60,
+    slot: slot >= 0 ? slot : !current && !touch ? preferredSlot() : -1,
+    temporary: !!temporary,
+    prepared: slots.map(Boolean),
+    library: dirty ? library() : undefined,
+    mode: mode[0].toUpperCase() + mode.slice(1),
+    shuffle,
+    measure: settings.measure,
+    targets: trace(d?.sent),
+    feedback: trace(d?.measured),
+    low: settings.lower,
+    high: settings.lower + settings.range,
+    left: settings.leftHand,
+    delay: settings.timer,
+    goal: settings.goal,
+    speed,
+    effective: effective(),
+    compensate: settings.compensate,
+    auto: settings.auto && !suppressedAuto,
+    minimum: settings.floor,
+    smooth: settings.strength,
+    reduce: settings.reduction / 100,
+    gap: settings.gap,
+    script: settings.script,
+    jitter: settings.jitter,
+    editable: !!d?.supportsOptions && ready && !active && !busy && !stopping,
+    battery: Number.isFinite(charge) ? charge + "%" : "—",
+    temp: Number.isFinite(temp) ? motorReading(temp) : "—",
+    firmware: d?.firmware,
+  });
+  dirty = false;
 }
+
 const selectionKey = storageKey + ".lastSlot";
 let lastSlot = -1;
 try {
@@ -427,115 +313,7 @@ function rememberSlot(i: number) {
 function preferredSlot() {
   return !simulating && slots[lastSlot] ? lastSlot : slots.findIndex(Boolean);
 }
-function update() {
-  recordingHint();
-  document.body.classList.toggle("left", settings.leftHand);
-  el<HTMLButtonElement>("simulate").disabled =
-    busy || stopping || (!!device && !simulating);
-  el("simulate").textContent = simulating ? "Exit simulator" : "Try simulator";
-  el("lab").hidden = !simulating;
-  document.body.classList.toggle("sim", simulating);
-  const active = !!device?.active;
-  const canSlow =
-    active &&
-    !!current &&
-    !touch &&
-    !busy &&
-    !stopping &&
-    !finishing() &&
-    !(simulating && frozen);
-  const allowStop = !stopping && (active || (busy && !ready));
-  for (const id of ["stop", "helpStop"])
-    el<HTMLButtonElement>(id).disabled = !allowStop;
-  const simulationRunning = device instanceof Simulator && ready && !stopping;
-  for (const id of ["turn", "sweep", "hold"])
-    el<HTMLButtonElement>(id).disabled =
-      !simulationRunning || !!touch || finishing();
-  for (const id of ["hot", "lost"])
-    el<HTMLButtonElement>(id).disabled = !simulationRunning;
-  el<HTMLButtonElement>("freeze").disabled =
-    !simulationRunning || !active || !!touch;
-  el<HTMLButtonElement>("step").disabled =
-    !simulationRunning || !active || !frozen || !!touch;
-  el<HTMLButtonElement>("edge").disabled = !canSlow;
-  el<HTMLButtonElement>("finish").disabled = !canSlow;
-  el("edge").textContent =
-    slowdown.mode === "waiting"
-      ? "Cancel"
-      : slowdown.mode === "idle" || finishing()
-        ? "Edging"
-        : "Restore";
-  el("finish").textContent = finishing() ? "Easing" : "Finish";
-  inputs.get("top")!.disabled = !!touch || finishing() || stopping;
-  inputs.get("speed")!.disabled = inputs.get("auto")!.disabled = finishing();
-  inputs.get("auto")!.checked = settings.auto && !suppressedAuto;
-  el("connect").textContent = simulating
-    ? "Exit sim"
-    : ready
-      ? "Disconnect"
-      : "Connect";
-  el<HTMLButtonElement>("connect").disabled = busy || stopping;
-  const selected =
-    ready && !active && !current && !busy && !stopping ? preferredSlot() : -1;
-  el<HTMLButtonElement>("play").disabled =
-    !ready || (!current && selected < 0) || active || busy || stopping;
-  el("play").title =
-    selected >= 0
-      ? "Play slot " + (selected + 1)
-      : !current && !slots.some(Boolean)
-        ? "Draw a loop first"
-        : "Play";
-  el<HTMLButtonElement>("shuffle").disabled =
-    !ready ||
-    (!slots.some(Boolean) && !shuffle) ||
-    busy ||
-    stopping ||
-    finishing() ||
-    !!touch;
-  el("shuffle").setAttribute("aria-pressed", String(shuffle));
-  for (const k of ["script", "jitter"] as const)
-    inputs.get(k)!.disabled =
-      !ready || !device?.supportsOptions || active || busy || stopping;
-  buttons.forEach((b, i) => {
-    const destination = i === slots.indexOf(null);
-    const saveHere = destination && !!temporary;
-    b.disabled =
-      !ready ||
-      busy ||
-      stopping ||
-      !!touch ||
-      finishing() ||
-      (!slots[i] && !saveHere);
-    b.querySelector("span")!.textContent = saveHere ? "+" : String(i + 1);
 
-    b.className = slots[i] ? "filled" : "";
-    if (destination && touch) b.classList.add("destination", "recording");
-    if (saveHere) b.classList.add("destination");
-    if (i === selected) b.classList.add("selected");
-    if (slots[i] && i === slot && current && !touch)
-      b.classList.add(active ? "playing" : "paused");
-    b.setAttribute(
-      "aria-label",
-      "Slot " +
-        (i + 1) +
-        (saveHere
-          ? " save temporary recording"
-          : destination && touch
-            ? " recording"
-            : b.classList.contains("playing")
-              ? " playing"
-              : b.classList.contains("paused")
-                ? " paused"
-                : i === selected
-                  ? " selected for Play"
-                  : slots[i]
-                    ? " saved"
-                    : " empty"),
-    );
-  });
-  el("version").textContent =
-    "Firmware " + (device?.firmware || "—") + " · App " + VERSION;
-}
 function prepare() {
   if (!current) return;
   let filtered = smoothed.get(current);
@@ -547,7 +325,7 @@ function prepare() {
   timing();
 }
 function timing() {
-  processed = retime(preview, settings.floor, speed, settings.range);
+  processed = retime(preview, settings.floor, effective(), settings.range);
 }
 function choose() {
   const available = slots.map((a, i) => (a ? i : -1)).filter((i) => i >= 0);
@@ -565,7 +343,7 @@ function sample(t: number, sourceTime = now(), position = commanded) {
     if (now() - downAt >= limitMs) queueMicrotask(() => finishRecording(true));
     y = at(touch, sourceTime - downAt);
   } else if (current) {
-    phase += (elapsed * speed) / 100;
+    phase += (elapsed * effective()) / 100;
     const duration = processed.at(-1)!.t;
     if (phase >= duration) {
       phase %= duration;
@@ -586,7 +364,8 @@ function sample(t: number, sourceTime = now(), position = commanded) {
   } else throw Error("No loop");
   commanded = slowdown.position(
     clock(),
-    anchor.offset(span, settings.top, position) + span * y,
+    anchor.offset(span, settings.top, position, settings.lower / 100) +
+      span * y,
   );
   return commanded;
 }
@@ -614,7 +393,7 @@ function start() {
 function begin(a: number[], i: number, random: boolean, resume = false) {
   if (!ready || busy || stopping || touch || document.hidden || finishing())
     return;
-  limitReached = false;
+
   current = a;
   rememberSlot(i);
   slot = i;
@@ -622,29 +401,6 @@ function begin(a: number[], i: number, random: boolean, resume = false) {
   if (!resume) phase = 0;
   prepare();
   start();
-}
-// A press that began before Stop must not become a new start on release.
-let playbackEpoch = 0;
-for (const button of document.querySelectorAll<HTMLElement>("#shuffle, #play, #slots button")) {
-  const presses = new Map<number, number>();
-  let keyEpoch: number | undefined;
-  button.addEventListener("pointerdown", (e) => {
-    presses.set(e.pointerId, playbackEpoch);
-  });
-  button.addEventListener("pointercancel", (e) => presses.delete(e.pointerId));
-  button.addEventListener("keydown", (e) => {
-    if (!e.repeat && (e.key === " " || e.key === "Enter")) keyEpoch = playbackEpoch;
-  });
-  button.addEventListener("click", (e) => {
-    const id = (e as PointerEvent).pointerId;
-    const began = e.detail ? presses.get(id) : keyEpoch;
-    if (e.detail) presses.delete(id);
-    else keyEpoch = undefined;
-    if (began !== undefined && began !== playbackEpoch) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-    }
-  }, true);
 }
 
 function drop() {
@@ -660,12 +416,13 @@ function drop() {
   shuffle = false;
   phase = 0;
   touch = null;
-  pointer = -1;
+
   session++;
   update();
 }
 async function stop(disconnect = false, message = "") {
   playbackEpoch++;
+  dragging = false;
   const d = device;
   if (!d) return;
   if (stopping) {
@@ -678,14 +435,14 @@ async function stop(disconnect = false, message = "") {
   }
   const running = d.active;
   frozen = false;
-  el("freeze").textContent = "Freeze";
+
   slowdown.cancel();
   ramp();
   stopping = true;
   session++;
   if (touch) {
     touch = null;
-    pointer = -1;
+
     current = null;
     slot = -1;
     shuffle = false;
@@ -729,24 +486,17 @@ async function toggleSimulation() {
   if (device) await stop(true);
   if (
     device ||
-    (el("status").textContent === "Fault" &&
-      !simulating &&
-      el("notice").textContent?.includes("NOT confirmed"))
+    (label === "Fault" && !simulating && notice.includes("NOT confirmed"))
   )
     return;
   if (simulating) {
     simulating = false;
+    names = savedNames;
     temporary = savedTemporary;
     suppressedAuto = savedSuppression;
     slots = savedSlots;
     Object.assign(settings, savedSettings);
-    for (const [k, input] of inputs) {
-      if (input.type === "checkbox") input.checked = !!settings[k];
-      else {
-        input.value = String(settings[k]);
-        input.dispatchEvent(new Event("input"));
-      }
-    }
+
     resetConnectionSpeed();
     warn("");
     status("Offline");
@@ -758,50 +508,27 @@ async function toggleSimulation() {
   savedTemporary = temporary;
   temporary = null;
   simulating = true;
+  playbackEpoch++;
+  names = Array(10).fill("");
+  Object.assign(settings, defaults);
+  suppressedAuto = false;
+  settings.measure = true;
   frozen = false;
   slots = Array(10).fill(null);
-  settings.measure = true;
-  inputs.get("measure")!.checked = true;
   const sim = (device = new Simulator());
   sim.onLoss = (message) => {
     if (device === sim) void fault(message);
   };
-  sim.delay = Number(el<HTMLInputElement>("delay").value);
-  el("freeze").textContent = "Freeze";
+  sim.delay = 120;
+
   resetConnectionSpeed();
   ready = true;
   warn("Simulation only · No Bluetooth");
   status("Ready");
   update();
 }
-el("simulate").onclick = () => void toggleSimulation();
-for (const name of ["sweep", "hold", "turn"] as const)
-  el(name).onclick = () => {
-    if (device instanceof Simulator && !finishing())
-      begin(examples[name], -1, false);
-  };
-el("delay").oninput = () => {
-  if (device instanceof Simulator) {
-    device.delay = Number(el<HTMLInputElement>("delay").value);
-    el("delayLabel").textContent = device.delay + " ms";
-  }
-};
-el("freeze").onclick = () => {
-  frozen = !frozen;
-  el("freeze").textContent = frozen ? "Continue" : "Freeze";
-  update();
-};
-el("step").onclick = () => {
-  if (device instanceof Simulator && frozen) device.advance(20);
-};
-el("hot").textContent = motorReading(motorStopC);
-el("hot").onclick = () => {
-  if (device instanceof Simulator) device.heat();
-};
-el("lost").onclick = () => {
-  if (device instanceof Simulator) device.fail("Bluetooth disconnected");
-};
-el("connect").onclick = async () => {
+
+async function connect() {
   if (simulating) {
     await toggleSimulation();
     return;
@@ -837,6 +564,7 @@ el("connect").onclick = async () => {
       return;
     }
     resetConnectionSpeed();
+    playbackEpoch++;
     ready = true;
     busy = false;
     status("Ready");
@@ -848,25 +576,17 @@ el("connect").onclick = async () => {
       warn(String(e));
     } else d.close();
   }
-};
-el("options").onclick = () => {
-  const panel = el("settings");
-  panel.hidden = !panel.hidden;
-  el("options").setAttribute("aria-expanded", String(!panel.hidden));
-  el("settingsScroll").scrollTop = 0;
-};
-el("help").onclick = () => help.showModal();
-el("close").onclick = () => help.close();
-el("stop").onclick = el("helpStop").onclick = () => void stop();
-el("play").onclick = () => {
+}
+
+function play() {
   if (device?.active) return;
   if (current) begin(current, slot, shuffle, true);
   else {
     const i = preferredSlot();
     if (slots[i]) begin(slots[i], i, false);
   }
-};
-el("shuffle").onclick = () => {
+}
+function toggleShuffle() {
   if (finishing()) return;
   if (device?.active) {
     if (!touch) shuffle = !shuffle;
@@ -875,58 +595,205 @@ el("shuffle").onclick = () => {
   }
   const i = choose();
   if (slots[i]) begin(slots[i], i, true);
-};
-function input(e: PointerEvent) {
-  const r = graph.getBoundingClientRect(),
-    span = settings.range / 100;
-  const y = clamp(
-    (1 - (e.clientY - r.top) / r.height - (settings.top ? 1 - span : 0)) / span,
-  );
-  const t = Math.max(0, Math.round(e.timeStamp - downAt));
-  if (touch && (!touch.length || t > touch.at(-1)!.t))
-    touch.push({ t: touch.length ? t : 0, y });
 }
-window.addEventListener("resize", () => {
-  if (touch) void stop();
-});
-graph.onpointerdown = (e) => {
+
+function input(y: number) {
+  if (!touch || !Number.isFinite(y)) return;
+  const t = Math.max(0, Math.round(now() - downAt));
+  if (!touch.length || t > touch.at(-1)!.t)
+    touch.push({ t: touch.length ? t : 0, y: clamp(y) });
+}
+const controls: Record<string, Key> = {
+  speed: "speed",
+  auto: "auto",
+  delay: "timer",
+  goal: "goal",
+  left: "leftHand",
+  smooth: "strength",
+  reduce: "reduction",
+  minimum: "floor",
+  gap: "gap",
+  script: "script",
+  jitter: "jitter",
+  overlay: "measure",
+  compensate: "compensate",
+};
+function dispatch(action: string, args: unknown[], epoch: string) {
+  if (action === "stop") {
+    void stop();
+    return;
+  }
+  if (epoch !== String(playbackEpoch) || stopping || document.hidden) return;
+  const i = Number(args[0]);
+  if (action === "disconnect") {
+    void stop(true);
+    return;
+  }
+  if (busy) return;
+  if (action === "simulation") {
+    void toggleSimulation();
+    return;
+  }
+  if (action === "connect") {
+    if (!device) void connect();
+    return;
+  }
+  if (action === "rename" || action === "clear") {
+    if (!Number.isInteger(i) || !slots[i] || touch) return;
+    if (action === "rename") names[i] = String(args[1]).trim().slice(0, 24);
+    else {
+      if (device?.active && i === slot) return;
+      if (current === slots[i]) {
+        current = null;
+        slot = -1;
+        phase = 0;
+        if (ready) status("Ready");
+      }
+      slots[i] = null;
+      names[i] = "";
+    }
+    save();
+    update();
+    return;
+  }
+  if (action === "save" && !touch && temporary) {
+    const free = slots.indexOf(null);
+    if (free >= 0) {
+      slots[free] = temporary;
+      if (current === temporary) {
+        slot = free;
+        rememberSlot(free);
+      }
+      temporary = null;
+      save();
+      update();
+    }
+    return;
+  }
+  if (action === "speedEnd") {
+    dragging = false;
+    ramp();
+    return;
+  }
   if (finishing()) return;
-  if (!ready || busy || stopping || touch || e.button !== 0 || !e.isPrimary) {
-    if (!ready) warn("Connect before recording.");
+  if (action === "speedStart") {
+    dragging = true;
+    slowdown.cancel();
+    ramp();
     return;
   }
-  if (temporary) {
-    recordingHint();
+  if (action === "limits") {
+    const high = Number(args[1]);
+    if (
+      touch ||
+      !Number.isInteger(i) ||
+      !Number.isInteger(high) ||
+      i < 0 ||
+      high > 100 ||
+      high - i < 50
+    )
+      return;
+    settings.lower = i;
+    settings.range = high - i;
+    settings.top = high === 100;
+    timing();
+    save();
     return;
   }
-  limitReached = false;
-  slowdown.cancel();
-  frozen = false;
-  el("freeze").textContent = "Freeze";
-  graph.setPointerCapture(e.pointerId);
-  pointer = e.pointerId;
-  current = null;
-  slot = -1;
-  shuffle = false;
-  touch = [];
-  downAt = e.timeStamp;
-  input(e);
-  start();
+  const key = controls[action];
+  if (key) {
+    if (
+      (key === "script" || key === "jitter") &&
+      (!ready || !device?.supportsOptions || device.active)
+    )
+      return;
+    if (touch && (key === "leftHand" || key === "compensate")) return;
+    const limit = bounds[key];
+    if (
+      limit
+        ? !Number.isInteger(i) || i < limit[0] || i > limit[1]
+        : typeof args[0] !== "boolean"
+    )
+      return;
+    if (key === "speed" || key === "auto") {
+      slowdown.cancel();
+      ramp();
+    }
+    if (key === "auto") {
+      suppressedAuto = false;
+      settings.speed = speed;
+    }
+    if (key === "speed") speed = i;
+    Object.assign(settings, { [key]: args[0] });
+    if (key === "strength" || key === "reduction") prepare();
+    else timing();
+    save();
+    return;
+  }
+  if (!ready || !device) return;
+  if (device instanceof Simulator && !touch) {
+    if (action === "simDelay" && i >= 0 && i <= 600) device.delay = i;
+    if (action === "freeze" && device.active) frozen = !frozen;
+    if (action === "step" && frozen) device.advance(20);
+    if (action === "hot") device.heat();
+    if (action === "lost") device.fail("Bluetooth disconnected");
+    if (action === "sweep" || action === "hold" || action === "turn")
+      begin(examples[action], -1, false);
+  }
+  if (action === "move") {
+    input(i);
+    return;
+  }
+  if (action === "lift") {
+    finishRecording(now() - downAt >= limitMs);
+    return;
+  }
+  if (touch) return;
+  switch (action) {
+    case "start":
+      if (temporary || !Number.isFinite(i)) return;
+      slowdown.cancel();
+      frozen = false;
+
+      current = null;
+      slot = -1;
+      shuffle = false;
+      touch = [];
+      downAt = now();
+      input(i);
+      start();
+      break;
+    case "slot":
+      if (slots[i]) begin(slots[i], i, false);
+      break;
+    case "play":
+      play();
+      break;
+    case "shuffle":
+      toggleShuffle();
+      break;
+    case "edge":
+      slow(false);
+      break;
+    case "finish":
+      slow(true);
+      break;
+  }
+}
+bridge.Preview = {
+  post(action, json, epoch) {
+    try {
+      dispatch(action, JSON.parse(json), epoch);
+    } catch (error) {
+      void fault(String(error));
+    }
+    queueMicrotask(publish);
+  },
 };
-graph.onpointermove = (e) => {
-  if (e.pointerId !== pointer) return;
-  for (const point of e.getCoalescedEvents?.() ?? []) input(point);
-  input(e);
-};
-graph.onpointerup = (e) => {
-  if (!touch || e.pointerId !== pointer) return;
-  input(e);
-  finishRecording(now() - downAt >= limitMs);
-};
+
 function finishRecording(atLimit: boolean) {
   if (!touch) return;
-  pointer = -1;
-  limitReached = atLimit;
+
   try {
     current = record(
       touch,
@@ -952,9 +819,7 @@ function finishRecording(atLimit: boolean) {
     void fault(String(e));
   }
 }
-graph.onlostpointercapture = graph.onpointercancel = (e) => {
-  if (e.pointerId === pointer) void stop();
-};
+
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") void stop();
 });
@@ -980,149 +845,7 @@ setInterval(async () => {
     checking = false;
   }
 }, 350);
-const sliderColor = getComputedStyle(document.documentElement)
-  .getPropertyValue("--slider")
-  .trim();
-function draw() {
-  const w = graph.clientWidth,
-    h = graph.clientHeight,
-    z = devicePixelRatio;
-  if (graph.width !== Math.round(w * z) || graph.height !== Math.round(h * z)) {
-    graph.width = Math.round(w * z);
-    graph.height = Math.round(h * z);
-    ctx.setTransform(z, 0, 0, z, 0, 0);
-  }
-  ctx.clearRect(0, 0, w, h);
-  const reduced = settings.range < 100 && w > 8 && h > 8;
-  const inset = reduced ? 4 : 0;
-  const {
-    y,
-    start,
-    end: bottom,
-    upper,
-    lower,
-  } = graphScale(h, settings.range, settings.top);
-  const center = (upper + lower) / 2;
-  if (reduced) {
-    ctx.fillStyle = "#102036";
-    ctx.fillRect(0, 0, w, h);
-    ctx.beginPath();
-    ctx.roundRect(inset, upper, w - 2 * inset, lower - upper, 11);
-    ctx.fillStyle = "#142742";
-    ctx.fill();
-    ctx.strokeStyle = "#82c3ff";
-    ctx.lineWidth = 1;
-    ctx.stroke();
-  }
-  if (simulating) {
-    ctx.fillStyle = "#ffcd78";
-    ctx.font = "bold 12px system-ui";
-    ctx.textAlign = "left";
-    ctx.fillText("SIMULATION", 12, 20);
-  }
 
-  ctx.strokeStyle = "#294261";
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  for (let i = 1; i < 4; i++) {
-    const guide = upper + ((lower - upper) * i) / 4;
-    ctx.moveTo(inset + 1, guide);
-    ctx.lineTo(w - inset - 1, guide);
-  }
-  ctx.stroke();
-  const d = device;
-  const end = d?.sent.at(-1),
-    marker = settings.leftHand ? 24 : w - 24;
-  const to = end
-    ? Math.max(
-        end.t,
-        d instanceof Simulator
-          ? d.elapsed
-          : d?.active && d.origin
-            ? now() - d.origin
-            : 0,
-      )
-    : 0;
-  function trace(data: Point[], color: string) {
-    ctx.strokeStyle = ctx.fillStyle = color;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    for (const p of data) {
-      if (to - p.t > 2400) continue;
-      const x = graphX(to - p.t, w, settings.leftHand);
-      ctx.lineTo(x, y(p.y / 100));
-    }
-    ctx.stroke();
-    for (const p of data) {
-      if (to - p.t > 2400) continue;
-      const x = graphX(to - p.t, w, settings.leftHand);
-      if (x < 0) continue;
-      ctx.beginPath();
-      ctx.arc(x, y(p.y / 100), 2.7, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-  if (d) {
-    ctx.save();
-    ctx.beginPath();
-    ctx.roundRect(
-      inset + 1,
-      upper + 1,
-      w - 2 * inset - 2,
-      lower - upper - 2,
-      11,
-    );
-    ctx.clip();
-    trace(d.sent, sliderColor);
-    if (settings.measure) trace(d.measured, "#ffb16d");
-    ctx.restore();
-  }
-  if (!end) {
-    ctx.fillStyle = "#b8cce4";
-    ctx.font = "14px system-ui";
-    ctx.textAlign = "center";
-    ctx.fillText(
-      ready ? "Drag here · Lift to loop" : "Connect to record a loop",
-      w / 2 - 8,
-      h / 2 - 10,
-    );
-  }
-  ctx.save();
-  const thumbY = end
-    ? Math.min(bottom, Math.max(start, y(end.y / 100)))
-    : center;
-  ctx.lineWidth = 5;
-  ctx.lineCap = "round";
-  for (const [from, color] of [
-    [start, "#476481"],
-    [thumbY, sliderColor],
-  ] as const) {
-    ctx.strokeStyle = color;
-    ctx.beginPath();
-    ctx.moveTo(marker, from);
-    ctx.lineTo(marker, bottom);
-    ctx.stroke();
-  }
-  ctx.translate(marker, thumbY);
-  ctx.rotate(Math.PI / 2);
-  ctx.scale(30 / 32, 30 / 32);
-  ctx.translate(-16, -16);
-  ctx.fillStyle = "#82c3ff";
-  ctx.fill(new Path2D("M16 0C29 0 32 3 32 16S29 32 16 32 0 29 0 16 3 0 16 0Z"));
-  ctx.lineWidth = 2.5;
-  ctx.lineCap = ctx.lineJoin = "round";
-  ctx.strokeStyle = "#c6e6ff";
-  ctx.stroke(new Path2D("M13 12 8 17 13 22M19 12 24 17 19 22"));
-  ctx.strokeStyle = "#173b63";
-  ctx.stroke(new Path2D("M13 11 8 16 13 21M19 11 24 16 19 21"));
-  ctx.restore();
-  if (touch) {
-    ctx.textAlign = "center";
-    ctx.font = "bold 14px system-ui";
-    ctx.fillStyle = "#ffcb75";
-    ctx.fillText(el("slotHint").textContent ?? "", w / 2, simulating ? 40 : 21);
-  }
-}
 let lastFrame = 0;
 function frame(t: number) {
   if (t - lastFrame > 30) {
@@ -1131,7 +854,6 @@ function frame(t: number) {
     lastFrame = t;
     if (touch) {
       if (now() - downAt >= limitMs) finishRecording(true);
-      else recordingHint();
     }
     if (slowdown.mode !== "idle" && device?.active && !stopping) {
       const before = slowdown.mode;
@@ -1160,36 +882,18 @@ function frame(t: number) {
       );
       if (speed !== v) {
         speed = v;
-        inputs.get("speed")!.value = String(v);
-        updateTrack(inputs.get("speed")!);
-        el("speedValue").textContent = (v / 100).toFixed(2) + "×";
+
         timing();
       }
     }
-    const charge = device?.charge ?? NaN,
-      temp = device?.motorTemperature ?? NaN;
-    const color = (s: string) =>
-      s === "Critical"
-        ? "#ff8989"
-        : s === "Warning"
-          ? "#ffcd78"
-          : s === "Normal"
-            ? "#87e4c0"
-            : "#b0c1db";
-    el("charge").textContent = Number.isFinite(charge) ? charge + "%" : "—";
-    el("temperature").textContent = Number.isFinite(temp)
-      ? motorReading(temp)
-      : "—";
-    el("motor").style.color = color(motorLevel(temp));
-    el("battery").style.color = color(chargeLevel(charge));
-    draw();
+
+    publish();
   }
   requestAnimationFrame(frame);
 }
-status("Offline");
-update();
-requestAnimationFrame(frame);
+resetConnectionSpeed();
 if (!isSecureContext || !navigator.bluetooth)
   warn("Web Bluetooth unavailable. Open in a supported browser on HTTPS.");
-
 enableInstallation(VERSION, () => !!device || busy || stopping);
+publish();
+requestAnimationFrame(frame);

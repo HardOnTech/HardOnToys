@@ -24,7 +24,7 @@ async function test() {
       window.commands = [];
       window.Preview = { post: (a, b) => commands.push([a, ...JSON.parse(b)]) };
     });
-    await p.goto(pathToFileURL("src/preview/assets/controller.html").href);
+    await p.goto(pathToFileURL("../controller/controller.html").href);
     const render = () => p.evaluate((frame) => window.receive(frame), s);
     const s = {
       session: "2/0",
@@ -105,6 +105,33 @@ async function test() {
     await p.click("#stop");
     assert(!(await p.isVisible("#loopMenu")));
     assert.deepEqual(await p.evaluate(() => commands), [["stop"]]);
+    await p.waitForTimeout(120);
+    Object.assign(s, {
+      session: "offline",
+      phase: "Offline",
+      sim: false,
+      connected: false,
+      ready: false,
+      active: false,
+      prepared: Array(10).fill(false),
+    });
+    await render();
+    await p.locator("#slots .editOnly").first().tap();
+    await p.click("#quickRename");
+    await p.fill("#loopName", "New name");
+    await p.click("#saveName");
+    await p.click("#close");
+    await p.waitForTimeout(120);
+    s.library[0].name = "New name";
+    await render();
+    await hold(1);
+    await p.click("#quickClear");
+    await p.click("#quickClear");
+    assert.deepEqual(await p.evaluate(() => commands), [
+      ["stop"],
+      ["rename", 0, "New name"],
+      ["clear", 1],
+    ]);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();
