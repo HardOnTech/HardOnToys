@@ -33,6 +33,7 @@ class MotionEngine {
     private var loopPhase: Long = 0L
     private var loopStartPhase: Long = 0L
     private var loopSpeedPercent: Int = 100
+    private var compensateStroke = false
     private var curve: List<Point>? = null
     private var reducedCurve: List<Point>? = null
     private var minimumSpeed: Int = 0
@@ -197,7 +198,7 @@ class MotionEngine {
         val reduced: List<Point> = buildCurve(checkedOriginal, checked)
         val playback: List<Point> = timedCurve(reduced)
         val start: Double = interpolate(playback, phase / 100.0)
-        val nextPhase: Long = (phase + 20L * loopSpeedPercent) % period
+        val nextPhase: Long = (phase + 20L * effectiveSpeedPercent()) % period
         var next: Double = interpolate(playback, nextPhase / 100.0)
         val outgoing: Double = (next - start) / 0.02
         val duration: Int = adaptiveDuration(position, frameVelocity, start, outgoing)
@@ -277,8 +278,22 @@ class MotionEngine {
         }
     }
 
+    // The slider, Auto and slowdown envelopes own the base rate. Only advance
+    // recorded time faster; never change the 20 ms output grid or touch clock.
+    @Synchronized
+    internal fun effectiveSpeedPercent(): Int =
+        if (compensateStroke) minOf(200, (loopSpeedPercent * 100 + strokePercent / 2) / strokePercent)
+        else loopSpeedPercent
+
+    @Synchronized
+    internal fun setStrokeCompensation(enabled: Boolean) {
+        if (enabled == compensateStroke) return
+        compensateStroke = enabled
+        if (loop != null && minimumSpeed > 0) curve = timedCurve(checkNotNull(reducedCurve))
+    }
+
     private fun timedCurve(reduced: List<Point>): List<Point> {
-        return LoopTiming.retime(reduced, minimumSpeed, loopSpeedPercent, strokePercent)
+        return LoopTiming.retime(reduced, minimumSpeed, effectiveSpeedPercent(), strokePercent)
     }
 
     private fun rebuildCurve() {
@@ -361,7 +376,7 @@ class MotionEngine {
         } else if (loop != null) {
             transition = null
             val period: Long = (checkNotNull(loop).last().t).toLong() * 100
-            loopPhase += 20L * loopSpeedPercent
+            loopPhase += 20L * effectiveSpeedPercent()
             if (randomNext != null && loopPhase >= period) {
                 val next = randomNext?.get()
                 if (next != null) {
@@ -442,7 +457,7 @@ class MotionEngine {
             return false
         }
         val period: Long = (checkNotNull(loop).last().t).toLong() * 100
-        return loopPhase + 20L * loopSpeedPercent < period
+        return loopPhase + 20L * effectiveSpeedPercent() < period
     }
 
     @Synchronized

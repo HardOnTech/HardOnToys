@@ -421,6 +421,15 @@ class ControlService : Service() {
         return true
     }
 
+    internal fun effectiveSpeedPercent() = motion.effectiveSpeedPercent()
+
+    @Synchronized
+    internal fun setPreviewCompensation(enabled: Boolean): Boolean {
+        if (finishing() || motion.touching() || stopping) return false
+        motion.setStrokeCompensation(enabled)
+        return true
+    }
+
     internal fun savedLoop(slot: Int): List<MotionEngine.Point>? = synchronized(loops) {
         if (loops.occupied()[slot]) loops.get(slot) else null
     }

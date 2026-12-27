@@ -28,6 +28,7 @@ class MainActivity : Activity() {
     private var session = 0
     private var simClock = 0L
     private var recording = false
+    private var compensate = false
     private var speedDragging = false
     private val prefs by lazy { getSharedPreferences("preview", MODE_PRIVATE) }
     private lateinit var web: WebView
@@ -86,7 +87,11 @@ class MainActivity : Activity() {
     private fun loadRange(service: ControlService) {
         lower = prefs.getInt("lower", 0)
         upper = prefs.getInt("upper", 100)
-        if (!service.playbackActive()) service.setPreviewLimits(lower, upper)
+        compensate = prefs.getBoolean("compensate", false)
+        if (!service.playbackActive()) {
+            service.setPreviewLimits(lower, upper)
+            service.setPreviewCompensation(compensate)
+        }
     }
 
     override fun onCreate(state: Bundle?) {
@@ -249,6 +254,7 @@ class MainActivity : Activity() {
                 simNames.fill("")
                 if (sim == null) {
                     simulator = OfflineSession()
+                    compensate = false
                     simSmoothing = 100
                     lower = 0
                     upper = 100
@@ -259,6 +265,15 @@ class MainActivity : Activity() {
                     loadRange(s)
                 }
                 lastLibrary = ""
+            }
+            "compensate" -> {
+                if (recording || mode == Slowdown.Mode.Finishing) return
+                if (sim != null) sim.motion.setStrokeCompensation(enabled)
+                else {
+                    if (!s.setPreviewCompensation(enabled)) return
+                    prefsEdit.putBoolean("compensate", enabled).apply()
+                }
+                compensate = enabled
             }
             "limits" -> {
                 val high = d.getInt(1)
@@ -420,6 +435,8 @@ class MainActivity : Activity() {
             put("remaining", if (!recording) 60 else sim?.motion?.remaining(sim.clock.toLong()) ?: s.remainingSeconds())
             put("low", lower)
             put("high", upper)
+            put("compensate", compensate)
+            put("effective", sim?.motion?.effectiveSpeedPercent() ?: s.effectiveSpeedPercent())
             put("speed", sim?.motion?.loopSpeedPercent() ?: s.loopSpeedPercent())
             put("auto", sim?.auto?.enabled() ?: s.speedRampEnabled())
             put("left", prefs.getBoolean("left", false))
