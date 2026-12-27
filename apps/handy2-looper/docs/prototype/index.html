@@ -376,7 +376,139 @@
       .legend .orange {
         background: var(--amber);
       }
+      .limit {
+        position: absolute;
+        display: grid;
+        place-items: center;
+        width: 52px;
+        height: 44px;
+        transform: translateY(-50%);
+        cursor: ns-resize;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .limit:before {
+        content: "";
+        width: 36px;
+        height: 17px;
+        border-radius: 7px;
+        background:
+          linear-gradient(#142740 0 0) center 6px/16px 2px no-repeat,
+          linear-gradient(#142740 0 0) center 10px/16px 2px no-repeat,
+          #9ec9ff;
+        box-shadow: 0 2px 3px #08182880;
+      }
+      .limit:focus-visible:before,
+      .limit:active:before {
+        outline: 2px solid white;
+        outline-offset: 2px;
+        background-color: #fff;
+      }
+      .limit {
+        left: 0;
+      }
+      .left .limit {
+        left: auto;
+        right: 0;
+      }
+      .limit:focus-visible {
+        outline: none;
+      }
+      #now > div,
+      #list .name,
+      #slots .name {
+        min-width: 0;
+      }
+      #title,
+      #list .name,
+      #slots .name {
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      #list .name {
+        flex: 1;
+      }
+      #list .setting {
+        gap: 6px;
+        min-height: 56px;
+      }
+      #list .setting > small {
+        min-width: 20px;
+      }
+      #list .setting button {
+        font-size: 13px;
+      }
+      #list .setting button:first-of-type {
+        color: var(--a);
+      }
+      #list .setting button:last-child {
+        background: transparent;
+        color: #ff9ea6;
+      }
+      #rename {
+        display: grid;
+        gap: 12px;
+        padding: 4px 2px;
+      }
+      #rename input {
+        background: #152538;
+        border: 1px solid #649cb5;
+        min-width: 0;
+        width: 100%;
+        border-radius: 10px;
+        font-size: 16px;
+        min-height: 46px;
+        padding: 0 12px;
+        cursor: text;
+      }
+      #rename .row button {
+        flex: 1;
+      }
+      #saveName {
+        background: var(--a);
+        color: #082c2a;
+      }
+      #slots button:has(.name) {
+        padding: 2px 4px;
+        gap: 0;
+      }
+      #slots button:has(.name) > svg {
+        min-height: 8px;
+        flex-shrink: 1;
+        max-height: 17px;
+      }
+      #slots .name {
+        font-size: 11px;
+        line-height: 14px;
+        flex-shrink: 0;
+        font-style: normal;
+        text-align: left;
+      }
+      #slots span {
+        gap: 3px;
+      }
+      @media (max-height: 500px) {
+        main:has(#rename:not([hidden])) #stage {
+          grid-template-areas: "controls" "nav";
+          grid-template-rows: minmax(0, 1fr) 52px;
+          grid-template-columns: 1fr;
+        }
+        main:has(#rename:not([hidden])) #stage aside {
+          grid-area: controls;
+          margin-bottom: 0;
+        }
+        main:has(#rename:not([hidden])) #stage nav {
+          grid-area: nav;
+          height: 52px;
+        }
+        main:has(#rename:not([hidden])) :is(#controls, #graph, #speedBox) {
+          display: none;
+        }
+      }
       #band {
+        color: #b4d7ff;
         margin-left: auto;
         font-weight: 650;
       }
@@ -829,6 +961,22 @@
             role="img"
             aria-label="Drag to record a simulated loop"
           ></canvas>
+          <div
+            class="limit"
+            id="upper"
+            role="slider"
+            aria-label="Upper stroke limit"
+            aria-orientation="vertical"
+            tabindex="0"
+          ></div>
+          <div
+            class="limit"
+            id="lower"
+            role="slider"
+            aria-label="Lower stroke limit"
+            aria-orientation="vertical"
+            tabindex="0"
+          ></div>
           <div id="hint"></div>
         </div>
         <aside hidden>
@@ -845,17 +993,12 @@
               <label class="setting"
                 >Left-handed<input type="checkbox" id="left"
               /></label>
-              <label class="setting stack"
-                ><span class="between"
-                  >Maximum stroke range<output></output></span
-                ><input type="range" id="range" min="50" max="100" value="75"
-              /></label>
-              <label class="setting"
-                >Anchor<select id="anchor">
-                  <option>Top</option>
-                  <option>Bottom</option>
-                </select></label
-              >
+              <article>
+                <p>
+                  Close Settings and drag the blue handles opposite the thumb
+                  slider. The range stays at least 50% wide.
+                </p>
+              </article>
               <details>
                 <summary>Playback</summary>
                 <label class="setting"
@@ -925,7 +1068,10 @@
                 <p>
                   Turquoise shows the target. Orange shows simulated feedback.
                   The vertical slider follows the target. Tap the pencil to
-                  clear a slot. Adjust the active range in Settings.
+                  rename or clear a loop. Drag the two blue handles opposite the
+                  thumb slider up or down to set the upper and lower limits. The
+                  range can be centered or anchored at either end. The gap stays
+                  at least 50%.
                 </p>
                 <h3>Control playback</h3>
                 <p>
@@ -956,7 +1102,24 @@
             </section>
             <section id="library">
               <article>
-                <p>Choose a loop to clear. This affects the demo only.</p>
+                <form id="rename" hidden>
+                  <label for="loopName" id="nameLabel">Loop name</label>
+                  <input
+                    type="text"
+                    id="loopName"
+                    maxlength="24"
+                    autocomplete="off"
+                    enterkeyhint="done"
+                  />
+                  <div class="row">
+                    <button id="cancelName" type="button">Cancel</button
+                    ><button id="saveName" type="submit">Save name</button>
+                  </div>
+                  <small
+                    >Leave blank to restore the slot number. Names last until
+                    the demo resets.</small
+                  >
+                </form>
                 <div id="list"></div>
               </article>
             </section>
@@ -1036,9 +1199,7 @@
         speed = by("speed"),
         auto = by("auto"),
         left = by("left"),
-        range = by("range"),
         measure = by("measure"),
-        anchor = by("anchor"),
         scrollBox = by("scroll");
       const wide = matchMedia(
         "(orientation:landscape) and (max-height:640px), (min-width:960px) and (orientation:landscape)",
@@ -1081,7 +1242,7 @@
           settings: "Settings",
           connection: "Connection",
           guide: "Help",
-          library: "Saved loops",
+          library: "Loop editor",
         };
       function place() {
         if (wide.matches) by("stage").append(by("speedBox"));
@@ -1091,6 +1252,7 @@
       }
       wide.onchange = place;
       function panel(id, fromHistory = false) {
+        resizing = null;
         if (drag) stop();
         if (opened) positions[opened] = scrollBox.scrollTop;
         if (id === opened) id = "";
@@ -1104,6 +1266,7 @@
         by("expand").hidden = id !== "settings";
         status();
         if (id === "library") library();
+        else by("rename").hidden = true;
         aside.hidden = !id;
         by("controls").inert = !!id;
         by("graph").inert = !!id;
@@ -1157,25 +1320,78 @@
         place();
       };
       document.onkeydown = (e) => {
-        if (e.key === "Escape" && opened) panel("");
+        if (e.key === "Escape" && !by("rename").hidden) finishRename(false);
+        else if (e.key === "Escape" && opened) panel("");
+      };
+      const names = Array(10).fill("");
+      const loopName = (i) => names[i] || "Loop " + number(i);
+      let editing = -1;
+      function editName(i) {
+        editing = i;
+        by("nameLabel").textContent = "Name for loop " + number(i);
+        const field = by("loopName");
+        field.value = names[i];
+        field.placeholder = "Loop " + number(i);
+        by("list").hidden = true;
+        by("rename").hidden = false;
+        scrollBox.scrollTop = 0;
+        field.focus();
+        field.select();
+      }
+      function finishRename(save) {
+        const i = editing;
+        if (save && samples[i]) names[i] = by("loopName").value.trim();
+        by("loopName").blur();
+        library();
+        render();
+        by("edit" + i)?.focus();
+      }
+      by("cancelName").onclick = () => finishRename(false);
+      by("rename").onsubmit = (e) => {
+        e.preventDefault();
+        finishRename(true);
       };
       function library() {
+        editing = -1;
+        by("rename").hidden = true;
         const list = by("list");
+        list.hidden = false;
         list.replaceChildren();
         samples.forEach((s, i) => {
           if (!s) return;
           const row = document.createElement("div");
           row.className = "setting";
-          row.textContent = "Loop " + number(i);
-          const b = document.createElement("button");
-          b.textContent = "Clear";
-          b.disabled = i === slot && playing;
-          b.onclick = () => {
-            if (b.textContent === "Clear") {
-              b.textContent = "Confirm clear";
+          const name = document.createElement("span");
+          name.className = "name";
+          name.textContent = loopName(i);
+          name.title = name.textContent;
+          if (names[i]) {
+            const n = document.createElement("small");
+            n.textContent = number(i);
+            row.append(n);
+          }
+          const edit = document.createElement("button");
+          edit.textContent = "Rename";
+          edit.id = "edit" + i;
+          edit.setAttribute("aria-label", "Rename " + loopName(i));
+          edit.onclick = () => editName(i);
+          const clear = document.createElement("button");
+          clear.textContent = "Clear";
+          clear.dataset.slot = i;
+          clear.setAttribute("aria-label", "Clear " + loopName(i));
+          clear.disabled = i === slot && playing;
+          clear.onclick = () => {
+            if (i === slot && playing) return;
+            if (clear.textContent === "Clear") {
+              clear.textContent = "Confirm";
+              clear.setAttribute(
+                "aria-label",
+                "Confirm clearing " + loopName(i),
+              );
               return;
             }
             samples[i] = null;
+            names[i] = "";
             if (i === slot) {
               slot = samples.findIndex(Boolean);
               paused = false;
@@ -1184,9 +1400,11 @@
             library();
             render();
           };
-          row.append(b);
+          row.append(name, edit, clear);
           list.append(row);
         });
+        if (!samples.some(Boolean))
+          list.textContent = "Draw on the graph to save your first loop.";
       }
       function adjust(input) {
         const v = +input.value;
@@ -1208,18 +1426,80 @@
       }
       left.onchange = () => main.classList.toggle("left", left.checked);
       measure.onchange = status;
+      const limits = { upper: 100, lower: 25 };
+      let resizing = null;
       function updateBand() {
+        const { lower, upper } = limits;
         by("band").textContent =
-          range.value === "100"
-            ? "Full range"
-            : anchor.value + " " + range.value + "%";
+          lower + "–" + upper + "% · " + (upper - lower) + "% span";
+        for (const key of ["upper", "lower"]) {
+          const handle = by(key);
+          handle.setAttribute(
+            "aria-valuemin",
+            key === "upper" ? lower + 50 : 0,
+          );
+          handle.setAttribute(
+            "aria-valuemax",
+            key === "upper" ? 100 : upper - 50,
+          );
+          handle.setAttribute("aria-valuenow", limits[key]);
+          handle.setAttribute("aria-valuetext", limits[key] + "%");
+        }
       }
-      range.oninput = () => {
-        adjust(range);
+      function setLimit(key, value) {
+        const el = by(key);
+        limits[key] = Math.max(
+          +el.getAttribute("aria-valuemin"),
+          Math.min(+el.getAttribute("aria-valuemax"), Math.round(value)),
+        );
         updateBand();
-      };
-      anchor.onchange = updateBand;
+        draw();
+      }
       updateBand();
+      for (const handle of all(".limit")) {
+        const key = handle.id;
+        handle.onpointerdown = (e) => {
+          if (opened || drag || resizing || e.button !== 0) return;
+          e.preventDefault();
+          handle.setPointerCapture(e.pointerId);
+          resizing = {
+            id: e.pointerId,
+            y: e.clientY,
+            value: limits[key],
+            travel: geometry().travel,
+          };
+        };
+        handle.onpointermove = (e) => {
+          if (resizing?.id !== e.pointerId) return;
+          setLimit(
+            key,
+            resizing.value + ((resizing.y - e.clientY) * 100) / resizing.travel,
+          );
+        };
+        handle.onpointerup =
+          handle.onpointercancel =
+          handle.onlostpointercapture =
+            (e) => {
+              if (resizing?.id === e.pointerId) resizing = null;
+            };
+        handle.onkeydown = (e) => {
+          if (opened || drag || resizing) return;
+          const step = e.shiftKey ? 5 : 1,
+            v = limits[key];
+          const next = {
+            ArrowDown: v - step,
+            ArrowLeft: v - step,
+            ArrowUp: v + step,
+            ArrowRight: v + step,
+            Home: 0,
+            End: 100,
+          }[e.key];
+          if (next !== undefined) {
+            e.preventDefault();
+            setLimit(key, next);
+          }
+        };
+      }
       function status() {
         by("state").classList.toggle("recording", !!drag);
         by("feedback").hidden = !connected || !!drag || !measure.checked;
@@ -1250,7 +1530,7 @@
           ? "Recording " + number(drag.i)
           : slot < 0
             ? "New loop"
-            : "Loop " + number(slot);
+            : loopName(slot);
         by("subtitle").textContent = drag
           ? "Lift to play"
           : !connected
@@ -1290,6 +1570,8 @@
         by("fault").disabled = !connected;
       }
       function render() {
+        for (const clear of all("#list [data-slot]"))
+          clear.disabled = playing && +clear.dataset.slot === slot;
         status();
         const slots = by("slots");
         slots.replaceChildren();
@@ -1306,7 +1588,9 @@
                 : "";
           b.setAttribute(
             "aria-label",
-            (s ? "Play loop " : "Empty slot ") + number(i),
+            s
+              ? "Play " + loopName(i) + " in slot " + number(i)
+              : "Empty slot " + number(i),
           );
           b.setAttribute("aria-pressed", String(active));
           b.disabled = !s || !connected || !!drag;
@@ -1330,6 +1614,13 @@
                   .join(" ") +
                 '"/></svg>'
               : '<div style="height:16px"></div>');
+          if (names[i]) {
+            const label = document.createElement("em");
+            label.className = "name";
+            label.textContent = names[i];
+            b.append(label);
+            b.title = number(i) + " · " + names[i];
+          }
           b.onclick = () => play(i);
           slots.append(b);
         });
@@ -1351,7 +1642,6 @@
         shuffle = false;
         mode = "";
         render();
-        if (opened === "library") library();
       }
       by("stop").onclick = stop;
       by("play").onclick = () => {
@@ -1395,11 +1685,10 @@
       function geometry() {
         const w = canvas.clientWidth,
           h = canvas.clientHeight,
-          span = +range.value / 100,
-          travel = Math.max(15, h - 94),
-          top = 47 + (anchor.selectedIndex ? travel * (1 - span) : 0),
-          bottom = top + travel * span;
-        return { w, h, top, bottom, x: left.checked ? 24 : w - 24 };
+          travel = Math.max(26, h - 104),
+          top = 52 + travel * (1 - limits.upper / 100),
+          bottom = 52 + travel * (1 - limits.lower / 100);
+        return { w, h, top, bottom, travel, x: left.checked ? 24 : w - 24 };
       }
       function read(e) {
         const g = geometry();
@@ -1410,7 +1699,8 @@
       }
       canvas.onpointerdown = (e) => {
         const i = samples.indexOf(null);
-        if (i < 0 || !connected || opened || drag || e.button !== 0) return;
+        if (i < 0 || !connected || opened || drag || resizing || e.button !== 0)
+          return;
         stop();
         canvas.setPointerCapture(e.pointerId);
         drag = {
@@ -1440,6 +1730,7 @@
         if (document.hidden) stop();
       };
       window.onresize = () => {
+        resizing = null;
         if (drag) stop();
       };
       const mint = "#64e4ca",
@@ -1467,18 +1758,25 @@
         ctx.clearRect(0, 0, w, h);
         ctx.lineCap = ctx.lineJoin = "round";
         const Y = (v) => bottom - v * (bottom - top),
-          X = (t) => (left.checked ? 46 + t * (w - 62) : w - 46 - t * (w - 62));
-        if (range.value !== "100") {
-          ctx.fillStyle = "#142a3d";
-          ctx.strokeStyle = "#395974";
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.roundRect(5, top - 18, w - 10, bottom - top + 36, 12);
-          ctx.fill();
-          ctx.stroke();
-        }
+          X = (t) => (left.checked ? 56 + t * (w - 72) : w - 56 - t * (w - 72));
+        const frameX = left.checked ? 44 : 6;
+        by("upper").style.top = top - 16 + "px";
+        by("lower").style.top = bottom + 16 + "px";
+        ctx.fillStyle = "#142a3d";
+        ctx.strokeStyle = "#6287b0";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(frameX, top - 16, w - 50, bottom - top + 32, 12);
+        ctx.fill();
+        ctx.stroke();
         for (let i = 0; i < 5; i++) {
-          line(11, Y(i / 4), w - 11, Y(i / 4), i === 2 ? "#38536a" : "#253d51");
+          line(
+            frameX + 4,
+            Y(i / 4),
+            frameX + w - 54,
+            Y(i / 4),
+            i === 2 ? "#38536a" : "#253d51",
+          );
           line(X(i / 4), top, X(i / 4), bottom, "#21394c");
         }
         const points = drag?.values || samples[slot],
