@@ -1,3 +1,4 @@
+import { LoopEase } from "./ease";
 import { enableInstallation } from "./install";
 import { Slowdown } from "./slowdown";
 import { StrokeAnchor } from "./motion";
@@ -29,6 +30,7 @@ const defaults = {
   compensate: true,
   top: true,
   leftHand: false,
+  ease: 250,
   strength: 100,
   reduction: 70,
   floor: 0,
@@ -129,6 +131,7 @@ const bounds: Partial<Record<Key, [number, number]>> = {
   goal: [0, 2],
   range: [50, 100],
   lower: [0, 50],
+  ease: [0, 500],
   strength: [0, 100],
   reduction: [0, 200],
   floor: [0, 20],
@@ -283,6 +286,8 @@ function publish() {
     compensate: settings.compensate,
     auto: settings.auto && !suppressedAuto,
     minimum: settings.floor,
+    ease: settings.ease,
+    pausing: ease.pausing,
     smooth: settings.strength,
     reduce: settings.reduction / 100,
     gap: settings.gap,
@@ -333,6 +338,7 @@ function choose() {
     available.length > 1 ? available.filter((i) => i !== slot) : available;
   return choices[Math.floor(Math.random() * choices.length)];
 }
+const ease = new LoopEase();
 let anchor = new StrokeAnchor();
 function sample(t: number, sourceTime = now(), position = commanded) {
   const elapsed = t - lastTime;
@@ -343,11 +349,11 @@ function sample(t: number, sourceTime = now(), position = commanded) {
     if (now() - downAt >= limitMs) queueMicrotask(() => finishRecording(true));
     y = at(touch, sourceTime - downAt);
   } else if (current) {
-    phase += (elapsed * effective()) / 100;
+    phase += (elapsed * effective() * ease.rate(t)) / 100;
     const duration = processed.at(-1)!.t;
     if (phase >= duration) {
       phase %= duration;
-      if (shuffle) {
+      if (shuffle && !ease.pausing) {
         const i = choose();
         if (slots[i]) {
           slot = i;
@@ -394,6 +400,7 @@ function begin(a: number[], i: number, random: boolean, resume = false) {
   if (!ready || busy || stopping || touch || document.hidden || finishing())
     return;
 
+  ease.begin(0, device?.active ? 0 : settings.ease);
   current = a;
   rememberSlot(i);
   slot = i;
@@ -404,6 +411,7 @@ function begin(a: number[], i: number, random: boolean, resume = false) {
 }
 
 function drop() {
+  ease.begin(0, 0);
   playbackEpoch++;
   slowdown.cancel();
   device?.close();
@@ -421,6 +429,7 @@ function drop() {
   update();
 }
 async function stop(disconnect = false, message = "") {
+  ease.begin(0, 0);
   playbackEpoch++;
   dragging = false;
   const d = device;
@@ -609,6 +618,7 @@ const controls: Record<string, Key> = {
   delay: "timer",
   goal: "goal",
   left: "leftHand",
+  ease: "ease",
   smooth: "strength",
   reduce: "reduction",
   minimum: "floor",
@@ -629,7 +639,11 @@ function dispatch(action: string, args: unknown[], epoch: string) {
     void stop(true);
     return;
   }
-  if (busy) return;
+  if (
+    busy ||
+    (ease.pausing && action !== "speedEnd" && action !== "simulation")
+  )
+    return;
   if (action === "simulation") {
     void toggleSimulation();
     return;
@@ -766,6 +780,11 @@ function dispatch(action: string, args: unknown[], epoch: string) {
     case "slot":
       if (slots[i]) begin(slots[i], i, false);
       break;
+    case "pause":
+      if (!current || !device.active || finishing()) return;
+      if (frozen || !settings.ease) void stop();
+      else ease.pause(lastTime, settings.ease);
+      break;
     case "play":
       play();
       break;
@@ -800,6 +819,7 @@ function finishRecording(atLimit: boolean) {
       atLimit ? limitMs : Math.min(limitMs, now() - downAt),
     );
     touch = null;
+    ease.begin(lastTime, settings.ease);
     phase = 0;
     slot = slots.indexOf(null);
     if (slot >= 0) {
@@ -852,6 +872,15 @@ function frame(t: number) {
     if (device instanceof Simulator && !frozen && device.active)
       device.advance(Math.min(500, t - lastFrame));
     lastFrame = t;
+    if (ease.pausing && device?.active) {
+      const elapsed =
+        device instanceof Simulator
+          ? device.elapsed
+          : device.origin
+            ? now() - device.origin
+            : 0;
+      if (ease.complete(elapsed)) void stop();
+    }
     if (touch) {
       if (now() - downAt >= limitMs) finishRecording(true);
     }

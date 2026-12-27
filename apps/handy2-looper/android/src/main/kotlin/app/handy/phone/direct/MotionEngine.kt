@@ -5,6 +5,13 @@ import java.util.ArrayList
 import java.util.function.Supplier
 
 class MotionEngine {
+    val ease = LoopEase()
+    @Volatile var easeMs = 0
+
+    @Synchronized fun pauseLoop() {
+        if (loop != null) ease.pause(lastOutput, easeMs)
+    }
+
     data class Point(val t: Int, val position: Double)
 
     data class LoopChoice(val original: List<Point>, val smoothed: List<Point>)
@@ -55,6 +62,7 @@ class MotionEngine {
         position = initial
         velocity = 0.0
         frameVelocity = 0.0
+        ease.begin(0, 0)
         loop = null
         originalLoop = null
         playbackSource = null
@@ -76,6 +84,7 @@ class MotionEngine {
         if (!touching) {
             recording.clear()
             recordStart = now
+            ease.begin(0, 0)
             loop = null
             originalLoop = null
             playbackSource = null
@@ -200,7 +209,8 @@ class MotionEngine {
         val start: Double = interpolate(playback, phase / 100.0)
         val nextPhase: Long = (phase + 20L * effectiveSpeedPercent()) % period
         var next: Double = interpolate(playback, nextPhase / 100.0)
-        val outgoing: Double = (next - start) / 0.02
+        val starting = loop == null && easeMs > 0
+        val outgoing: Double = if (starting) 0.0 else (next - start) / 0.02
         val duration: Int = adaptiveDuration(position, frameVelocity, start, outgoing)
         val join: List<Point> = bridge(position, frameVelocity, start, outgoing, duration)
         loop = checked
@@ -212,6 +222,7 @@ class MotionEngine {
         transition = join
         transitionStart = lastOutput
         loopStart = lastOutput + join.get(join.size - 1).t
+        if (starting) ease.begin(loopStart, easeMs)
         loopPhase = phase
         loopStartPhase = phase
         recording.clear()
@@ -376,8 +387,8 @@ class MotionEngine {
         } else if (loop != null) {
             transition = null
             val period: Long = (checkNotNull(loop).last().t).toLong() * 100
-            loopPhase += 20L * effectiveSpeedPercent()
-            if (randomNext != null && loopPhase >= period) {
+            loopPhase += kotlin.math.round(20 * effectiveSpeedPercent() * ease.rate(t)).toLong()
+            if (!ease.pausing && randomNext != null && loopPhase >= period) {
                 val next = randomNext?.get()
                 if (next != null) {
                     playLoop(next.original, next.smoothed)

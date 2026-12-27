@@ -367,6 +367,16 @@ class ControlService : Service() {
         return motion.loopSpeedPercent()
     }
 
+    var easeMs: Int
+        get() = motion.easeMs
+        set(value) { motion.easeMs = value }
+    val pausing get() = motion.ease.pausing && !stopping
+
+    @Synchronized fun pauseLoop() {
+        if (!playbackActive() || motion.touching()) return
+        if (easeMs == 0) stopMotion() else motion.pauseLoop()
+    }
+
     fun playbackActive(): Boolean {
         return armed && !stopping && motion.active()
     }
@@ -1269,6 +1279,10 @@ class ControlService : Service() {
                         autoPrepare = true
                     }
                 }
+                return
+            }
+            if (playing && motion.ease.complete((SystemClock.elapsedRealtime() - playBase).toInt())) {
+                stopMotion()
                 return
             }
             advanceSpeedRamp()

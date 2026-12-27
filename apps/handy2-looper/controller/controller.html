@@ -1022,6 +1022,11 @@
               </details>
               <details>
                 <summary>Advanced</summary>
+                <label class="setting stack"
+                  ><span class="between">Loop easing<output></output></span
+                  ><input id="ease" type="range" min="0" max="500" step="50" value="250" data-unit=" ms"
+                /></label>
+                <article><p>Play and Resume ease in. Pause eases out. Set zero for immediate changes. Stop always requests an immediate stop.</p></article>
                 <article>
                   <p>
                     Longer intervals can delay changes. Script speed and jitter
@@ -1066,7 +1071,7 @@
                 <p>
                   Touching the graph can start movement immediately. Drag
                   vertically and lift to loop. Tap a saved waveform or Shuffle
-                  to start. Stop discards an active drag or pauses playback. A
+                  to start. Pause slows the loop to a stop. Adjust Loop easing in Advanced. Stop skips easing and discards an active drag or pauses playback. A
                   Bluetooth fault can prevent Stop reaching the device. Confirm
                   standstill and use the physical button if needed.
                 </p>
@@ -1231,7 +1236,9 @@
       // Keep the original press outside those DOM nodes so a stale click stays stale.
       const presses = new Map();
       function command(button, action, key = button.id) {
-        const remember = () => presses.set(key, state.session);
+        // Never turn a held Pause into Resume if playback ends before release.
+        const token = () => key === "play" ? state.session + "/" + playing : state.session;
+        const remember = () => presses.set(key, token());
         button.addEventListener("pointerdown", remember);
         button.addEventListener("keydown", (e) => {
           if (!e.repeat) remember();
@@ -1240,7 +1247,7 @@
           const epoch = presses.get(key);
           presses.delete(key);
           if (
-            (epoch === undefined || epoch === state.session) &&
+            (epoch === undefined || epoch === token()) &&
             !blocked &&
             !drag &&
             !resizing &&
@@ -1529,7 +1536,7 @@
               ? " → " + (state.effective / 100).toFixed(2) + "×" : "");
         else
           input.parentElement.querySelector("output").textContent =
-            v + (input.dataset.unit || "%");
+            input.id === "ease" && !v ? "Off" : v + (input.dataset.unit || "%");
       }
       for (const input of all("input[type=range]")) {
         input.oninput = () => adjust(input);
@@ -1628,7 +1635,7 @@
       }
       function allowed() {
         return (
-          !blocked &&
+          !blocked && !state.pausing &&
           state.ready &&
           ["Ready", "Playing", "Paused"].includes(state.phase) &&
           state.mode !== "Finishing" &&
@@ -1641,7 +1648,7 @@
           ready = allowed();
         const record = drag || s.recording;
         const current =
-          s.phase === "Playing" && s.mode !== "Idle" ? s.mode : s.phase;
+          s.pausing ? "Pausing" : s.phase === "Playing" && s.mode !== "Idle" ? s.mode : s.phase;
         const phase = (sim ? "SIM · " : "") + current;
         if (by("state").textContent !== phase) by("state").textContent = phase;
         by("state").style.color =
@@ -1728,9 +1735,10 @@
                 : "Drag to record · Lift to loop";
         const play = by("play");
         const label =
-          s.phase === "Paused" ? "Resume" : playing ? "Playing" : "Play";
-        if (play.textContent !== label) play.innerHTML = icon("play") + label;
-        play.disabled = !s.canPlay || blocked || !!record;
+          s.phase === "Paused" ? "Resume" : playing ? (s.pausing ? "Pausing" : "Pause") : "Play";
+        if (play.textContent !== label) play.innerHTML = icon(playing ? "pause" : "play") + label;
+        const canPause = (ready || s.frozen) && !s.pausing && s.mode !== "Finishing";
+        play.disabled = blocked || !!record || !(playing ? canPause : s.canPlay);
         by("stop").disabled =
           !record &&
           !s.active &&
@@ -1748,8 +1756,8 @@
           by(key).classList.toggle("on", !!flag);
           by(key).setAttribute("aria-pressed", String(!!flag));
         }
-        for (const input of [speed, auto])
-          input.disabled = s.mode === "Finishing";
+        for (const input of [speed, auto, by("ease")])
+          input.disabled = !!s.pausing || s.mode === "Finishing";
         by("compensate").disabled = !!record || s.mode === "Finishing";
         by("script").disabled = by("jitter").disabled = !s.editable;
       }
@@ -1786,8 +1794,9 @@
           });
           if (!slotKey && opened === "library" && editing < 0) library();
         }
-        for (const key of ["speed", "minimum", "reduce", "smooth"]) {
+        for (const key of ["speed", "minimum", "reduce", "smooth", "ease"]) {
           const input = by(key);
+          if (s[key] == null) continue;
           if (!input.matches(":active") && Number(input.value) !== s[key]) {
             input.value = s[key];
             adjust(input);
@@ -1806,7 +1815,7 @@
         }
         const key = [
           slot,
-          s.phase,
+          s.phase, s.pausing,
           s.ready,
           s.prepared.join(),
           s.mode,
@@ -1896,7 +1905,7 @@
           slots.append(b);
         });
       }
-      command(by("play"), () => send("play"));
+      command(by("play"), () => send(playing ? "pause" : "play"));
       command(by("shuffle"), () => send("shuffle", !state.shuffle));
       for (const key of ["edge", "finish"])
         command(by(key), () => send(key, state.mode));
@@ -1931,7 +1940,7 @@
         by("gap").add(
           new Option((i < 10 ? 20 * (i + 1) : 200 + (i - 9) * 100) + " ms"),
         );
-      for (const id of ["speed", "smooth", "reduce", "minimum"]) {
+      for (const id of ["speed", "smooth", "reduce", "minimum", "ease"]) {
         by(id).oninput = (e) => {
           adjust(e.target);
           send(

@@ -1,0 +1,19 @@
+# Handy2 Looper
+
+Android · Unreleased
+
+## TL;DR
+
+Tap Pause to slow a loop to a stop. Resume picks up where you left off.
+
+## Features
+
+**Play** and **Resume** gradually bring the loop up to speed. Tap **Pause** to slow down and hold your place. Set **Settings → Advanced → Loop easing** from Off to 500 ms in 50 ms steps. The default is 250 ms. **Stop** skips easing and requests a stop immediately. Bluetooth buffering can delay physical movement or stopping.
+
+## Fixes
+
+None.
+
+## Breaking changes
+
+None. Existing recordings are unchanged.
