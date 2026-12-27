@@ -324,6 +324,7 @@ class MainActivity : Activity() {
                     prefsEdit.remove("name$index").apply()
                 }
             }
+            "tourSeen" -> prefsEdit.putBoolean("tourSeen", true).apply()
             "left" -> prefsEdit.putBoolean("left", enabled).apply()
             "delay", "goal" -> if (index in 0..2) prefsEdit.putInt(action, index).apply()
             "overlay" -> if (sim != null) sim.measured = enabled else s.setOverlay(enabled)
@@ -460,6 +461,7 @@ class MainActivity : Activity() {
             put("effective", sim?.motion?.effectiveSpeedPercent() ?: s.effectiveSpeedPercent())
             put("speed", sim?.motion?.loopSpeedPercent() ?: s.loopSpeedPercent())
             put("auto", sim?.auto?.enabled() ?: s.speedRampEnabled())
+            put("tourSeen", prefs.getBoolean("tourSeen", false))
             put("left", prefs.getBoolean("left", false))
             put("measure", sim?.measured ?: options.overlay)
             put("delay", prefs.getInt("delay", 1))

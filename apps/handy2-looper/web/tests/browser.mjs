@@ -102,6 +102,28 @@ try {
     });
   });
   await page.goto(pathToFileURL("dist/index.html").href);
+  await page.click("#takeTour");
+  await page.click("#tourNext");
+  assert.equal(await page.textContent("#tourTitle"), "Draw a loop");
+  await page.click("#tourBack");
+  for (let i = 1; i <= 9; i++) {
+    assert.equal(await page.textContent("#tourStep"), i + " / 9");
+    await page.click("#tourNext");
+  }
+  assert.equal(await page.isVisible("#tour"), false);
+  assert.deepEqual(
+    await page.evaluate(() => [window.requests, window.calls.length]),
+    [0, 0],
+  );
+  await page.reload();
+  await page.waitForFunction(
+    () => document.querySelector("#state").textContent === "Offline",
+  );
+  assert.equal(await page.isVisible("#tourOffer"), false);
+  await page.click("#help");
+  await page.click("#replayTour");
+  await page.click("#close");
+  await page.waitForTimeout(150);
   for (const width of [320, 360, 390, 412, 1024]) {
     await page.setViewportSize({ width, height: 844 });
     assert.ok(
