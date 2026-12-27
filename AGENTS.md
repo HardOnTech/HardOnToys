@@ -42,6 +42,12 @@ Follow [CONTRIBUTING.md](CONTRIBUTING.md) for testing, privacy and hardware safe
 - Update affected documentation in the same PR as each feature or behavior change. Check repository, app and platform READMEs, user guides, offline help and release notes against the implemented controls and defaults.
 - Refresh affected screenshots, captions and alt text. Verify the rendered result. If a capture needs supervised hardware access, flag the stale image, link a follow-up ticket and state what remains unverified in the PR.
 
+## UI and UX reviews
+
+Use the [repository skills](.agents/README.md) for interface changes. Start with Impeccable for layout critique and UI UX Pro Max for interaction and accessibility research. Prefer the pinned copies when personal versions differ. Preserve one-thumb reach, both handed layouts and immediate access to Stop.
+
+Use Playwright Interactive where supported or the Web project's Playwright scripts otherwise. Use synthetic recordings and simulated Bluetooth for automated interactions. Keep local permissions and hardware safeguards intact. Report which checks ran.
+
 ## Handy2 developer references
 
 - Start Handyverse API work with the manufacturer's [agent documentation index](https://devs.handyfeeling.com/llms.txt). Follow the relevant API's instructions and OpenAPI specification for credentials, identifiers and supported operations.

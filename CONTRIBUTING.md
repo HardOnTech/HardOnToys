@@ -2,6 +2,10 @@
 
 You can help without owning a device. Share a use case, improve a setup instruction, write a test with synthetic data or review a proposed change.
 
+## Reviewing an interface
+
+The [UI and UX skills guide](.agents/README.md) covers the three bundled skills, setup, examples and browser testing fallback. These optional tools work from the checkout. You can also contribute screenshots or usability observations without installing an agent.
+
 ## Share an idea or report a problem
 
 [Search existing issues](https://github.com/HardOnTech/HardOnToys/issues) first. If someone has suggested the same thing, add your use case or a reaction to their thread.
