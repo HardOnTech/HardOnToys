@@ -297,6 +297,41 @@
         font-size: 12px;
         color: #bfd0e1;
       }
+
+      @keyframes loopHold {
+        from { box-shadow: inset 0 0 0 1px #64e4ca44, 0 0 0 transparent; }
+        to { box-shadow: inset 0 0 0 2px var(--a), 0 0 15px #64e4cacc; }
+      }
+      #slots button.holding {
+        animation: loopHold 520ms ease-in forwards;
+        filter: none;
+      }
+      #loopMenu {
+        position: fixed;
+        z-index: 20;
+        width: 172px;
+        padding: 5px;
+        border: 1px solid #456077;
+        background: var(--panel);
+        border-radius: 15px;
+        box-shadow: 0 8px 26px #0009;
+      }
+      #menuTitle {
+        padding: 6px 10px 8px;
+        color: var(--a);
+        font-size: 13px;
+        font-weight: 700;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      #loopMenu button {
+        justify-content: flex-start;
+        width: 100%;
+        gap: 10px;
+      }
+      #loopMenu button:active { background: #24374a; }
+      #quickClear { color: #ff8994; }
       #slots .empty {
         background: transparent;
         box-shadow: inset 0 0 0 1px var(--line);
@@ -1005,8 +1040,8 @@
                 <p>
                   The first free slot stores your loop locally. With all slots
                   full, keep the temporary take by clearing a slot and tapping
-                  +. Recordings stop at 60 seconds. Tap the pencil to rename or
-                  clear a loop.
+                  +. Recordings stop at 60 seconds. Hold a saved loop until it glows to rename or clear it.
+                  You can also use the pencil.
                 </p>
                 <h3>Range and feedback</h3>
                 <p>
@@ -1071,6 +1106,11 @@
         </aside>
       </div>
     </main>
+    <div id="loopMenu" role="dialog" aria-labelledby="menuTitle" hidden>
+      <div id="menuTitle"></div>
+      <button id="quickRename"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l5-1L21 7l-4-4L5 15zM14 6l4 4"/></svg>Rename</button>
+      <button id="quickClear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg><span id="clearLabel">Clear</span></button>
+    </div>
     <script>
       const $ = (s) => document.querySelector(s),
         all = (s) => [...document.querySelectorAll(s)],
@@ -1147,6 +1187,7 @@
         drag = null;
       }
       function stop() {
+        closeMenu();
         blocked = true;
         cancelDrag();
         resizing = null;
@@ -1244,6 +1285,7 @@
       }))
         by(button).onclick = () => panel(id);
       window.onpopstate = (e) => {
+        closeMenu(false);
         if (opened || e.state?.panel) panel(e.state?.panel || "", true);
       };
       by("organize").onclick = () => panel("library");
@@ -1257,12 +1299,113 @@
         place();
       };
       document.onkeydown = (e) => {
+        if (e.key === "Escape" && !menu.hidden) return closeMenu();
         if (e.key === "Escape" && !by("rename").hidden) finishRename(false);
         else if (e.key === "Escape" && opened) panel("");
       };
       const names = Array(10).fill("");
       const loopName = (i) => names[i] || "Loop " + number(i);
       let editing = -1;
+      const menu = by("loopMenu");
+      let holding, menuIndex = -1;
+      function cancelHold(suppress = true) {
+        if (!holding) return;
+        clearTimeout(holding.timer);
+        holding.button.classList.remove("holding");
+        if (suppress) presses.set("slot" + holding.index, null);
+        holding = null;
+      }
+      function closeMenu(back = true) {
+        cancelHold();
+        if (menu.hidden) return;
+        menu.hidden = true;
+        menuIndex = -1;
+        if (back && history.state?.loopMenu) history.back();
+      }
+      function showMenu(button, i) {
+        cancelHold();
+        if (!button.isConnected || button.disabled || !allowed()) return;
+        menuIndex = i;
+        by("menuTitle").textContent = names[i] ? number(i) + " · " + names[i] : loopName(i);
+        by("quickClear").disabled = playing && slot === i;
+        by("clearLabel").textContent = "Clear";
+        menu.hidden = false;
+        const r = button.getBoundingClientRect();
+        const below = r.bottom + 5;
+        const above = r.top - menu.offsetHeight - 5;
+        const stopTop = by("stop").getBoundingClientRect().top;
+        menu.style.top = (below + menu.offsetHeight < stopTop ? below : Math.max(4, above)) + "px";
+        menu.style.left = Math.max(8, Math.min(innerWidth - menu.offsetWidth - 8,
+          r.left + (r.width - menu.offsetWidth) / 2)) + "px";
+        history.pushState({ loopMenu: true }, "", location.href);
+        by("quickRename").focus({preventScroll: true});
+      }
+      function bindHold(button, i) {
+        button.setAttribute("aria-haspopup", "dialog");
+        button.oncontextmenu = e => e.preventDefault();
+        button.onpointerdown = e => {
+          if (!e.isPrimary || e.button !== 0 || button.disabled || !allowed()) return;
+          cancelHold();
+          if (e.isTrusted) button.setPointerCapture(e.pointerId);
+          button.classList.add("holding");
+          holding = {button, index:i, id:e.pointerId, x:e.clientX, y:e.clientY,
+            timer:setTimeout(() => showMenu(button, i), 600)};
+        };
+        button.onpointermove = e => {
+          if (holding?.id === e.pointerId &&
+              Math.hypot(e.clientX - holding.x, e.clientY - holding.y) > 12)
+            cancelHold();
+        };
+        button.onpointerup = e => {
+          if (holding?.id === e.pointerId) cancelHold(false);
+        };
+        button.onpointercancel = button.onlostpointercapture = e => {
+          if (holding?.id === e.pointerId) cancelHold();
+        };
+        button.addEventListener("keydown", e => {
+          if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) {
+            e.preventDefault();
+            if (!e.repeat) showMenu(button, i);
+          }
+        });
+      }
+      by("quickRename").onclick = () => {
+        const i = menuIndex;
+        if (!samples[i]) return;
+        closeMenu(false);
+        history.replaceState({panel:"library"}, "", location.href);
+        panel("library", true);
+        editName(i);
+      };
+      by("quickClear").onclick = () => {
+        const i = menuIndex;
+        if (!samples[i] || (playing && slot === i)) return;
+        if (by("clearLabel").textContent === "Clear") {
+          by("clearLabel").textContent = "Confirm clear";
+          return;
+        }
+        closeMenu();
+        send("clear", i);
+      };
+      // Dismissing over the graph must not start a recording. Stop stays available.
+      for (const type of ["pointerdown", "click"]) {
+        document.addEventListener(type, e => {
+          if (menu.hidden || menu.contains(e.target) || by("stop").contains(e.target)) return;
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          if (type === "pointerdown") presses.delete("slot" + menuIndex);
+          if (type === "click") {
+            if (presses.get("slot" + menuIndex) === null &&
+                by("slots").children[menuIndex]?.contains(e.target)) {
+              presses.delete("slot" + menuIndex);
+              return;
+            }
+            closeMenu();
+          }
+        }, true);
+      }
+      window.addEventListener("blur", () => closeMenu());
+      window.addEventListener("resize", () => closeMenu());
       function editName(i) {
         editing = i;
         by("nameLabel").textContent = "Name for loop " + number(i);
@@ -1508,9 +1651,9 @@
           : !sim && !s.connected
             ? "Connect or try the simulator"
             : playing
-              ? "Tap a waveform to switch"
+              ? "Tap to switch · Hold to edit"
               : samples.some(Boolean)
-                ? "Tap a waveform to play"
+                ? "Tap to play · Hold to edit"
                 : "Record your first loop";
         by("duration").textContent =
           slot >= 0 && samples[slot] && !record
@@ -1611,6 +1754,7 @@
       }
       window.receive = receive;
       function render() {
+        closeMenu();
         for (const clear of all("#list [data-slot]"))
           clear.disabled = playing && +clear.dataset.slot === slot;
         status();
@@ -1666,6 +1810,7 @@
             b.title = number(i) + " · " + names[i];
           }
           command(b, () => send(save ? "save" : "slot", i), "slot" + i);
+          if (s) bindHold(b, i);
           slots.append(b);
         });
       }

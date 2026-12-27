@@ -4,7 +4,7 @@ This experimental APK updates Looper Preview 0.2 alongside the regular controlle
 
 ## Try it offline
 
-Choose **Connect → Try offline simulator**. Drag on the graph and lift to loop. Save a take and use the pencil to rename a saved loop. Stop before leaving the simulator. Simulator recordings and names are temporary.
+Choose **Connect → Try offline simulator**. Drag on the graph and lift to loop. Tap a saved loop to play it. Hold it for 0.6 seconds as the glow builds, then release and choose **Rename** or **Clear**. Confirm before clearing. Stop the active loop before clearing it. The pencil opens the full loop editor. Stop before leaving the simulator. Simulator recordings and names are temporary.
 
 The turquoise slider follows your thumb. Drag either turquoise handle on the opposite edge to move the upper or lower limit. The minimum span is 50%. Left-handed mode mirrors both edges.
 
