@@ -6,6 +6,10 @@ Web · **0.2.0-beta.1** · Experimental for adults
 
 ## First loop
 
+Choose **Take a quick tour** on the empty offline controller or **Skip** to dismiss the invitation. Open **Help → Take the controller tour** to replay it. The nine illustrations use sample gestures without connecting to a device. Opening Help during playback leaves motion running.
+
+<img src="docs/images/tour.png" width="270" alt="Illustrated controller tour with Back and Next controls">
+
 Start in **Connect → Try offline simulator**. Drag on the graph, lift to loop, then tap Stop. Hold the waveform to edit. The pencil next to the title opens all saved loops.
 
 Before using hardware, read [Safety](../docs/SAFETY.md) and [device requirements](../docs/device-requirements.md). Secure the unloaded device, clear its path, keep physical Stop within reach and close other controllers. Review both limits and speed. **Shorter strokes play faster by default.**

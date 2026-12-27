@@ -218,6 +218,14 @@ const bridge = window as unknown as {
   receive: (frame: object) => void;
   Preview: { post: (action: string, json: string, epoch: string) => void };
 };
+const tourKey = "handy2-looper.tour";
+let tourSeen = false;
+try {
+  tourSeen = localStorage.getItem(tourKey) === "seen";
+} catch {
+  // The tour also works when storage is disabled.
+}
+
 function publish() {
   const d = device,
     active = !!d?.active;
@@ -278,6 +286,7 @@ function publish() {
     feedback: trace(d?.measured),
     low: settings.lower,
     high: settings.lower + settings.range,
+    tourSeen,
     left: settings.leftHand,
     delay: settings.timer,
     goal: settings.goal,
@@ -668,6 +677,15 @@ function dispatch(action: string, args: unknown[], epoch: string) {
   }
   if (action === "connect") {
     if (!device) void connect();
+    return;
+  }
+  if (action === "tourSeen") {
+    tourSeen = true;
+    try {
+      localStorage.setItem(tourKey, "seen");
+    } catch {
+      // Remember the choice for this tab only.
+    }
     return;
   }
   if (action === "rename" || action === "clear") {

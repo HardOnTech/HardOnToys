@@ -556,6 +556,31 @@
         font-size: 19px;
         letter-spacing: -0.4px;
       }
+      #tourOffer { gap: 8px; align-items: center; display: flex; width: 100%; }
+      #tourOffer button:first-child, #tourNext {
+        flex: 1;
+        background: var(--a);
+        color: #092e2c;
+      }
+      #tourArt {
+        display: block;
+        width: 100%;
+        height: clamp(54px, 11dvh, 108px);
+        background: #111f30;
+        border-radius: 12px;
+        color: var(--a);
+      }
+      #tourText { margin: 0; }
+      #tourStep { color: var(--a); font-size: 13px; }
+      #tour h3 { margin: 0; }
+      #tour .row button { min-width: 76px; }
+      @media (prefers-reduced-motion: no-preference) {
+        #tourArt path { animation: traceTour 1.2s ease-out; }
+        @keyframes traceTour {
+          from { stroke-dasharray: 1; stroke-dashoffset: 1; }
+          to { stroke-dasharray: 1; stroke-dashoffset: 0; }
+        }
+      }
       #panelTitle {
         padding: 5px 0;
       }
@@ -850,6 +875,10 @@
       <div id="notice" role="alert" hidden></div>
       <div id="stage">
         <div id="controls">
+          <div id="tourOffer" hidden>
+            <button id="takeTour">Take a quick tour</button>
+            <button id="skipTour">Skip</button>
+          </div>
           <div id="now">
             <div>
               <h1 id="title"></h1>
@@ -1024,7 +1053,17 @@
                 /></label>
               </details>
             </section>
+            <section id="tour" hidden>
+              <article aria-live="polite" aria-atomic="true">
+                <div class="between"><h3 id="tourTitle"></h3><span id="tourStep"></span></div>
+                <svg id="tourArt" viewBox="0 0 280 84" aria-hidden="true" fill="none"
+                  stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></svg>
+                <p id="tourText"></p>
+              </article>
+              <div class="row"><button id="tourBack">Back</button><button id="tourNext">Next</button></div>
+            </section>
             <section id="guide">
+              <button id="replayTour">Take the controller tour</button>
               <article>
                 <h3>Before you connect</h3>
                 <small>Handy2 Looper · APP_VERSION</small>
@@ -1227,8 +1266,51 @@
           settings: "Settings",
           connection: "Connection",
           guide: "Help",
+          tour: "Controller tour",
           library: "Loop editor",
         };
+      // These illustrations never send movement commands or read saved recordings.
+      const lessons = [
+        ["Start offline", "Choose Connect → Try offline simulator. Draw and experiment without Bluetooth. Exit sim discards practice loops and restores your library.", "M80 17H200V67H80ZM108 42H119L126 27L139 57L150 34L157 42H172"],
+        ["Draw a loop", "Drag vertically in the graph. The turquoise line shows your targets. Lift to repeat the motion or press Stop while dragging to discard it.", "M24 49C54 49 52 13 83 13S117 70 147 70S177 28 207 28H229M250 13V71M243 39H257V51H243Z"],
+        ["Save and edit", "The first free slot stores your loop. Tap a waveform to play. Hold it to rename or clear, even offline. Open the pencil for all ten slots. If full, clear a slot and tap + to save a temporary take.", "M34 14H94V70H34ZM44 44Q53 18 64 44T84 44M111 14H171V70H111ZM129 42H153M141 30V54M193 65L198 49L232 15L243 26L209 60Z"],
+        ["Set the stroke", "While disconnected, drag the two handles opposite the thumb slider to set the limits. The frame shows the requested range. Switch hands in Settings to mirror the controls.", "M45 18H73M45 66H73M85 18H207V66H85ZM226 7V77M217 32H235V52H217Z"],
+        ["Adjust speed", "Drag Loop speed or let Auto increase it. Shorter strokes speed up by default. Change compensation in Playback. Check the adjusted speed before connecting.", "M35 42H245M163 42a12 12 0 1 1-24 0a12 12 0 1 1 24 0M192 17L201 25L192 33M211 17L220 25L211 33"],
+        ["Mix and slow", "Shuffle switches saved loops. Edging waits and slows toward your chosen target. Restore returns to the previous speed. Finish winds down. Set the delay and target in Playback.", "M35 24H75C115 24 105 60 145 60H183M173 50L183 60L173 70M35 60H75C115 60 105 24 145 24H183M173 14L183 24L173 34M220 15V70M220 15H249L240 27L249 39H220"],
+        ["Stop and resume", "Locate Stop before playback. Stop holds your place. Resume continues the loop. Bluetooth delays can keep the device moving. Confirm standstill and use the physical Stop if needed.", "M72 18H120V66H72ZM171 18L212 42L171 66Z"],
+        ["Fine-tune motion", "Advanced settings control smoothing, point reduction and command spacing. Longer intervals can delay changes. Leave device options unchanged while learning. Use Simulator tools to practise with examples, delayed feedback and faults.", "M50 20H230M50 42H230M50 64H230M95 13V27M188 35V49M132 57V71"],
+        ["Connect safely", "Secure the unloaded device, clear its path and keep physical Stop within reach. Close other controllers. Connect and wait for Ready. Check battery and motor temperature. Stop, confirm standstill and disconnect before leaving.", "M140 8L175 19V37Q175 61 140 76Q105 61 105 37V19ZM123 40L136 53L158 29"],
+      ];
+      let lesson = 0;
+      function showLesson(i) {
+        lesson = i;
+        const [title, text, drawing] = lessons[i];
+        by("tourTitle").textContent = title;
+        by("tourText").textContent = text;
+        by("tourStep").textContent = (i + 1) + " / " + lessons.length;
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", drawing);
+        path.setAttribute("pathLength", "1");
+        by("tourArt").replaceChildren(path);
+        by("tourBack").disabled = !i;
+        by("tourNext").textContent = i === lessons.length - 1 ? "Done" : "Next";
+        scrollBox.scrollTop = 0;
+      }
+      by("skipTour").onclick = () => {
+        send("tourSeen");
+        by("help").focus();
+      };
+      by("takeTour").onclick = by("replayTour").onclick = () => {
+        if (!by("tourOffer").hidden) send("tourSeen");
+        positions.tour = 0;
+        panel("tour");
+        showLesson(0);
+      };
+      by("tourBack").onclick = () => showLesson(lesson - 1);
+      by("tourNext").onclick = () => {
+        if (lesson === lessons.length - 1) panel("");
+        else showLesson(lesson + 1);
+      };
       function place() {
         if (wide.matches) by("stage").append(by("speedBox"));
         else by("controls").insertBefore(by("speedBox"), by("slots"));
@@ -1275,6 +1357,7 @@
               settings: "options",
               connection: "device",
               guide: "help",
+              tour: "help",
               library: "manage",
             }[id],
           );
@@ -1610,6 +1693,10 @@
         const s = state,
           sim = s.sim,
           ready = allowed();
+        const offer = s.tourSeen === false && s.phase === "Offline" && !s.connected &&
+          !s.sim && !s.alert && !samples.some(Boolean);
+        by("tourOffer").hidden = !offer;
+        by("now").hidden = offer;
         const record = drag || s.recording;
         const current =
           s.pausing ? "Pausing" : s.phase === "Playing" && s.mode !== "Idle" ? s.mode : s.phase;

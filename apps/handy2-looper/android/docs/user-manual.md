@@ -2,6 +2,10 @@
 
 ## Before you start
 
+Choose **Take a quick tour** on the empty offline controller or **Skip** to dismiss the invitation. Open **Help → Take the controller tour** to replay it. The nine illustrations use sample gestures without connecting to a device. Opening Help during playback leaves motion running.
+
+<img src="images/tour.png" width="270" alt="Illustrated controller tour with Back and Next controls">
+
 Experimental software for adults. Secure an unloaded Handy2, clear its full travel and keep the physical Stop button within reach. Use one controller at a time. Never leave it running unattended. Touching the graph, playing a loop or choosing Shuffle can start movement immediately. Check speed and range before connecting, especially after updating.
 
 ## Connect your device

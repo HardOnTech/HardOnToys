@@ -4,6 +4,8 @@
 
 Draw vertically with either thumb and lift to loop. Tap a waveform to play. Hold for Rename and Clear. When offline, pencil icons mark editable loops and a tap opens the menu. Both apps store up to ten loops locally, in separate libraries.
 
+Choose **Take a quick tour** on the empty offline controller or **Skip** to dismiss the invitation. Open **Help → Take the controller tour** to replay it. The nine illustrations use sample gestures without connecting to a device. Opening Help during playback leaves motion running.
+
 Shorter strokes play faster by default, up to 2×. Stop and disconnect before adjusting the range or changing this option in Settings → Playback.
 
 Read the [safety guide](docs/SAFETY.md) and [device requirements](docs/device-requirements.md) before connecting. Keep the physical Stop accessible. The full graph can start movement. Opening help leaves playback running.

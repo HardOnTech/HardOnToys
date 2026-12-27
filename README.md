@@ -1,6 +1,6 @@
 # HardOnToys
 
-Independent, open-source apps for adults who use connected devices. Each app includes its own setup instructions, safety guide and tests.
+Independent, open-source apps for adults who use connected devices. Each app includes its own setup instructions, safety guide and tests. Handy2 Looper also offers an illustrated tour from Help.
 
 ## Available apps
 

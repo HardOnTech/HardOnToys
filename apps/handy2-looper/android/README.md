@@ -19,6 +19,10 @@ You’ll need Android 8 or later, Bluetooth Low Energy and a Handy2. We tested t
 
 ### Your first loop
 
+Choose **Take a quick tour** on the empty offline controller or **Skip** to dismiss the invitation. Open **Help → Take the controller tour** to replay it. The nine illustrations use sample gestures without connecting to a device. Opening Help during playback leaves motion running.
+
+<img src="docs/images/tour.png" width="270" alt="Illustrated controller tour with Back and Next controls">
+
 1. Open **Connect → Try offline simulator**. Drag on the graph, lift to loop, then tap Stop. Hold the waveform to rename or clear it. Exit sim discards simulator data.
 2. Before connecting, read the [device requirements](../docs/device-requirements.md). Secure the unloaded Handy2, clear its path, keep physical Stop nearby and close other controllers.
 3. Choose FW4 BLE on the device. Tap **Connect → Scan for Handy2**. Allow Nearby devices and notifications when prompted. Earlier Android versions may require location permission for scanning. Choose your device and wait for Ready.
