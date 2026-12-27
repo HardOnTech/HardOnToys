@@ -195,14 +195,14 @@ try {
   await ease.press("End");
   assert.equal(await ease.inputValue(), "500");
   await click("close");
-  await click("play");
+  await click("stop");
   await state("SIM · Pausing");
   await state("SIM · Paused");
   await click("play");
   await state("SIM · Playing");
-  await click("play");
-  await state("SIM · Pausing");
   await click("stop");
+  await state("SIM · Pausing");
+  await click("stopNow");
   await state("SIM · Paused");
   await click("play");
   await state("SIM · Playing");
@@ -383,6 +383,7 @@ try {
   await page.waitForFunction(() => window.calls.includes(863));
   assert.ok(await page.locator("#slots .selected > svg").isVisible());
   await page.click("#stop");
+  await state("Pausing");
   await state("Paused");
   // Jump only the recording clock, leaving the virtual device and event loop running.
   await page.reload();

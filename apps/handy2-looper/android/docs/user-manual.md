@@ -18,7 +18,7 @@ Choose **Connect → Try offline simulator**. No Bluetooth is used. Draw your ow
 
 ## Playback controls
 
-**Play** and **Resume** gradually bring the loop up to speed. Tap **Pause** to slow down and hold your place. Set **Settings → Advanced → Loop easing** from Off to 500 ms in 50 ms steps. The default is 250 ms. **Stop** skips easing and requests a stop immediately. Bluetooth buffering can delay physical movement or stopping.
+**Play** and **Resume** gradually bring the loop up to speed. Tap **Stop** to slow down and hold your place. Set **Settings → Advanced → Loop easing** from Off to 500 ms in 50 ms steps. The default is 250 ms. **Stop now** or a second tap on **Stop** skips easing and requests a stop immediately. Bluetooth buffering can delay physical movement or stopping.
 
 - **Play** starts the selected or first saved loop. **Resume** continues paused playback. Tap a different waveform to switch loops.
 - **Stop** discards a drag or pauses playback. Check the physical device. A lost connection can prevent a Stop command from arriving.

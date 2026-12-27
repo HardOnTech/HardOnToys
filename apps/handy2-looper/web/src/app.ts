@@ -629,6 +629,24 @@ const controls: Record<string, Key> = {
   compensate: "compensate",
 };
 function dispatch(action: string, args: unknown[], epoch: string) {
+  if (action === "pause") {
+    if (
+      epoch !== String(playbackEpoch) ||
+      !current ||
+      !device?.active ||
+      touch ||
+      busy ||
+      stopping ||
+      document.hidden ||
+      finishing() ||
+      frozen ||
+      !settings.ease ||
+      ease.pausing
+    )
+      void stop();
+    else ease.pause(lastTime, settings.ease);
+    return;
+  }
   if (action === "stop") {
     void stop();
     return;
@@ -779,11 +797,6 @@ function dispatch(action: string, args: unknown[], epoch: string) {
       break;
     case "slot":
       if (slots[i]) begin(slots[i], i, false);
-      break;
-    case "pause":
-      if (!current || !device.active || finishing()) return;
-      if (frozen || !settings.ease) void stop();
-      else ease.pause(lastTime, settings.ease);
       break;
     case "play":
       play();

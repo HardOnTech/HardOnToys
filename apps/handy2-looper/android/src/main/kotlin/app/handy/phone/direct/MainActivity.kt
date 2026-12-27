@@ -213,7 +213,8 @@ class MainActivity : Activity() {
             main.post handle@{
                 val s = control ?: return@handle
                 if (!visible || isDestroyed) return@handle
-                if (action == "stop") {
+                if (action == "stop" || (action == "pause" &&
+                        (expected != epoch(s) || SystemClock.elapsedRealtime() - sent > 500))) {
                     stop()
                     return@handle
                 }
@@ -246,6 +247,14 @@ class MainActivity : Activity() {
         val index = d.optInt(0, -1)
         val enabled = d.optBoolean(0)
         val prefsEdit = prefs.edit()
+        if (action == "pause") {
+            val pausing = sim?.motion?.ease?.pausing ?: s.pausing
+            if (pausing || recording || !playing || mode == Slowdown.Mode.Finishing) stop()
+            else if (sim == null) s.pauseLoop()
+            else if (sim.frozen || sim.motion.easeMs == 0) stop()
+            else sim.motion.pauseLoop()
+            return
+        }
         if ((sim?.motion?.ease?.pausing ?: s.pausing) &&
             action !in listOf("disconnect", "simulation", "speedEnd")) return
         when (action) {
@@ -360,11 +369,6 @@ class MainActivity : Activity() {
                     s.easeMs = index
                     prefsEdit.putInt("easeMs", index).apply()
                 }
-            }
-            "pause" -> if (playing && !recording && mode != Slowdown.Mode.Finishing) {
-                if (sim == null) s.pauseLoop()
-                else if (sim.frozen || sim.motion.easeMs == 0) sim.stop()
-                else sim.motion.pauseLoop()
             }
             "smooth" -> if (index in 0..100) {
                 if (sim != null) sim.motion.setSmoothingPercent(index).also { simSmoothing = index } else s.setSmoothingStrength(index)

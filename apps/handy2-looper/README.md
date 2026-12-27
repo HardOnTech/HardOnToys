@@ -10,11 +10,11 @@ Read the [safety guide](docs/SAFETY.md) and [device requirements](docs/device-re
 
 ## Compare platforms
 
-**Play** and **Resume** gradually bring the loop up to speed. Tap **Pause** to slow down and hold your place. Set **Settings → Advanced → Loop easing** from Off to 500 ms in 50 ms steps. The default is 250 ms. **Stop** skips easing and requests a stop immediately. Bluetooth buffering can delay physical movement or stopping.
+**Play** and **Resume** gradually bring the loop up to speed. Tap **Stop** to slow down and hold your place. Set **Settings → Advanced → Loop easing** from Off to 500 ms in 50 ms steps. The default is 250 ms. **Stop now** or a second tap on **Stop** skips easing and requests a stop immediately. Bluetooth buffering can delay physical movement or stopping.
 
 | Feature | [Android](android/README.md) | [Web](web/README.md) |
 | --- | --- | --- |
-| Preview | <img src="android/docs/images/controller.png" width="208" alt="Android playback with Pause, Stop and two range handles"> | <img src="web/docs/images/playing.png" width="208" alt="Web simulator with the target path and separate Pause and Stop controls"> |
+| Preview | <img src="android/docs/images/controller.png" width="208" alt="Android playback with Stop, Stop now and two range handles"> | <img src="web/docs/images/playing.png" width="208" alt="Web simulator with the target path and separate Stop and Stop now controls"> |
 | Getting started | [APK and updates](android/README.md#install-on-your-android-phone) · [First loop](android/README.md#your-first-loop) | [Build and open](web/README.md#build-and-test) · [Browser guide](web/README.md#first-loop) |
 | One-handed use | Either hand, fixed slots above playback | Either hand, fixed slots above playback |
 | Recording and playback | Drag, lift, slots, Shuffle, Play and Stop | Same controls, plus mouse input and Escape to stop |

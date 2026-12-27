@@ -62,6 +62,15 @@ async function test() {
       s.prepared[i] = true;
     }
     await render();
+    s.ease = 250;
+    await render();
+    await p.click("#stop");
+    s.pausing = true;
+    await render();
+    await p.click("#stop");
+    assert.deepEqual(await p.evaluate(() => commands.splice(0)), [["pause"], ["stop"]]);
+    Object.assign(s, { session: "3/0", ease: 0, pausing: false });
+    await render();
     const cdp = await p.context().newCDPSession(p);
     const touch = async (type, x, y) =>
       cdp.send("Input.dispatchTouchEvent", {

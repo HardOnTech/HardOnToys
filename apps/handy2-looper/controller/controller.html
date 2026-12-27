@@ -380,10 +380,16 @@
         border-radius: 10px;
         font-weight: 800;
       }
+      nav #stopNow {
+        border: 1px solid #ff747e;
+        color: #ff9aa1;
+        font-weight: 800;
+      }
       nav #play {
         background: var(--a);
         color: #092e2c;
       }
+      nav #stopNow svg,
       nav #stop svg,
       nav #play svg {
         fill: currentColor;
@@ -886,6 +892,7 @@
           ><button id="edge" data-i="edge">Edging</button
           ><button id="finish" data-i="flag">Finish</button
           ><button id="play"></button
+          ><button id="stopNow" data-i="stop" hidden>Stop now</button
           ><button id="stop" data-i="stop">Stop</button>
         </nav>
         <div id="graph">
@@ -993,7 +1000,7 @@
                   ><span class="between">Loop easing<output></output></span
                   ><input id="ease" type="range" min="0" max="500" step="50" value="250" data-unit=" ms"
                 /></label>
-                <article><p>Play and Resume ease in. Pause eases out. Set zero for immediate changes. Stop always requests an immediate stop.</p></article>
+                <article><p>Play and Resume ease in. Stop eases out. Set zero to turn easing off. Stop now skips the ramp.</p></article>
                 <article>
                   <p>
                     Longer intervals can delay changes. Script speed and jitter
@@ -1038,7 +1045,7 @@
                 <p>
                   Touching the graph can start movement immediately. Drag
                   vertically and lift to loop. Tap a saved waveform or Shuffle
-                  to start. Pause slows the loop to a stop. Adjust Loop easing in Advanced. Stop skips easing and discards an active drag or pauses playback. A
+                  to start. Stop slows the loop and saves your place. Adjust Loop easing in Advanced. Tap Stop now or press Stop again to skip easing. Stop discards an active drag. A
                   Bluetooth fault can prevent Stop reaching the device. Confirm
                   standstill and use the physical button if needed.
                 </p>
@@ -1134,7 +1141,6 @@
         edge: "M3 18V8l6 8 6-12 6 14",
         flag: "M5 22V3m0 1q4-3 8 0t7 0v10q-4 3-8 0t-7 0",
         play: "M5 3 21 12 5 21Z",
-        pause: "M5 4h5v16H5zM14 4h5v16h-5z",
         stop: "M4 4h16v16H4z",
         close: "M6 6l12 12M6 18 18 6",
         down: "M6 9l6 6 6-6",
@@ -1203,7 +1209,7 @@
       // Keep the original press outside those DOM nodes so a stale click stays stale.
       const presses = new Map();
       function command(button, action, key = button.id) {
-        // Never turn a held Pause into Resume if playback ends before release.
+        // Never turn a held Play into Resume if playback ends before release.
         const token = () => key === "play" ? state.session + "/" + playing : state.session;
         const remember = () => presses.set(key, token());
         button.addEventListener("pointerdown", remember);
@@ -1401,7 +1407,7 @@
       // Dismissing over the graph must not start a recording. Stop stays available.
       for (const type of ["pointerdown", "click"]) {
         document.addEventListener(type, e => {
-          if (menu.hidden || menu.contains(e.target) || by("stop").contains(e.target)) return;
+          if (menu.hidden || menu.contains(e.target) || e.target.closest("#stop, #stopNow")) return;
           e.preventDefault();
           e.stopImmediatePropagation();
           if (type === "pointerdown") outsidePress = true;
@@ -1698,11 +1704,11 @@
                 ? ""
                 : "Drag to record · Lift to loop";
         const play = by("play");
-        const label =
-          s.phase === "Paused" ? "Resume" : playing ? (s.pausing ? "Pausing" : "Pause") : "Play";
-        if (play.textContent !== label) play.innerHTML = icon(playing ? "pause" : "play") + label;
-        const canPause = (ready || s.frozen) && !s.pausing && s.mode !== "Finishing";
-        play.disabled = blocked || !!record || !(playing ? canPause : s.canPlay);
+        const label = s.phase === "Paused" ? "Resume" : "Play";
+        if (play.textContent !== label) play.innerHTML = icon("play") + label;
+        play.hidden = playing;
+        play.disabled = playing || blocked || !!record || !s.canPlay;
+        by("stopNow").hidden = !playing;
         by("stop").disabled =
           !record &&
           !s.active &&
@@ -1869,11 +1875,16 @@
           slots.append(b);
         });
       }
-      command(by("play"), () => send(playing ? "pause" : "play"));
+      command(by("play"), () => send("play"));
       command(by("shuffle"), () => send("shuffle", !state.shuffle));
       for (const key of ["edge", "finish"])
         command(by(key), () => send(key, state.mode));
-      by("stop").onclick = stop;
+      by("stopNow").onclick = stop;
+      by("stop").onclick = () => {
+        if (!playing || !allowed() || drag || resizing || !state.ease) return stop();
+        closeMenu();
+        send("pause");
+      };
       for (const id of ["sweep","hold","turn","step","freeze","hot","lost"])
         by(id).onclick = () => { if (state.sim) send(id); };
       by("simDelay").oninput = (e) => {

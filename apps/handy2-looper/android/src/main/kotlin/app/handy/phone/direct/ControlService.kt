@@ -373,8 +373,9 @@ class ControlService : Service() {
     val pausing get() = motion.ease.pausing && !stopping
 
     @Synchronized fun pauseLoop() {
-        if (!playbackActive() || motion.touching()) return
-        if (easeMs == 0) stopMotion() else motion.pauseLoop()
+        if (!playbackActive() || motion.touching() || motion.preparingPlayback() || easeMs == 0) {
+            stopMotion()
+        } else motion.pauseLoop()
     }
 
     fun playbackActive(): Boolean {
