@@ -65,6 +65,10 @@ Builds write to each platform’s own `dist/` directory. [Motion Lab research an
 
 All changes go through pull requests. Documentation, tests and simulator feedback are welcome without hardware.
 
+## Support development
+
+If you enjoy Handy2 Looper, you can [sponsor HardOnTech on GitHub](https://github.com/sponsors/HardOnTech). One-time contributions help fund testing hardware and development. Sponsorship is optional. All features remain free.
+
 ## License and independence
 
 HardOnToys is licensed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`). Third-party components retain their respective licenses.
