@@ -32,6 +32,7 @@ internal class MotionSafety {
     fun initialPosition(
         read: () -> ByteArray,
         cancelled: () -> Boolean,
+        onRejected: (Int, Double) -> Unit = { _, _ -> },
         waitForSample: () -> Unit,
     ): Double? {
         repeat(11) { attempt ->
@@ -41,6 +42,7 @@ internal class MotionSafety {
             try {
                 return Rpc.sliderPosition(response)
             } catch (error: Rpc.InvalidSliderPosition) {
+                onRejected(attempt + 1, error.position)
                 if (attempt == 10) {
                     throw IllegalStateException(
                         "Invalid slider position. Wait for startup to finish and reconnect.",

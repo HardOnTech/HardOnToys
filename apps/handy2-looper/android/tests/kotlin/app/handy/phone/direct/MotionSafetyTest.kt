@@ -85,7 +85,24 @@ class MotionSafetyTest {
     }
 
     @Test
+    fun reportsOnlyRejectedStartupReadingsInOrder() {
+        val readings = listOf(-0.01f, Float.NaN, Float.POSITIVE_INFINITY, 1.02f, 1f).iterator()
+        val rejected = mutableListOf<Pair<Int, Double>>()
+        val result = safety.initialPosition(
+            { sample(readings.next()) },
+            { false },
+            onRejected = { attempt, position -> rejected.add(attempt to position) },
+        ) {}
+        assertEquals(1.0, result)
+        assertEquals(
+            listOf(1 to (-0.01f).toDouble(), 2 to Double.NaN, 3 to Double.POSITIVE_INFINITY, 4 to 1.02f.toDouble()),
+            rejected,
+        )
+    }
+
+    @Test
     fun permanentInvalidPositionIsNeverClamped() {
+        val attempts = mutableListOf<Int>()
         var reads = 0
         assertThrows(IllegalStateException::class.java) {
             safety.initialPosition(
@@ -94,9 +111,11 @@ class MotionSafetyTest {
                     sample(1.02f)
                 },
                 { false },
+                onRejected = { attempt, _ -> attempts.add(attempt) },
             ) {}
         }
         assertEquals(11, reads)
+        assertEquals((1..11).toList(), attempts)
     }
 
     @Test

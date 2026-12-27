@@ -827,6 +827,9 @@ class ControlService : Service() {
                         safety.initialPosition(
                             read = ::readSlider,
                             cancelled = { operation != generation.get() },
+                            onRejected = { attempt, position ->
+                                Log.w("HandyDirect", "Rejected startup slider reading attempt=$attempt position=$position")
+                            },
                             waitForSample = { Thread.sleep(150) },
                         ) ?: return@prepare
                     strokeRange.reset(physical)
