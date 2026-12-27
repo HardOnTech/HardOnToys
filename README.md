@@ -61,9 +61,15 @@ Builds write to each platform’s own `dist/` directory. [Motion Lab research an
 
 ## Contributing
 
-[Share an idea or report a bug](https://github.com/HardOnTech/HardOnToys/issues/new/choose) · [Browse issues](https://github.com/HardOnTech/HardOnToys/issues) · [Contributor guide](CONTRIBUTING.md) · [Privacy and security](SECURITY.md)
+Join [GitHub Discussions](https://github.com/HardOnTech/HardOnToys/discussions) to follow releases or help shape the apps.
+
+- Follow [Announcements](https://github.com/HardOnTech/HardOnToys/discussions/categories/announcements) for release notes and feedback on each version.
+- Share a feature request in [Ideas](https://github.com/HardOnTech/HardOnToys/discussions/categories/ideas) or add your use case to an existing thread.
+- Ask how to get involved in [General](https://github.com/HardOnTech/HardOnToys/discussions/categories/general) or [browse open issues](https://github.com/HardOnTech/HardOnToys/issues).
 
 All changes go through pull requests. Documentation, tests and simulator feedback are welcome without hardware.
+
+[Report a bug](https://github.com/HardOnTech/HardOnToys/issues/new?template=bug.md) · [Contributor guide](CONTRIBUTING.md) · [Privacy and security](SECURITY.md)
 
 ## License and independence
 

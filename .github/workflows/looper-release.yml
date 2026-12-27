@@ -129,6 +129,7 @@ jobs:
     environment: handy2-looper-publish
     permissions:
       contents: write
+      discussions: write
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -156,4 +157,4 @@ jobs:
           [[ $(gh release view "$tag" --json isDraft --jq .isDraft) == true ]]
           gh release upload "$tag" "$apk" "$apk.sha256" LICENSE
           gh release edit "$tag" --target "$COMMIT" --title "Handy2 Looper · Android $VERSION" \
-            --notes-file notes.md --prerelease="$beta" --draft=false
+            --notes-file notes.md --prerelease="$beta" --draft=false --discussion-category "Announcements"

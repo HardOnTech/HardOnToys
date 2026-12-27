@@ -8,9 +8,10 @@ The [UI and UX skills guide](.agents/README.md) covers the three bundled skills,
 
 ## Share an idea or report a problem
 
-[Search existing issues](https://github.com/HardOnTech/HardOnToys/issues) first. If someone has suggested the same thing, add your use case or a reaction to their thread.
+Browse [Discussions](https://github.com/HardOnTech/HardOnToys/discussions) and [search existing issues](https://github.com/HardOnTech/HardOnToys/issues) first. If someone has suggested the same thing, add your use case or a reaction to their thread.
 
-- [Propose an idea](https://github.com/HardOnTech/HardOnToys/issues/new?template=idea.md). Describe what you want to do, what gets in the way and how you would know the change worked. A sketch or an example helps.
+- Share a proposal in [Ideas](https://github.com/HardOnTech/HardOnToys/discussions/categories/ideas). Describe what you want to do, what gets in the way and how you would know the change worked. A sketch or an example helps.
+- Ask how to contribute in [General](https://github.com/HardOnTech/HardOnToys/discussions/categories/general). Link the discussion when a proposal becomes an issue.
 - [Report a bug](https://github.com/HardOnTech/HardOnToys/issues/new?template=bug.md). Include the app version, platform, expected behaviour and what happened. For device issues, include the model, firmware and connection mode if known.
 - For a new vendor or platform, explain which capabilities you need and link any public protocol documentation. Discuss the scope before investing in a large implementation.
 

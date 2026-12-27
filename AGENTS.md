@@ -22,6 +22,8 @@ Follow [CONTRIBUTING.md](CONTRIBUTING.md) for testing, privacy and hardware safe
 
 ## App headings in PRs and release notes
 
+- Start a linked release discussion in Announcements when publishing each approved GitHub Release, including pre-releases. Verify the link after publication. Check for an existing announcement before retrying.
+
 - Tag the exact tested commit for every release using `<app-folder>-<platform>-v<version>` (for example `handy2-looper-android-v1.2.0-beta.1` or `handy2-looper-web-v0.1.0-beta.1`). Git tags cover a repository commit. Use separate tags for independent platform versions, including when both ship from one commit. Never move a published tag. A merge alone must not publish a release.
 
 - Start every PR description and release note with the app’s display name as a level-one heading, such as `# Handy2 Looper`. Reserve level one for app names. Put platform and version information below the heading.
