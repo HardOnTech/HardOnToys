@@ -104,8 +104,7 @@
       .between,
       .inline,
       .telemetry,
-      nav,
-      .legend {
+      nav {
         display: flex;
         align-items: center;
         gap: 8px;
@@ -153,8 +152,7 @@
         color: #c5d1df;
         gap: 16px;
       }
-      .telemetry span,
-      .legend span {
+      .telemetry span {
         display: inline-flex;
         align-items: center;
         gap: 5px;
@@ -400,23 +398,6 @@
         overflow: hidden;
         isolation: isolate;
       }
-      .legend {
-        position: absolute;
-        inset: 10px 12px auto;
-        font-size: 12px;
-        gap: 12px;
-        color: #c7d4e4;
-        pointer-events: none;
-      }
-      .legend i {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: var(--a);
-      }
-      .legend .orange {
-        background: var(--amber);
-      }
       .limit {
         position: absolute;
         display: grid;
@@ -546,11 +527,6 @@
         main:has(#rename:not([hidden])) :is(#controls, #graph, #speedBox) {
           display: none;
         }
-      }
-      #band {
-        color: #b4d7ff;
-        margin-left: auto;
-        font-weight: 650;
       }
       canvas {
         width: 100%;
@@ -766,10 +742,6 @@
         nav button {
           font-size: 11px;
         }
-        .legend {
-          gap: 7px;
-          font-size: 11px;
-        }
         #slots button {
           padding: 4px;
         }
@@ -917,11 +889,6 @@
           ><button id="stop" data-i="stop">Stop</button>
         </nav>
         <div id="graph">
-          <div class="legend">
-            <span><i></i>Target</span
-            ><span id="feedback"><i class="orange"></i>Measured</span
-            ><span id="band"></span>
-          </div>
           <canvas
             role="img"
             aria-label="Drag to record. A connected device can move immediately."
@@ -1546,10 +1513,8 @@
 
       const limits = { upper: 100, lower: 25 };
       let resizing = null;
-      function updateBand() {
+      function updateLimitAccessibility() {
         const { lower, upper } = limits;
-        by("band").textContent =
-          lower + "–" + upper + "% · " + (upper - lower) + "% span";
         for (const key of ["upper", "lower"]) {
           const handle = by(key);
           handle.setAttribute(
@@ -1570,11 +1535,11 @@
           +el.getAttribute("aria-valuemin"),
           Math.min(+el.getAttribute("aria-valuemax"), Math.round(value)),
         );
-        updateBand();
+        updateLimitAccessibility();
         draw();
         send("limits", limits.lower, limits.upper);
       }
-      updateBand();
+      updateLimitAccessibility();
       for (const handle of all(".limit")) {
         const key = handle.id;
         handle.onpointerdown = (e) => {
@@ -1680,7 +1645,6 @@
         }
         by("notice").hidden = !s.alert;
         by("notice").textContent = s.alert || "";
-        by("feedback").hidden = !s.measure;
         by("lab").hidden = !sim;
         if (sim) {
           for (const id of ["sweep","hold","turn","step","freeze","hot","lost"])
@@ -1710,11 +1674,11 @@
         by("subtitle").textContent = record
           ? "Lift to play"
           : !sim && !s.connected
-            ? samples.some(Boolean) ? "Hold to edit · Connect to play" : "Connect or try the simulator"
+            ? samples.some(Boolean) ? "" : "Connect or try the simulator"
             : playing
-              ? "Tap to switch · Hold to edit"
+              ? "Tap to switch"
               : samples.some(Boolean)
-                ? "Tap to play · Hold to edit"
+                ? "Tap to play"
                 : "Record your first loop";
         by("duration").textContent =
           slot >= 0 && samples[slot] && !record
@@ -1731,7 +1695,7 @@
                 ? "Temporary · Clear a slot to save"
                 : "Tap + to save temporary loop"
               : !s.ready
-                ? "Wait for Ready before recording"
+                ? ""
                 : "Drag to record · Lift to loop";
         const play = by("play");
         const label =
@@ -1811,7 +1775,7 @@
         if (!resizing) {
           limits.lower = s.low;
           limits.upper = s.high;
-          updateBand();
+          updateLimitAccessibility();
         }
         const key = [
           slot,
@@ -1954,9 +1918,9 @@
       function geometry() {
         const w = canvas.clientWidth,
           h = canvas.clientHeight,
-          travel = Math.max(26, h - 104),
-          top = 52 + travel * (1 - limits.upper / 100),
-          bottom = 52 + travel * (1 - limits.lower / 100);
+          travel = Math.max(26, h - 82),
+          top = 30 + travel * (1 - limits.upper / 100),
+          bottom = 30 + travel * (1 - limits.lower / 100);
         return { w, h, top, bottom, travel, x: left.checked ? 24 : w - 24 };
       }
       function read(e) {

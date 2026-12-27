@@ -211,6 +211,13 @@ try {
   await state("SIM · Fault");
   await click("device");
   await state("Offline");
+  assert.equal(await page.locator("#graph .legend, #band").count(), 0);
+  assert.equal(await page.textContent("#hint"), "");
+  assert.doesNotMatch(
+    await page.textContent("#subtitle"),
+    /Hold to edit|Connect to play/i,
+  );
+  assert.ok(await page.locator("#upper").getAttribute("aria-valuetext"));
   assert.deepEqual(
     await page.evaluate(() => [window.requests, window.calls.length]),
     [0, 0],
