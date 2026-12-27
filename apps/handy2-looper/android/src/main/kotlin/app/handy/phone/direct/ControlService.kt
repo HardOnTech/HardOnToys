@@ -205,7 +205,7 @@ class ControlService : Service() {
             )
         return Notification.Builder(this, "control")
             .setSmallIcon(android.R.drawable.ic_media_play)
-            .setContentTitle("Handy2 Looper")
+            .setContentTitle(applicationInfo.loadLabel(packageManager))
             .setContentText(displayStatus())
             .setContentIntent(open)
             .setOngoing(true)
@@ -367,6 +367,17 @@ class ControlService : Service() {
         return motion.loopSpeedPercent()
     }
 
+    var easeMs: Int
+        get() = motion.easeMs
+        set(value) { motion.easeMs = value }
+    val pausing get() = motion.ease.pausing && !stopping
+
+    @Synchronized fun pauseLoop() {
+        if (!playbackActive() || motion.touching() || motion.preparingPlayback() || easeMs == 0) {
+            stopMotion()
+        } else motion.pauseLoop()
+    }
+
     fun playbackActive(): Boolean {
         return armed && !stopping && motion.active()
     }
@@ -409,6 +420,29 @@ class ControlService : Service() {
     @Synchronized
     fun smoothingStrength(): Int {
         return smoothingStrength
+    }
+
+    // The preview has two independent endpoints. Change them as one operation
+    // and let StrokeRange ease the offset on the motion worker.
+    @Synchronized
+    internal fun setPreviewLimits(lower: Int, upper: Int): Boolean {
+        if (finishing() || motion.touching() || stopping) return false
+        strokeRange.setLimits(lower, upper)
+        motion.setMinimumSpeed(motion.minimumSpeed(), upper - lower)
+        return true
+    }
+
+    internal fun effectiveSpeedPercent() = motion.effectiveSpeedPercent()
+
+    @Synchronized
+    internal fun setPreviewCompensation(enabled: Boolean): Boolean {
+        if (finishing() || motion.touching() || stopping) return false
+        motion.setStrokeCompensation(enabled)
+        return true
+    }
+
+    internal fun savedLoop(slot: Int): List<MotionEngine.Point>? = synchronized(loops) {
+        if (loops.occupied()[slot]) loops.get(slot) else null
     }
 
     fun strokeRangePercent(): Int {
@@ -804,6 +838,9 @@ class ControlService : Service() {
                         safety.initialPosition(
                             read = ::readSlider,
                             cancelled = { operation != generation.get() },
+                            onRejected = { attempt, position ->
+                                Log.w("HandyDirect", "Rejected startup slider reading attempt=$attempt position=$position")
+                            },
                             waitForSample = { Thread.sleep(150) },
                         ) ?: return@prepare
                     strokeRange.reset(physical)
@@ -1252,6 +1289,10 @@ class ControlService : Service() {
                         autoPrepare = true
                     }
                 }
+                return
+            }
+            if (playing && motion.ease.complete((SystemClock.elapsedRealtime() - playBase).toInt())) {
+                stopMotion()
                 return
             }
             advanceSpeedRamp()

@@ -6,11 +6,13 @@ HardOnTech is an independent open-source project. It is not affiliated with, end
 
 ## Locate Stop before starting
 
-**Avoid switching the stroke anchor (T/B) while connected.** A user reported sudden movement when changing the anchor at reduced range. The software now eases the offset across 100 generated targets. This does not limit total motor speed or cancel earlier queued targets. Physical verification is pending. See [#64](https://github.com/HardOnTech/HardOnToys/issues/64).
+**Stop** deliberately continues playback as the loop slows. The 500 ms maximum applies to the speed ramp. Queued movement, the connection and the motor can add delay. Stop during recording still discards the drag immediately. Use the physical Stop if the app fails to respond.
 
-In portrait, **Stop** is above the graph. In landscape, **Stop** is at the bottom of the button panel, nearest the graph. While reading **?** help, look for **Stop** at the bottom. The entire graph is touch-sensitive, including the former Stop location. A numbered slot or **Shuffle** can start playback immediately. Turning Shuffle off does not pause motion.
+**Stop, confirm standstill and disconnect before dragging the two range handles.** A user reported sudden movement when changing the anchor at reduced range. The software now eases the offset across 100 generated targets. This does not limit total motor speed or cancel earlier queued targets. Physical verification is pending. See [#64](https://github.com/HardOnTech/HardOnToys/issues/64).
 
-Check the saved speed, Auto and stroke range before each use. Auto increases speed only during loop playback. On connection with Auto enabled, playback speed starts at the saved manual speed or 1×, whichever is lower. Turn it off for a fixed speed. Opening settings or help does not stop a loop.
+In portrait, **Stop** is above the graph. In landscape, **Stop** is at the bottom of the button panel, nearest the graph. The Stop button stays available while reading Help. The entire graph is touch-sensitive, including the former Stop location. A numbered slot or **Shuffle** can start playback immediately. Turning Shuffle off does not pause motion.
+
+**Speed up loops for shorter strokes** is on by default. At half range a 1× setting plays at 2×. Review the adjusted speed, Auto and both limits before use. Auto increases speed only during loop playback. On connection with Auto enabled, playback speed starts at the saved manual speed or 1×, whichever is lower. Turn off Auto and stroke compensation for fixed timing. Opening settings or help does not stop a loop.
 
 ## Before running a device
 

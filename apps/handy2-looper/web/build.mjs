@@ -11,13 +11,34 @@ const { outputFiles } = await build({
   minify: true,
   define: { VERSION: JSON.stringify(version) },
 });
-const css = await read("src/style.css");
+
 const icon =
   "data:image/png;base64," +
   (await readFile("icons/icon-192.png")).toString("base64");
-const html = (await read("src/index.html"))
-  .replace("/* STYLE */", () => css)
-  .replace("/* BUNDLE */", () => outputFiles[0].text);
+const html = (await read("../controller/controller.html"))
+  .replace("APP_VERSION", version)
+  .replaceAll("Looper Preview", "Handy2 Looper")
+  .replace("<!-- PLATFORM_SETTINGS -->", await read("src/settings.html"))
+  .replace(
+    "<!-- BACKGROUND -->",
+    "Hiding the page requests Stop. Stop and disconnect before switching apps. Use Web Bluetooth on HTTPS. In Chrome on Android, use the browser menu to install.",
+  )
+  .replace(
+    "default-src 'none';",
+    "default-src 'none'; worker-src 'self'; manifest-src 'self'; connect-src 'self';",
+  )
+  .replace(
+    "</head>",
+    '<meta name="theme-color" content="#0d1521"><link rel="icon" type="image/png" href="LOOPER_ICON"></head>',
+  )
+  .replace(
+    /<header>\s*<b[\s\S]*?Looper<\/b\s*>/,
+    '<header><b class="brand"><img alt="" src="LOOPER_ICON" width="28" height="28">Handy2 Looper</b>',
+  )
+  .replace(
+    "</body>",
+    () => "<script>" + outputFiles[0].text + "</script></body>",
+  );
 if (/<(?:script|img|link)\b[^>]+(?:src|href)=(?!"LOOPER_ICON")/i.test(html))
   throw Error("External asset");
 await mkdir("dist", { recursive: true });

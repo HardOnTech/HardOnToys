@@ -40,6 +40,8 @@ Follow [CONTRIBUTING.md](CONTRIBUTING.md) for testing, privacy and hardware safe
 - Present each product once in the root README with its linked app name as the heading and supported platforms immediately below it. Keep platform availability, setup links, screenshots and known differences current.
 
 - Update affected documentation in the same PR as each feature or behavior change. Check repository, app and platform READMEs, user guides, offline help and release notes against the implemented controls and defaults.
+- Keep measured position traces out of promotional screenshots. Show targets only and reserve measured traces for debugging.
+- For every visual app change, embed screenshots of the updated interface directly in the PR description. Show each affected platform and verify that the images load. Screenshots are optional in release notes.
 - Refresh affected screenshots, captions and alt text. Verify the rendered result. If a capture needs supervised hardware access, flag the stale image, link a follow-up ticket and state what remains unverified in the PR.
 
 ## UI and UX reviews

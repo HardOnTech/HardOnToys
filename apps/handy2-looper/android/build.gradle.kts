@@ -10,7 +10,10 @@ val bundleManual by
         into(manualAssets)
     }
 
+val sideBySide = providers.gradleProperty("looperPreview").isPresent
+if (sideBySide) layout.buildDirectory.set(file("build/preview"))
 android {
+    sourceSets.named("main") { assets.srcDir("../controller") }
     buildFeatures { buildConfig = true }
     sourceSets.named("main") { assets.srcDir(manualAssets) }
     namespace = "app.handy.phone.direct"
@@ -22,8 +25,15 @@ android {
         applicationId = "app.handy.phone.direct"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.2.0-beta.2"
+        versionCode = 6
+        versionName = "1.3.0-beta.1"
+        manifestPlaceholders["controllerLabel"] = if (sideBySide) "Looper Preview" else "Handy2 Looper"
+        manifestPlaceholders["controllerIcon"] = if (sideBySide) "@drawable/preview" else "@mipmap/ic_launcher"
+        if (sideBySide) {
+            applicationId = "app.handy.looper.preview"
+            this.versionCode = 3
+            this.versionName = "0.3.0-preview"
+        }
     }
 
     compileOptions {

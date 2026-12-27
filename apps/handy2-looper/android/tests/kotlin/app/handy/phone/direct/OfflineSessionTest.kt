@@ -4,6 +4,32 @@ import org.junit.Test
 
 class OfflineSessionTest {
     @Test
+    fun earlyPauseAndResume() {
+        val ease = LoopEase()
+        ease.begin(100, 500)
+        check(ease.rate(100) == 0.0 && ease.rate(350) == 0.5)
+        ease.pause(350, 500)
+        check(ease.rate(350) == 0.5 && ease.rate(600) == 0.25)
+        check(!ease.complete(849) && ease.complete(850) && ease.rate(900) == 0.0)
+        ease.begin(900, 0)
+        check(ease.rate(900) == 1.0 && !ease.pausing)
+
+        val lab = OfflineSession()
+        lab.motion.easeMs = 500
+        lab.example(0)
+        repeat(100) { lab.step() }
+        lab.motion.pauseLoop()
+        repeat(20) { lab.step() }
+        check(lab.playing)
+        repeat(6) { lab.step() }
+        check(!lab.playing && lab.canPlay)
+        lab.play()
+        check(lab.playing && !lab.motion.ease.pausing)
+        lab.stop()
+        check(!lab.playing)
+    }
+
+    @Test
     fun controlsFollowPlaybackAndFaults() {
         val lab = OfflineSession()
         check(!lab.canPlay && !lab.canSlow && !lab.canStep)
