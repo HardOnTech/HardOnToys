@@ -1,0 +1,2104 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; frame-src 'none'; form-action 'none'; base-uri 'none'"
+    />
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>Looper Preview</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        color-scheme: dark;
+        --a: #64e4ca;
+        --muted: #a5b5c8;
+        --line: #253347;
+        --panel: #172435;
+        --amber: #ffb574;
+        --bg: #0d1521;
+      }
+      body {
+        margin: 0;
+        background: #060c14;
+        color: #f5f8fc;
+        font:
+          500 14px/1.35 system-ui,
+          sans-serif;
+        display: grid;
+        place-items: center;
+        min-height: 100dvh;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+        accent-color: var(--a);
+        touch-action: manipulation;
+      }
+      button,
+      select {
+        border: 0;
+        background: var(--panel);
+        border-radius: 12px;
+        min-height: 44px;
+        font-weight: 650;
+        padding: 0 10px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+      }
+      button:active {
+        filter: brightness(1.3);
+      }
+      button:disabled {
+        opacity: 0.52;
+        cursor: default;
+      }
+      button:focus-visible,
+      input:focus-visible,
+      summary:focus-visible,
+      select:focus-visible {
+        outline: 2px solid white;
+        outline-offset: -3px;
+      }
+      svg {
+        height: 21px;
+        width: 21px;
+        flex-shrink: 0;
+        vertical-align: middle;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.9;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      main {
+        width: min(100vw, 480px);
+        height: min(100dvh, 940px);
+        overflow: hidden;
+        background: var(--bg);
+        display: flex;
+        flex-direction: column;
+        padding: max(8px, env(safe-area-inset-top))
+          max(12px, env(safe-area-inset-right))
+          max(12px, env(safe-area-inset-bottom))
+          max(12px, env(safe-area-inset-left));
+        --gap: clamp(7px, 1.3dvh, 14px);
+        font-variant-numeric: tabular-nums;
+      }
+      header,
+      .row,
+      .between,
+      .inline,
+      .telemetry,
+      nav,
+      .legend {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .between {
+        justify-content: space-between;
+      }
+      header {
+        gap: 4px;
+      }
+      header b {
+        font-size: 17px;
+        letter-spacing: -0.6px;
+        margin-right: auto;
+      }
+      header b img { vertical-align: middle; margin-right: 6px; }
+      header b svg {
+        color: var(--a);
+        width: 29px;
+        height: 29px;
+        margin-right: 6px;
+      }
+      header button {
+        min-width: 44px;
+        background: transparent;
+        padding: 0;
+      }
+      header button[aria-expanded="true"],
+      button.on {
+        color: var(--a);
+        background: #17383b;
+      }
+      #device {
+        color: var(--a);
+        font-size: 13px;
+        padding: 0 8px;
+      }
+      #device svg {
+        width: 15px;
+      }
+      .telemetry {
+        border-bottom: 1px solid var(--line);
+        font-size: 13px;
+        padding: 7px 3px 12px;
+        color: #c5d1df;
+        gap: 16px;
+      }
+      .telemetry span,
+      .legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .telemetry svg {
+        height: 17px;
+        width: 17px;
+      }
+      .telemetry #state {
+        margin-right: auto;
+        color: var(--a);
+        font-weight: 700;
+      }
+      #stage {
+        min-height: 0;
+        flex: 1;
+        display: grid;
+        grid-template-areas: "controls" "nav" "graph";
+        grid-template-rows: minmax(0, 1fr) clamp(56px, 8.5dvh, 72px) 38%;
+        gap: var(--gap);
+        position: relative;
+      }
+      #controls {
+        grid-area: controls;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-evenly;
+        gap: var(--gap);
+        min-height: 0;
+      }
+      #now {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 3px 2px;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(21px, 3.8dvh, 32px);
+        line-height: 1.1;
+        letter-spacing: -0.9px;
+        font-weight: 670;
+      }
+      small,
+      p,
+      .muted {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      #duration {
+        margin-left: auto;
+        color: var(--muted);
+      }
+      #manage {
+        min-height: 44px;
+        background: transparent;
+        color: var(--muted);
+        padding: 0 5px;
+      }
+      #speedBox {
+        padding: 0 2px;
+      }
+      #speedBox output,
+      .setting output {
+        color: var(--a);
+        font-size: 16px;
+        font-weight: 700;
+      }
+      #speedBox label {
+        font-weight: 650;
+      }
+      input[type="range"] {
+        appearance: none;
+        display: block;
+        height: 44px;
+        width: 100%;
+        margin: 0;
+        background: linear-gradient(
+            to right,
+            var(--a) var(--pct),
+            #35485e var(--pct)
+          )
+          center / 100% 5px no-repeat;
+      }
+      input[type="range"]::-webkit-slider-thumb {
+        appearance: none;
+        width: 29px;
+        height: 29px;
+        border-radius: 11px;
+        background: var(--a)
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Cpath d='M12 11l-4 4 4 4m6-8 4 4-4 4' stroke='%23133942' stroke-width='2' fill='none'/%3E%3C/svg%3E");
+      }
+      input[type="checkbox"] {
+        appearance: none;
+        width: 39px;
+        height: 23px;
+        border-radius: 20px;
+        background: #41516a;
+        margin: 0;
+        padding: 3px;
+        flex-shrink: 0;
+      }
+      input[type="checkbox"]:before {
+        display: block;
+        content: "";
+        height: 17px;
+        width: 17px;
+        background: #fff;
+        border-radius: 100%;
+      }
+      input:checked[type="checkbox"] {
+        background: var(--a);
+      }
+      input:checked[type="checkbox"]:before {
+        margin-left: auto;
+        background: #103238;
+      }
+      label.inline {
+        min-height: 44px;
+      }
+      #slots {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        grid-template-rows: 1fr 1fr;
+        gap: 6px;
+        min-height: 94px;
+        flex: 1;
+        max-height: 160px;
+      }
+      #slots button {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 2px;
+        min-width: 0;
+        padding: 4px 8px;
+        background: #1a293c;
+        font-size: 12px;
+        color: #bfd0e1;
+      }
+
+      @keyframes loopHold {
+        from { box-shadow: inset 0 0 0 1px #64e4ca44, 0 0 0 transparent; }
+        to { box-shadow: inset 0 0 0 2px var(--a), 0 0 15px #64e4cacc; }
+      }
+      #slots button.holding {
+        animation: loopHold 520ms ease-in forwards;
+        filter: none;
+      }
+      #loopMenu {
+        position: fixed;
+        z-index: 20;
+        width: 172px;
+        padding: 5px;
+        border: 1px solid #456077;
+        background: var(--panel);
+        border-radius: 15px;
+        box-shadow: 0 8px 26px #0009;
+      }
+      #menuTitle {
+        padding: 6px 10px 8px;
+        color: var(--a);
+        font-size: 13px;
+        font-weight: 700;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      #loopMenu button {
+        justify-content: flex-start;
+        width: 100%;
+        gap: 10px;
+      }
+      #loopMenu button:active { background: #24374a; }
+      #quickClear { color: #ff8994; }
+      #slots .empty {
+        background: transparent;
+        box-shadow: inset 0 0 0 1px var(--line);
+        color: #92a7bf;
+      }
+      #slots button.selected {
+        box-shadow: inset 0 0 0 1.5px var(--a);
+        color: var(--a);
+        background: #153539;
+      }
+      #slots svg {
+        width: 100%;
+        height: clamp(15px, 2.7dvh, 27px);
+        stroke-width: 1.5;
+      }
+      #slots span {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      #slots span svg {
+        width: 13px;
+        height: 13px;
+      }
+      #slots .editOnly span svg { color: var(--a); }
+      #slots .rec {
+        color: #ff8790;
+        box-shadow: inset 0 0 0 2px;
+      }
+      nav {
+        grid-area: nav;
+        gap: 5px;
+        align-items: stretch;
+      }
+      nav button {
+        flex: 1;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+        padding: 0;
+        font-size: 12px;
+      }
+      nav #stop {
+        background: #ff747e;
+        color: #32101b;
+        flex: 1.14;
+        border-radius: 10px;
+        font-weight: 800;
+      }
+      nav #play {
+        background: var(--a);
+        color: #092e2c;
+      }
+      nav #stop svg,
+      nav #play svg {
+        fill: currentColor;
+        stroke: none;
+      }
+      #graph {
+        grid-area: graph;
+        position: relative;
+        background: #111f30;
+        border-radius: 17px;
+        border: 1px solid #2b3c51;
+        overflow: hidden;
+        isolation: isolate;
+      }
+      .legend {
+        position: absolute;
+        inset: 10px 12px auto;
+        font-size: 12px;
+        gap: 12px;
+        color: #c7d4e4;
+        pointer-events: none;
+      }
+      .legend i {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--a);
+      }
+      .legend .orange {
+        background: var(--amber);
+      }
+      .limit {
+        position: absolute;
+        display: grid;
+        place-items: center;
+        width: 52px;
+        height: 44px;
+        transform: translateY(-50%);
+        cursor: ns-resize;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .limit:before {
+        content: "";
+        width: 36px;
+        height: 17px;
+        border-radius: 7px;
+        background:
+          linear-gradient(#142740 0 0) center 6px/16px 2px no-repeat,
+          linear-gradient(#142740 0 0) center 10px/16px 2px no-repeat,
+          var(--a);
+        box-shadow: 0 2px 3px #08182880;
+      }
+      .limit:focus-visible:before,
+      .limit:active:before {
+        outline: 2px solid white;
+        outline-offset: 2px;
+      }
+      .limit {
+        left: 0;
+      }
+      .left .limit {
+        left: auto;
+        right: 0;
+      }
+      .limit:focus-visible {
+        outline: none;
+      }
+      #now > div,
+      #list .name,
+      #slots .name {
+        min-width: 0;
+      }
+      #title,
+      #list .name,
+      #slots .name {
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      #list .name {
+        flex: 1;
+      }
+      #list .setting {
+        gap: 6px;
+        min-height: 56px;
+      }
+      #list .setting > small {
+        min-width: 20px;
+      }
+      #list .setting button {
+        font-size: 13px;
+      }
+      #list .setting button:first-of-type {
+        color: var(--a);
+      }
+      #list .setting button:last-child {
+        background: transparent;
+        color: #ff9ea6;
+      }
+      #rename {
+        display: grid;
+        gap: 12px;
+        padding: 4px 2px;
+      }
+      #rename input {
+        background: #152538;
+        border: 1px solid #649cb5;
+        min-width: 0;
+        width: 100%;
+        border-radius: 10px;
+        font-size: 16px;
+        min-height: 46px;
+        padding: 0 12px;
+        cursor: text;
+      }
+      #rename .row button {
+        flex: 1;
+      }
+      #saveName {
+        background: var(--a);
+        color: #082c2a;
+      }
+      #slots button:has(.name) {
+        padding: 2px 4px;
+        gap: 0;
+      }
+      #slots button:has(.name) > svg {
+        min-height: 8px;
+        flex-shrink: 1;
+        max-height: 17px;
+      }
+      #slots .name {
+        font-size: 11px;
+        line-height: 14px;
+        flex-shrink: 0;
+        font-style: normal;
+        text-align: left;
+      }
+      #slots span {
+        gap: 3px;
+      }
+      @media (max-height: 500px) {
+        main:has(#rename:not([hidden])) #stage {
+          grid-template-areas: "controls" "nav";
+          grid-template-rows: minmax(0, 1fr) 52px;
+          grid-template-columns: 1fr;
+        }
+        main:has(#rename:not([hidden])) #stage aside {
+          grid-area: controls;
+          margin-bottom: 0;
+        }
+        main:has(#rename:not([hidden])) #stage nav {
+          grid-area: nav;
+          height: 52px;
+        }
+        main:has(#rename:not([hidden])) :is(#controls, #graph, #speedBox) {
+          display: none;
+        }
+      }
+      #band {
+        color: #b4d7ff;
+        margin-left: auto;
+        font-weight: 650;
+      }
+      canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+        touch-action: none;
+      }
+      #hint {
+        position: absolute;
+        bottom: 9px;
+        left: 0;
+        right: 0;
+        text-align: center;
+        color: #b5c7dc;
+        font-size: 12px;
+        pointer-events: none;
+      }
+      aside {
+        grid-area: controls;
+        background: var(--bg);
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        z-index: 2;
+      }
+      aside h2 {
+        font-size: 19px;
+        letter-spacing: -0.4px;
+      }
+      #panelTitle {
+        padding: 5px 0;
+      }
+      #close {
+        background: transparent;
+        color: var(--a);
+      }
+      #scroll {
+        overflow: auto;
+        overscroll-behavior: contain;
+        scrollbar-color: #66839b transparent;
+        padding: 0 3px 10px;
+        flex: 1;
+      }
+      #scroll > section {
+        direction: ltr;
+      }
+      .setting,
+      summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 50px;
+        gap: 8px;
+        border-bottom: 1px solid var(--line);
+        padding: 3px 2px;
+        cursor: pointer;
+      }
+      .setting.stack {
+        display: block;
+        padding: 10px 2px 0;
+      }
+      summary {
+        font-weight: 700;
+        list-style: none;
+      }
+      summary:after {
+        content: "+";
+        color: var(--a);
+        font-size: 20px;
+      }
+      details[open] summary:after {
+        content: "−";
+      }
+      select {
+        min-height: 44px;
+        font-size: 13px;
+        padding: 0 7px;
+      }
+      article {
+        padding: 9px 0;
+        display: grid;
+        gap: 10px;
+      }
+      article p {
+        font-size: 14px;
+        line-height: 1.5;
+      }
+      article h3 {
+        margin: 6px 0 0;
+        font-size: 15px;
+      }
+      #notice {
+        background: #502b2f;
+        color: #ffdce0;
+        padding: 8px;
+        border-radius: 10px;
+        max-height: 15dvh;
+        overflow: auto;
+      }
+      main.left nav {
+        flex-direction: row-reverse;
+      }
+      main.left #scroll {
+        direction: rtl;
+      }
+      main.full aside:not([hidden]) {
+        grid-area: 1/1/-1/-1;
+        margin-bottom: calc(clamp(56px, 8.5dvh, 72px) + var(--gap));
+      }
+      main.full:has(aside:not([hidden])) nav {
+        grid-area: 3/1/4/-1;
+        align-self: end;
+        height: clamp(56px, 8.5dvh, 72px);
+      }
+      main.full:has(aside:not([hidden])) #graph {
+        visibility: hidden;
+      }
+      @media (max-height: 700px) and (orientation: portrait) {
+        main {
+          --gap: 6px;
+        }
+        .telemetry {
+          padding: 2px 2px 7px;
+        }
+        #stage {
+          grid-template-rows: minmax(0, 1fr) 56px 34%;
+        }
+        #now small {
+          display: none;
+        }
+        #now {
+          padding: 0;
+        }
+        #speedBox .between {
+          margin-bottom: -7px;
+        }
+      }
+      @media (max-height: 590px) and (orientation: portrait) {
+        #stage {
+          grid-template-rows: minmax(0, 1fr) 52px minmax(110px, 29%);
+        }
+        #now {
+          display: none;
+        }
+        #controls {
+          overflow: auto;
+        }
+      }
+      @media (orientation: landscape) and (max-height: 640px),
+        (min-width: 960px) and (orientation: landscape) {
+        main {
+          width: min(100vw, 1060px);
+          height: min(100dvh, 630px);
+          display: grid;
+          grid-template-rows: auto minmax(0, 1fr);
+          grid-template-columns: 1fr 1fr;
+          column-gap: 18px;
+          padding-top: max(2px, env(safe-area-inset-top));
+        }
+        header {
+          grid-area: 1/1/2/2;
+        }
+        .telemetry {
+          grid-area: 1/2/2/3;
+          padding: 0;
+          border: 0;
+        }
+        #stage {
+          grid-area: 2/1/3/3;
+          grid-template-columns: 1fr 1fr;
+          grid-template-rows: auto minmax(0, 1fr) clamp(56px, 10dvh, 70px);
+          grid-template-areas: "controls speed" "controls graph" "nav graph";
+          column-gap: 18px;
+        }
+        main.left #stage {
+          grid-template-areas: "speed controls" "graph controls" "graph nav";
+        }
+        #speedBox {
+          grid-area: speed;
+        }
+        #notice {
+          position: absolute;
+          top: 46px;
+          right: 12px;
+          z-index: 4;
+          max-width: 45%;
+          max-height: 19dvh;
+        }
+        #controls {
+          justify-content: center;
+        }
+        #now {
+          padding: 0;
+        }
+        #graph {
+          margin: 0;
+        }
+        #slots {
+          max-height: 220px;
+        }
+      }
+      @media (max-width: 355px),
+        (orientation: landscape) and (max-width: 710px) {
+        header b {
+          font-size: 15px;
+        }
+        header b svg {
+          display: none;
+        }
+        .telemetry {
+          gap: 8px;
+        }
+        nav button {
+          font-size: 11px;
+        }
+        .legend {
+          gap: 7px;
+          font-size: 11px;
+        }
+        #slots button {
+          padding: 4px;
+        }
+        #duration {
+          display: none;
+        }
+      }
+      @media (max-height: 365px) {
+        #now small {
+          display: none;
+        }
+        #stage {
+          --gap: 5px;
+        }
+        #panelTitle {
+          padding: 0;
+        }
+      }
+
+      #expand {
+        min-height: 44px;
+        background: transparent;
+        color: var(--muted);
+        margin-left: auto;
+        font-size: 13px;
+      }
+      #slots button.empty:disabled {
+        opacity: 1;
+        color: #8599b1;
+      }
+      #slots button:disabled.selected {
+        opacity: 0.65;
+      }
+      #slots button:disabled.rec {
+        opacity: 1;
+        background: #39202e;
+      }
+      #slots .rec span {
+        color: #ff979e;
+      }
+      #slots button.rec span:after {
+        content: "";
+        height: 8px;
+        width: 8px;
+        background: currentColor;
+        border-radius: 50%;
+      }
+      #state.recording svg {
+        fill: currentColor;
+        stroke: none;
+        width: 13px;
+      }
+      #state.recording {
+        gap: 7px;
+      }
+      #panelTitle {
+        flex-shrink: 0;
+      }
+      #scroll summary {
+        scroll-margin-block: 4px;
+      }
+      #scroll:focus-visible {
+        outline: 2px solid var(--a);
+        outline-offset: -2px;
+      }
+      @media (max-height: 590px) and (orientation: portrait) {
+        #now {
+          display: flex;
+          position: absolute;
+          top: -50px;
+          visibility: hidden;
+        }
+        #manage {
+          display: none;
+        }
+        #speedBox {
+          padding-top: 2px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <b
+          ><svg viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M3 16A13 13 0 0 1 26 8l2 3m0-5v5h-5" />
+            <path stroke="#48aaff" d="M29 16A13 13 0 0 1 6 24l-2-3m0 5v-5h5" />
+            <g transform="rotate(10 16 16)" stroke="none" fill="#eefaff">
+              <rect x="14" y="6" width="7" height="20" rx="3" />
+              <rect x="10" y="10" width="3" height="12" rx="1" />
+            </g></svg
+          >Looper Preview</b
+        >
+        <button id="device" data-i="down" aria-label="Connection options">
+          Connect
+        </button>
+        <button id="options" data-i="settings" aria-label="Settings"></button
+        ><button id="help" data-i="help" aria-label="Help"></button>
+      </header>
+      <div class="telemetry">
+        <span id="state" role="status"></span
+        ><span id="battery" data-i="battery" hidden>—</span
+        ><span id="temp" data-i="temp" hidden>—</span>
+      </div>
+      <div id="notice" role="alert" hidden></div>
+      <div id="stage">
+        <div id="controls">
+          <div id="now">
+            <div>
+              <h1 id="title"></h1>
+              <small id="subtitle">Tap a loop to play</small>
+            </div>
+            <span id="duration"></span
+            ><button
+              id="manage"
+              data-i="edit"
+              aria-label="Manage saved loops"
+            ></button>
+          </div>
+          <div id="speedBox">
+            <div class="between">
+              <label for="speed">Loop speed</label><output id="rate"></output>
+            </div>
+            <div class="row">
+              <input
+                id="speed"
+                type="range"
+                min="25"
+                max="200"
+                value="100"
+                step="1"
+              /><label class="inline"
+                ><input id="auto" type="checkbox" />Auto</label
+              >
+            </div>
+          </div>
+          <div id="slots" aria-label="Saved loops"></div>
+        </div>
+        <nav aria-label="Playback">
+          <button id="shuffle" data-i="shuffle">Shuffle</button
+          ><button id="edge" data-i="edge">Edging</button
+          ><button id="finish" data-i="flag">Finish</button
+          ><button id="play"></button
+          ><button id="stop" data-i="stop">Stop</button>
+        </nav>
+        <div id="graph">
+          <div class="legend">
+            <span><i></i>Target</span
+            ><span id="feedback"><i class="orange"></i>Measured</span
+            ><span id="band"></span>
+          </div>
+          <canvas
+            role="img"
+            aria-label="Drag to record. A connected device can move immediately."
+          ></canvas>
+          <div
+            class="limit"
+            id="upper"
+            role="slider"
+            aria-label="Upper stroke limit"
+            aria-orientation="vertical"
+            tabindex="0"
+          ></div>
+          <div
+            class="limit"
+            id="lower"
+            role="slider"
+            aria-label="Lower stroke limit"
+            aria-orientation="vertical"
+            tabindex="0"
+          ></div>
+          <div id="hint"></div>
+        </div>
+        <aside hidden>
+          <div class="between" id="panelTitle">
+            <h2></h2>
+            <button id="expand" aria-label="Expand Settings">Expand</button
+            ><button id="close" data-i="close">Close</button>
+          </div>
+          <div id="scroll" tabindex="0">
+            <section id="settings">
+              <!-- PLATFORM_SETTINGS -->
+              <details id="lab" hidden>
+                <summary>Simulator tools</summary>
+                <article>
+                  <button id="sweep">Sweep</button>
+                  <button id="hold">Hold</button>
+                  <button id="turn">Turn</button>
+                  <label class="setting"
+                    >Feedback delay <output id="delayLabel">120 ms</output></label
+                  >
+                  <input
+                    id="simDelay" data-unit=" ms"
+                    type="range"
+                    min="0"
+                    max="600"
+                    step="20"
+                    value="120"
+                    aria-label="Feedback delay"
+                  />
+                  <button id="freeze">Freeze</button>
+                  <button id="step">Step</button>
+                  <button id="hot">Simulate heat</button>
+                  <button id="lost">Simulate disconnect</button>
+                </article>
+              </details>
+              <label class="setting"
+                >Measured position<input type="checkbox" id="measure" checked
+              /></label>
+              <label class="setting"
+                >Left-handed<input type="checkbox" id="left"
+              /></label>
+              <article>
+                <p>
+                  Close Settings and drag the turquoise handles opposite the thumb
+                  slider. The range stays at least 50% wide.
+                </p>
+              </article>
+              <details>
+                <summary>Playback</summary>
+                <label class="setting">Speed up loops for shorter strokes
+                  <input type="checkbox" id="compensate" checked aria-describedby="compHelp" />
+                </label>
+                <article><p id="compHelp">Keeps movement speed more consistent when you shorten the stroke.
+                  At half range, 1× becomes 2× (the maximum). Stop before changing this setting.</p></article>
+                <label class="setting"
+                  >Edging delay<select id="delay">
+                    <option>5–15 s</option>
+                    <option selected>15–45 s</option>
+                    <option>30–90 s</option>
+                  </select></label
+                ><label class="setting"
+                  >Edging target<select id="goal">
+                    <option>25%</option>
+                    <option selected>50%</option>
+                    <option>75%</option>
+                  </select></label
+                >
+                <label class="setting stack"
+                  ><span class="between">Minimum speed<output></output></span
+                  ><input
+                    type="range"
+                    id="minimum"
+                    data-unit="%/s"
+                    min="0"
+                    max="20"
+                    value="0"
+                /></label>
+              </details>
+              <details>
+                <summary>Advanced</summary>
+                <article>
+                  <p>
+                    Longer intervals can delay changes. Script speed and jitter
+                    require a supported idle device.
+                  </p>
+                </article>
+                <label class="setting stack"
+                  ><span class="between">Smoothing<output></output></span
+                  ><input id="smooth" type="range" value="100"
+                /></label>
+                <label class="setting stack"
+                  ><span class="between">Point reduction<output></output></span
+                  ><input
+                    id="reduce"
+                    type="range"
+                    min="0"
+                    max="2"
+                    step=".01"
+                    value=".70"
+                /></label>
+                <label class="setting"
+                  >Bluetooth interval<select id="gap"></select
+                ></label>
+                <label class="setting"
+                  >Jitter filter<input id="jitter" type="checkbox" /></label
+                ><label class="setting"
+                  >Script speed<input id="script" type="checkbox"
+                /></label>
+              </details>
+            </section>
+            <section id="guide">
+              <article>
+                <h3>Before you connect</h3>
+                <small>Handy2 Looper · APP_VERSION</small>
+                <p>
+                  This experimental controller can move a real Handy2. Secure it
+                  unloaded, clear its full travel and keep the physical Stop
+                  within reach. Disconnect other controllers. Never leave it
+                  running unattended.
+                </p>
+                <h3>Recording and playback</h3>
+                <p>
+                  Touching the graph can start movement immediately. Drag
+                  vertically and lift to loop. Tap a saved waveform or Shuffle
+                  to start. Stop discards an active drag or pauses playback. A
+                  Bluetooth fault can prevent Stop reaching the device. Confirm
+                  standstill and use the physical button if needed.
+                </p>
+                <p>
+                  The first free slot stores your loop locally. With all slots
+                  full, keep the temporary take by clearing a slot and tapping
+                  +. Recordings stop at 60 seconds. Hold a saved loop until it glows to rename or clear it.
+                  Offline, tap a card with a pencil to edit it without playback.
+                </p>
+                <h3>Range and feedback</h3>
+                <p>
+                  Drag the turquoise handles opposite the thumb slider. Stop and disconnect before
+                  changing range. The frame shows requested limits immediately.
+                  Queued movement may continue outside it. Turquoise dots show
+                  acknowledged targets, orange shows readings. A graph cannot
+                  confirm physical standstill.
+                </p>
+                <h3>Controls</h3>
+                <p>
+                  Playback settings can compensate for shorter strokes by increasing
+                  the loop rate. The arrow shows the adjusted rate, capped at 2×.
+                  Recording time stays unchanged. This setting is on by default.
+                  Auto increases loop speed. Edging slows it after a delay.
+                  Restore returns to the previous speed. Finish brings playback
+                  to an end. Settings and Help do not pause playback. <!-- BACKGROUND -->
+                </p>
+                <p>
+                  Offline simulator recordings and names are temporary. Saved
+                  loops stay in this app on this device.
+                </p>
+              </article>
+            </section>
+            <section id="connection">
+              <article>
+                <h3>Handy2 · FW4 Bluetooth</h3>
+                <p id="firmware"></p>
+                <p>
+                  Use only one controller. Secure the device unloaded, clear the
+                  full travel path and keep the physical Stop within reach.
+                  Touching the graph or tapping a saved loop can start movement.
+                </p>
+                <button id="link">Scan for Handy2</button
+                ><button id="trySim">Try offline simulator</button>
+                <button id="organize">Manage saved loops</button>
+              </article>
+            </section>
+            <section id="library">
+              <article>
+                <form id="rename" hidden>
+                  <label for="loopName" id="nameLabel">Loop name</label>
+                  <input
+                    type="text"
+                    id="loopName"
+                    maxlength="24"
+                    autocomplete="off"
+                    enterkeyhint="done"
+                  />
+                  <div class="row">
+                    <button id="cancelName" type="button">Cancel</button
+                    ><button id="saveName" type="submit">Save name</button>
+                  </div>
+                  <small
+                    >Leave blank to restore the slot number. Simulator names
+                    reset on exit.</small
+                  >
+                </form>
+                <div id="list"></div>
+              </article>
+            </section>
+          </div>
+        </aside>
+      </div>
+    </main>
+    <div id="loopMenu" role="dialog" aria-labelledby="menuTitle" hidden>
+      <div id="menuTitle"></div>
+      <button id="quickRename"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l5-1L21 7l-4-4L5 15zM14 6l4 4"/></svg>Rename</button>
+      <button id="quickClear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg><span id="clearLabel">Clear</span></button>
+    </div>
+    <script>
+      const $ = (s) => document.querySelector(s),
+        all = (s) => [...document.querySelectorAll(s)],
+        by = (id) => document.getElementById(id);
+      const paths = {
+        offline:
+          "M4 4l16 16M5 10l-2 2a5 5 0 0 0 7 7l2-2M19 14l2-2a5 5 0 0 0-7-7l-2 2",
+        record: "M12 2a10 10 0 1 1 0 20 10 10 0 1 1 0-20",
+        settings: "M3 6h6m4 0h8M3 12h11m4 0h3M3 18h3m4 0h11M9 4v4m9 2v4M6 16v4",
+        help: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 3l-1 1v1m0 3h.01",
+        battery: "M2 6h17v12H2zM22 10v4M6 10v4m4-4v4m4-4v4",
+        temp: "M9 14V5a3 3 0 0 1 6 0v9a5 5 0 1 1-6 0M12 9v9",
+        shuffle:
+          "M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3q2 0 4-3m4-6q2-3 4-3h3m-3-3 3 3-3 3",
+        edge: "M3 18V8l6 8 6-12 6 14",
+        flag: "M5 22V3m0 1q4-3 8 0t7 0v10q-4 3-8 0t-7 0",
+        play: "M5 3 21 12 5 21Z",
+        pause: "M5 4h5v16H5zM14 4h5v16h-5z",
+        stop: "M4 4h16v16H4z",
+        close: "M6 6l12 12M6 18 18 6",
+        down: "M6 9l6 6 6-6",
+        edit: "M4 20l5-1L21 7l-4-4L5 15zM14 6l4 4",
+        wave: "M3 10v4m5-9v14m5-16v18m5-14v10m4-7v4",
+        plus: "M12 5v14M5 12h14",
+        check: "M4 12l5 5L20 6",
+      };
+      const icon = (n) =>
+        '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="' +
+        paths[n] +
+        '"/></svg>';
+      all("[data-i]").forEach((b) =>
+        b.insertAdjacentHTML(
+          b.id === "device" ? "beforeend" : "afterbegin",
+          icon(b.dataset.i),
+        ),
+      );
+      const main = $("main"),
+        aside = $("aside"),
+        canvas = $("canvas"),
+        ctx = canvas.getContext("2d"),
+        speed = by("speed"),
+        auto = by("auto"),
+        left = by("left"),
+        measure = by("measure"),
+        scrollBox = by("scroll");
+      const wide = matchMedia(
+        "(orientation:landscape) and (max-height:640px), (min-width:960px) and (orientation:landscape)",
+      );
+
+      let state = {
+        phase: "Offline",
+        session: "",
+        targets: [],
+        feedback: [],
+        prepared: [],
+      };
+      const samples = Array(10).fill(null),
+        durations = Array(10).fill(0);
+      let slot = -1,
+        playing = false,
+        drag = null,
+        opened = "",
+        slotKey = "",
+        keepalive,
+        blocked = false;
+      const number = (i) => String(i + 1).padStart(2, "0"),
+        clamp = (v) => Math.min(1, Math.max(0, v));
+      function send(action, ...args) {
+        if (state.session)
+          Preview.post(action, JSON.stringify(args), state.session);
+      }
+      function cancelDrag() {
+        clearInterval(keepalive);
+        drag = null;
+      }
+      function stop() {
+        closeMenu();
+        blocked = true;
+        cancelDrag();
+        resizing = null;
+        send("stop");
+      }
+      // Slot buttons get replaced as the service publishes a new generation.
+      // Keep the original press outside those DOM nodes so a stale click stays stale.
+      const presses = new Map();
+      function command(button, action, key = button.id) {
+        const remember = () => presses.set(key, state.session);
+        button.addEventListener("pointerdown", remember);
+        button.addEventListener("keydown", (e) => {
+          if (!e.repeat) remember();
+        });
+        button.onclick = () => {
+          const epoch = presses.get(key);
+          presses.delete(key);
+          if (
+            (epoch === undefined || epoch === state.session) &&
+            !blocked &&
+            !drag &&
+            !resizing &&
+            !button.disabled
+          )
+            action();
+        };
+      }
+      const positions = {},
+        tabs = {
+          settings: "Settings",
+          connection: "Connection",
+          guide: "Help",
+          library: "Loop editor",
+        };
+      function place() {
+        if (wide.matches) by("stage").append(by("speedBox"));
+        else by("controls").insertBefore(by("speedBox"), by("slots"));
+        by("speedBox").inert =
+          !!opened && (!wide.matches || main.classList.contains("full"));
+      }
+      wide.onchange = place;
+      function panel(id, fromHistory = false) {
+        resizing = null;
+        if (drag) stop();
+        if (opened) positions[opened] = scrollBox.scrollTop;
+        if (id === opened) id = "";
+        if (!fromHistory) {
+          if (id && !opened)
+            history.pushState({ panel: id }, "", location.href);
+          else if (id) history.replaceState({ panel: id }, "", location.href);
+          else if (history.state?.panel) history.back();
+        }
+        opened = id;
+        by("expand").hidden = id !== "settings";
+        status();
+        if (id === "library") library();
+        else by("rename").hidden = true;
+        aside.hidden = !id;
+        by("controls").inert = !!id;
+        by("graph").inert = !!id;
+        for (let b of ["options", "help", "device", "manage"])
+          by(b).setAttribute(
+            "aria-expanded",
+            String(
+              {
+                options: "settings",
+                help: "guide",
+                device: "connection",
+                manage: "library",
+              }[b] === id,
+            ),
+          );
+        for (let k in tabs) by(k).hidden = k !== id;
+        place();
+        if (id) {
+          focusBack = by(
+            {
+              settings: "options",
+              connection: "device",
+              guide: "help",
+              library: "manage",
+            }[id],
+          );
+          $("h2").textContent = tabs[id];
+          scrollBox.scrollTop = positions[id] || 0;
+          by("close").focus({ preventScroll: true });
+        } else focusBack?.focus({ preventScroll: true });
+      }
+      for (const [button, id] of Object.entries({
+        options: "settings",
+        device: "connection",
+        help: "guide",
+        manage: "library",
+        close: "",
+      }))
+        by(button).onclick = () => panel(id);
+      // Reload starts on the controller, even if a panel was open.
+      if (history.state?.panel || history.state?.loopMenu) history.replaceState(null, "", location.href);
+      window.onpopstate = (e) => {
+        closeMenu(false);
+        if (opened || e.state?.panel) panel(e.state?.panel || "", true);
+      };
+      by("organize").onclick = () => panel("library");
+      by("expand").onclick = () => {
+        const full = main.classList.toggle("full");
+        by("expand").textContent = full ? "Panel" : "Expand";
+        by("expand").setAttribute(
+          "aria-label",
+          full ? "Show Settings panel" : "Expand Settings",
+        );
+        place();
+      };
+      document.onkeydown = (e) => {
+        if (e.key === "Escape" && !menu.hidden) return closeMenu();
+        if (e.key === "Escape" && !by("rename").hidden) finishRename(false);
+        else if (e.key === "Escape" && opened) panel("");
+      };
+      const names = Array(10).fill("");
+      const loopName = (i) => names[i] || "Loop " + number(i);
+      let editing = -1;
+      const menu = by("loopMenu");
+      let holding, menuIndex = -1, outsidePress = false;
+      function cancelHold(suppress = true) {
+        if (!holding) return;
+        clearTimeout(holding.timer);
+        holding.button.classList.remove("holding");
+        if (suppress) presses.set("slot" + holding.index, null);
+        holding = null;
+      }
+      function closeMenu(back = true) {
+        cancelHold();
+        if (menu.hidden) return;
+        menu.hidden = true;
+        menuIndex = -1;
+        if (back && history.state?.loopMenu) history.back();
+      }
+      function showMenu(button, i) {
+        cancelHold();
+        if (!button.isConnected || button.disabled || !canEdit(i)) return;
+        menuIndex = i;
+        outsidePress = false;
+        by("menuTitle").textContent = names[i] ? number(i) + " · " + names[i] : loopName(i);
+        by("quickClear").disabled = playing && slot === i;
+        by("clearLabel").textContent = "Clear";
+        menu.hidden = false;
+        const r = button.getBoundingClientRect();
+        const below = r.bottom + 5;
+        const above = r.top - menu.offsetHeight - 5;
+        const stopTop = by("stop").getBoundingClientRect().top;
+        menu.style.top = (below + menu.offsetHeight < stopTop ? below : Math.max(4, above)) + "px";
+        menu.style.left = Math.max(8, Math.min(innerWidth - menu.offsetWidth - 8,
+          r.left + (r.width - menu.offsetWidth) / 2)) + "px";
+        history.pushState({ loopMenu: true }, "", location.href);
+        by("quickRename").focus({preventScroll: true});
+      }
+      function bindHold(button, i) {
+        button.setAttribute("aria-haspopup", "dialog");
+        button.oncontextmenu = e => e.preventDefault();
+        button.onpointerdown = e => {
+          if (!e.isPrimary || e.button !== 0 || button.disabled || !canEdit(i)) return;
+          cancelHold();
+          if (e.isTrusted) button.setPointerCapture(e.pointerId);
+          button.classList.add("holding");
+          holding = {button, index:i, id:e.pointerId, x:e.clientX, y:e.clientY,
+            timer:setTimeout(() => showMenu(button, i), 600)};
+        };
+        button.onpointermove = e => {
+          if (holding?.id === e.pointerId &&
+              Math.hypot(e.clientX - holding.x, e.clientY - holding.y) > 12)
+            cancelHold();
+        };
+        button.onpointerup = e => {
+          if (holding?.id === e.pointerId) cancelHold(false);
+        };
+        button.onpointercancel = button.onlostpointercapture = e => {
+          if (holding?.id === e.pointerId) cancelHold();
+        };
+        button.addEventListener("keydown", e => {
+          if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) {
+            e.preventDefault();
+            if (!e.repeat) showMenu(button, i);
+          }
+        });
+      }
+      by("quickRename").onclick = () => {
+        const i = menuIndex;
+        if (!samples[i]) return;
+        closeMenu(false);
+        history.replaceState({panel:"library"}, "", location.href);
+        panel("library", true);
+        editName(i);
+      };
+      by("quickClear").onclick = () => {
+        const i = menuIndex;
+        if (!samples[i] || (playing && slot === i)) return;
+        if (by("clearLabel").textContent === "Clear") {
+          by("clearLabel").textContent = "Confirm clear";
+          return;
+        }
+        closeMenu();
+        send("clear", i);
+      };
+      // Dismissing over the graph must not start a recording. Stop stays available.
+      for (const type of ["pointerdown", "click"]) {
+        document.addEventListener(type, e => {
+          if (menu.hidden || menu.contains(e.target) || by("stop").contains(e.target)) return;
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          if (type === "pointerdown") outsidePress = true;
+          if (type === "click") {
+            // WebView can send the opening touch's click to a different
+            // element after focus changes. Only a new press dismisses it.
+            if (outsidePress) closeMenu();
+          }
+        }, true);
+      }
+      window.addEventListener("blur", () => closeMenu());
+      window.addEventListener("resize", () => closeMenu());
+      function editName(i) {
+        editing = i;
+        by("nameLabel").textContent = "Name for loop " + number(i);
+        const field = by("loopName");
+        field.value = names[i];
+        field.placeholder = "Loop " + number(i);
+        by("list").hidden = true;
+        by("rename").hidden = false;
+        scrollBox.scrollTop = 0;
+        field.focus();
+        field.select();
+      }
+      function finishRename(save) {
+        const i = editing;
+        if (save && samples[i]) {
+          names[i] = by("loopName").value.trim();
+          send("rename", i, names[i]);
+        }
+        by("loopName").blur();
+        library();
+        render();
+        by("edit" + i)?.focus();
+      }
+      by("cancelName").onclick = () => finishRename(false);
+      by("rename").onsubmit = (e) => {
+        e.preventDefault();
+        finishRename(true);
+      };
+      function library() {
+        editing = -1;
+        by("rename").hidden = true;
+        const list = by("list");
+        list.hidden = false;
+        list.replaceChildren();
+        samples.forEach((s, i) => {
+          if (!s) return;
+          const row = document.createElement("div");
+          row.className = "setting";
+          const name = document.createElement("span");
+          name.className = "name";
+          name.textContent = loopName(i);
+          name.title = name.textContent;
+          if (names[i]) {
+            const n = document.createElement("small");
+            n.textContent = number(i);
+            row.append(n);
+          }
+          const edit = document.createElement("button");
+          edit.textContent = "Rename";
+          edit.id = "edit" + i;
+          edit.setAttribute("aria-label", "Rename " + loopName(i));
+          edit.onclick = () => editName(i);
+          const clear = document.createElement("button");
+          clear.textContent = "Clear";
+          clear.dataset.slot = i;
+          clear.setAttribute("aria-label", "Clear " + loopName(i));
+          clear.disabled = i === slot && playing;
+          clear.onclick = () => {
+            if (i === slot && playing) return;
+            if (clear.textContent === "Clear") {
+              clear.textContent = "Confirm";
+              clear.setAttribute(
+                "aria-label",
+                "Confirm clearing " + loopName(i),
+              );
+              return;
+            }
+            send("clear", i);
+          };
+          row.append(name, edit, clear);
+          list.append(row);
+        });
+        if (!samples.some(Boolean))
+          list.textContent = "Draw on the graph to save your first loop.";
+      }
+      function adjust(input) {
+        const v = +input.value;
+        input.style.setProperty(
+          "--pct",
+          (100 * (v - Number(input.min))) /
+            (Number(input.max || 100) - Number(input.min)) +
+            "%",
+        );
+        if (input === speed)
+          by("rate").textContent = (v / 100).toFixed(2) + "×" +
+            (state.compensate && v === state.speed && state.effective !== v
+              ? " → " + (state.effective / 100).toFixed(2) + "×" : "");
+        else
+          input.parentElement.querySelector("output").textContent =
+            v + (input.dataset.unit || "%");
+      }
+      for (const input of all("input[type=range]")) {
+        input.oninput = () => adjust(input);
+        adjust(input);
+      }
+      left.onchange = () => main.classList.toggle("left", left.checked);
+
+      const limits = { upper: 100, lower: 25 };
+      let resizing = null;
+      function updateBand() {
+        const { lower, upper } = limits;
+        by("band").textContent =
+          lower + "–" + upper + "% · " + (upper - lower) + "% span";
+        for (const key of ["upper", "lower"]) {
+          const handle = by(key);
+          handle.setAttribute(
+            "aria-valuemin",
+            key === "upper" ? lower + 50 : 0,
+          );
+          handle.setAttribute(
+            "aria-valuemax",
+            key === "upper" ? 100 : upper - 50,
+          );
+          handle.setAttribute("aria-valuenow", limits[key]);
+          handle.setAttribute("aria-valuetext", limits[key] + "%");
+        }
+      }
+      function setLimit(key, value) {
+        const el = by(key);
+        limits[key] = Math.max(
+          +el.getAttribute("aria-valuemin"),
+          Math.min(+el.getAttribute("aria-valuemax"), Math.round(value)),
+        );
+        updateBand();
+        draw();
+        send("limits", limits.lower, limits.upper);
+      }
+      updateBand();
+      for (const handle of all(".limit")) {
+        const key = handle.id;
+        handle.onpointerdown = (e) => {
+          if (
+            state.recording ||
+            state.mode === "Finishing" ||
+            opened ||
+            drag ||
+            resizing ||
+            e.button !== 0
+          )
+            return;
+          e.preventDefault();
+          handle.setPointerCapture(e.pointerId);
+          resizing = {
+            id: e.pointerId,
+            y: e.clientY,
+            value: limits[key],
+            travel: geometry().travel,
+          };
+        };
+        handle.onpointermove = (e) => {
+          if (resizing?.id !== e.pointerId) return;
+          setLimit(
+            key,
+            resizing.value + ((resizing.y - e.clientY) * 100) / resizing.travel,
+          );
+        };
+        handle.onpointerup =
+          handle.onpointercancel =
+          handle.onlostpointercapture =
+            (e) => {
+              if (resizing?.id === e.pointerId) resizing = null;
+            };
+        handle.onkeydown = (e) => {
+          if (opened || drag || resizing) return;
+          const step = e.shiftKey ? 5 : 1,
+            v = limits[key];
+          const next = {
+            ArrowDown: v - step,
+            ArrowLeft: v - step,
+            ArrowUp: v + step,
+            ArrowRight: v + step,
+            Home: 0,
+            End: 100,
+          }[e.key];
+          if (next !== undefined) {
+            e.preventDefault();
+            setLimit(key, next);
+          }
+        };
+      }
+      function offlineEdit() {
+        return !state.connected && !state.sim && state.phase === "Offline" && !blocked;
+      }
+      function canEdit(i) {
+        return !!samples[i] && (offlineEdit() || (allowed() && state.prepared[i]));
+      }
+      function allowed() {
+        return (
+          !blocked &&
+          state.ready &&
+          ["Ready", "Playing", "Paused"].includes(state.phase) &&
+          state.mode !== "Finishing" &&
+          !state.recording
+        );
+      }
+      function status() {
+        const s = state,
+          sim = s.sim,
+          ready = allowed();
+        const record = drag || s.recording;
+        const current =
+          s.phase === "Playing" && s.mode !== "Idle" ? s.mode : s.phase;
+        const phase = (sim ? "SIM · " : "") + current;
+        if (by("state").textContent !== phase) by("state").textContent = phase;
+        by("state").style.color =
+          s.phase === "Fault" || record
+            ? "#ff939d"
+            : s.phase === "Paused"
+              ? "#ffc387"
+              : "";
+        by("device").textContent = sim
+          ? "Exit sim"
+          : s.connected
+            ? "Device"
+            : "Connect";
+        by("device").disabled =
+          !!record || !s.session || ["Connecting", "Stopping"].includes(s.phase);
+        by("link").textContent = s.connected ? "Disconnect" : "Scan for Handy2";
+        by("link").disabled =
+          !!sim || !s.session || ["Connecting", "Stopping"].includes(s.phase);
+        by("trySim").hidden = !s.canSim || sim;
+        by("firmware").textContent = s.firmware ? "Firmware " + s.firmware : "";
+        for (const [id, key] of [
+          ["battery", "battery"],
+          ["temp", "temp"],
+        ]) {
+          const node = by(id);
+          node.hidden = !s.connected;
+          if (s.connected && node.lastChild.nodeValue !== s[key])
+            node.lastChild.nodeValue = s[key];
+        }
+        by("notice").hidden = !s.alert;
+        by("notice").textContent = s.alert || "";
+        by("feedback").hidden = !s.measure;
+        by("lab").hidden = !sim;
+        if (sim) {
+          for (const id of ["sweep","hold","turn","step","freeze","hot","lost"])
+            by(id).disabled = !s.ready || !!record || s.mode === "Finishing" ||
+              (id === "step" && !s.frozen) || (id === "freeze" && !s.active);
+          by("freeze").textContent = s.frozen ? "Continue" : "Freeze";
+          const delay = by("simDelay");
+          if (!delay.matches(":active") && +delay.value !== (s.simDelay ?? 120)) {
+            delay.value = s.simDelay ?? 120;
+            adjust(delay);
+          }
+        }
+        const free = samples.indexOf(null);
+        by("title").textContent = record
+          ? free < 0
+            ? "Temporary"
+            : "Recording " + number(free)
+          : slot >= 0 && samples[slot]
+            ? loopName(slot)
+            : s.temporary
+              ? "Temporary loop"
+              : sim
+                ? "Simulator"
+                : s.connected
+                  ? "New loop"
+                  : "Your loops";
+        by("subtitle").textContent = record
+          ? "Lift to play"
+          : !sim && !s.connected
+            ? samples.some(Boolean) ? "Hold to edit · Connect to play" : "Connect or try the simulator"
+            : playing
+              ? "Tap to switch · Hold to edit"
+              : samples.some(Boolean)
+                ? "Tap to play · Hold to edit"
+                : "Record your first loop";
+        by("duration").textContent =
+          slot >= 0 && samples[slot] && !record
+            ? durations[slot].toFixed(1) + " s"
+            : "";
+        by("hint").textContent = opened
+          ? "Close " + tabs[opened] + " to draw"
+          : record
+            ? s.remaining <= 10
+              ? "Stops in " + s.remaining + " s"
+              : "Lift to repeat · Stop to discard"
+            : s.temporary
+              ? free < 0
+                ? "Temporary · Clear a slot to save"
+                : "Tap + to save temporary loop"
+              : !s.ready
+                ? "Wait for Ready before recording"
+                : "Drag to record · Lift to loop";
+        const play = by("play");
+        const label =
+          s.phase === "Paused" ? "Resume" : playing ? "Playing" : "Play";
+        if (play.textContent !== label) play.innerHTML = icon("play") + label;
+        play.disabled = !s.canPlay || blocked || !!record;
+        by("stop").disabled =
+          !record &&
+          !s.active &&
+          !["Preparing", "Playing", "Recording"].includes(s.phase);
+        by("shuffle").disabled = !ready || !s.prepared.some(Boolean);
+        by("edge").disabled = by("finish").disabled = !ready || !playing || !!s.frozen;
+        const edge = s.mode === "Idle" ? "Edging" : "Restore";
+        if (by("edge").textContent !== edge)
+          by("edge").innerHTML = icon("edge") + edge;
+        for (const [key, flag] of [
+          ["shuffle", s.shuffle],
+          ["edge", ["Waiting", "Slowing", "Slow"].includes(s.mode)],
+          ["finish", s.mode === "Finishing"],
+        ]) {
+          by(key).classList.toggle("on", !!flag);
+          by(key).setAttribute("aria-pressed", String(!!flag));
+        }
+        for (const input of [speed, auto])
+          input.disabled = s.mode === "Finishing";
+        by("compensate").disabled = !!record || s.mode === "Finishing";
+        by("script").disabled = by("jitter").disabled = !s.editable;
+      }
+      function receive(s) {
+        if (state.session !== s.session) {
+          closeMenu();
+          cancelDrag();
+          resizing = null;
+          blocked = false;
+          slotKey = "";
+        }
+        state = s;
+        slot = s.slot;
+        playing = s.phase === "Playing" || s.phase === "Frozen";
+        if (drag && (!s.ready || s.phase === "Fault" || s.remaining === 0))
+          cancelDrag();
+        if (s.library) {
+          // A WebView history update can replay the entire library. Keep the
+          // pressed button and its pointer capture alive for identical frames.
+          s.library.forEach((v, i) => {
+            const wave = v?.wave || null;
+            const name = v?.name || "";
+            const duration = (v?.duration || 0) / 1000;
+            const previous = samples[i];
+            const sameWave = previous === wave ||
+              (previous && wave && previous.length === wave.length &&
+                wave.every((point, j) => point === previous[j]));
+            if (names[i] === name && durations[i] === duration && sameWave) return;
+            if (i === menuIndex || i === holding?.index) closeMenu();
+            slotKey = "";
+            samples[i] = wave;
+            names[i] = name;
+            durations[i] = duration;
+          });
+          if (!slotKey && opened === "library" && editing < 0) library();
+        }
+        for (const key of ["speed", "minimum", "reduce", "smooth"]) {
+          const input = by(key);
+          if (!input.matches(":active") && Number(input.value) !== s[key]) {
+            input.value = s[key];
+            adjust(input);
+          }
+        }
+        adjust(speed);
+        for (const key of ["auto", "measure", "compensate", "left", "script", "jitter"])
+          by(key).checked = !!s[key];
+        main.classList.toggle("left", left.checked);
+        for (const key of ["goal", "delay", "gap"])
+          by(key).selectedIndex = s[key];
+        if (!resizing) {
+          limits.lower = s.low;
+          limits.upper = s.high;
+          updateBand();
+        }
+        const key = [
+          slot,
+          s.phase,
+          s.ready,
+          s.prepared.join(),
+          s.mode,
+          s.temporary,
+          blocked,
+          !!drag,
+        ].join("/");
+        if (slotKey !== key) {
+          slotKey = key;
+          render();
+        } else status();
+        draw();
+      }
+      window.receive = receive;
+      function render() {
+        cancelHold();
+        if (!menu.hidden) {
+          if (!canEdit(menuIndex)) closeMenu();
+          else {
+            const active = playing && slot === menuIndex;
+            by("quickClear").disabled = active;
+            if (active) by("clearLabel").textContent = "Clear";
+          }
+        }
+        for (const clear of all("#list [data-slot]"))
+          clear.disabled = playing && +clear.dataset.slot === slot;
+        status();
+        const slots = by("slots");
+        slots.replaceChildren();
+        samples.forEach((s, i) => {
+          const b = document.createElement("button"),
+            active = !drag && slot === i,
+            recording = drag?.i === i;
+          b.className = recording
+            ? "rec"
+            : !s
+              ? "empty"
+              : active
+                ? "selected"
+                : "";
+          b.setAttribute(
+            "aria-label",
+            s
+              ? (offlineEdit() ? "Edit " : "Play ") + loopName(i) + " in slot " + number(i)
+              : "Empty slot " + number(i),
+          );
+          b.setAttribute("aria-pressed", String(active));
+          const save = !s && state.temporary && i === samples.indexOf(null);
+          b.disabled =
+            !!drag || (!save && !canEdit(i));
+          if (save) b.setAttribute("aria-label", "Save temporary recording");
+          b.innerHTML =
+            "<span>" +
+            number(i) +
+            (s && offlineEdit() ? icon("edit") : recording
+              ? ""
+              : active
+                ? icon(playing ? "wave" : "check")
+                : !s
+                  ? icon("plus")
+                  : "") +
+            "</span>" +
+            (s
+              ? '<svg viewBox="0 0 56 24" preserveAspectRatio="none" aria-hidden="true"><polyline vector-effect="non-scaling-stroke" points="' +
+                s
+                  .map(
+                    (v, j) => (56 * j) / (s.length - 1) + "," + (22 - 20 * v),
+                  )
+                  .join(" ") +
+                '"/></svg>'
+              : '<div style="height:16px"></div>');
+          if (names[i]) {
+            const label = document.createElement("em");
+            label.className = "name";
+            label.textContent = names[i];
+            b.append(label);
+            b.title = number(i) + " · " + names[i];
+          }
+          if (s) b.classList.add("filled");
+          if (s && offlineEdit()) b.classList.add("editOnly");
+          command(b, () => {
+            if (save) send("save", i);
+            else if (offlineEdit()) showMenu(b, i);
+            else if (allowed() && state.prepared[i]) send("slot", i);
+          }, "slot" + i);
+          if (s) bindHold(b, i);
+          slots.append(b);
+        });
+      }
+      command(by("play"), () => send("play"));
+      command(by("shuffle"), () => send("shuffle", !state.shuffle));
+      for (const key of ["edge", "finish"])
+        command(by(key), () => send(key, state.mode));
+      by("stop").onclick = stop;
+      for (const id of ["sweep","hold","turn","step","freeze","hot","lost"])
+        by(id).onclick = () => { if (state.sim) send(id); };
+      by("simDelay").oninput = (e) => {
+        adjust(e.target);
+        if (state.sim) send("simDelay", +e.target.value);
+      };
+      by("device").onclick = () => {
+        if (state.sim) {
+          if (opened) panel("");
+          send("simulation");
+        } else panel("connection");
+      };
+      by("link").onclick = () => {
+        panel("");
+        send(state.connected ? "disconnect" : "connect");
+      };
+      by("trySim").onclick = () => {
+        panel("");
+        send("simulation");
+      };
+      for (const id of ["measure", "compensate", "left", "auto", "script", "jitter"]) {
+        by(id).onchange = (e) =>
+          send(id === "measure" ? "overlay" : id, e.target.checked);
+      }
+      for (const id of ["delay", "goal", "gap"])
+        by(id).onchange = (e) => send(id, e.target.selectedIndex);
+      for (let i = 0; i < 28; i++)
+        by("gap").add(
+          new Option((i < 10 ? 20 * (i + 1) : 200 + (i - 9) * 100) + " ms"),
+        );
+      for (const id of ["speed", "smooth", "reduce", "minimum"]) {
+        by(id).oninput = (e) => {
+          adjust(e.target);
+          send(
+            id,
+            Math.round(Number(e.target.value) * (id === "reduce" ? 100 : 1)),
+          );
+        };
+      }
+      speed.onpointerdown = () => send("speedStart");
+      speed.onpointerup = speed.onpointercancel = () => send("speedEnd");
+      function geometry() {
+        const w = canvas.clientWidth,
+          h = canvas.clientHeight,
+          travel = Math.max(26, h - 104),
+          top = 52 + travel * (1 - limits.upper / 100),
+          bottom = 52 + travel * (1 - limits.lower / 100);
+        return { w, h, top, bottom, travel, x: left.checked ? 24 : w - 24 };
+      }
+      function read(e) {
+        const g = geometry();
+        return clamp(
+          (g.bottom - (e.clientY - canvas.getBoundingClientRect().top)) /
+            (g.bottom - g.top),
+        );
+      }
+      canvas.onpointerdown = (e) => {
+        if (
+          !allowed() ||
+          state.temporary ||
+          opened ||
+          resizing ||
+          drag ||
+          e.button !== 0 ||
+          !e.isPrimary
+        )
+          return;
+        canvas.setPointerCapture(e.pointerId);
+        drag = { id: e.pointerId, i: samples.indexOf(null), v: read(e) };
+        send("start", drag.v);
+        keepalive = setInterval(() => {
+          if (drag) send("move", drag.v);
+        }, 40);
+        render();
+      };
+      canvas.onpointermove = (e) => {
+        if (drag?.id === e.pointerId) {
+          drag.v = read(e);
+          send("move", drag.v);
+        }
+      };
+      canvas.onpointerup = (e) => {
+        if (drag?.id !== e.pointerId) return;
+        send("move", read(e));
+        cancelDrag();
+        send("lift");
+      };
+      canvas.onpointercancel = canvas.onlostpointercapture = (e) => {
+        if (drag?.id === e.pointerId) stop();
+      };
+      document.onvisibilitychange = () => {
+        if (document.hidden && drag) stop();
+      };
+      window.onresize = () => {
+        resizing = null;
+        if (drag) stop();
+        draw();
+      };
+      const mint = "#64e4ca",
+        orange = "#ffb574";
+      function line(x1, y1, x2, y2, color, width = 1) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+      }
+      function draw() {
+        const { w, h, x, top, bottom } = geometry(),
+          z = devicePixelRatio;
+        if (!w || !h) return;
+        if (
+          canvas.width !== Math.round(w * z) ||
+          canvas.height !== Math.round(h * z)
+        ) {
+          canvas.width = Math.round(w * z);
+          canvas.height = Math.round(h * z);
+        }
+        ctx.setTransform(z, 0, 0, z, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+        ctx.lineCap = ctx.lineJoin = "round";
+        const Y = (v) => bottom - v * (bottom - top),
+          X = (t) => (left.checked ? 56 + t * (w - 72) : w - 56 - t * (w - 72));
+        const frameX = left.checked ? 44 : 6;
+        by("upper").style.top = top - 16 + "px";
+        by("lower").style.top = bottom + 16 + "px";
+        ctx.fillStyle = "#142a3d";
+        ctx.strokeStyle = "#6287b0";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(frameX, top - 16, w - 50, bottom - top + 32, 12);
+        ctx.fill();
+        ctx.stroke();
+        for (let i = 0; i < 5; i++) {
+          line(
+            frameX + 4,
+            Y(i / 4),
+            frameX + w - 54,
+            Y(i / 4),
+            i === 2 ? "#38536a" : "#253d51",
+          );
+          line(X(i / 4), top, X(i / 4), bottom, "#21394c");
+        }
+        const plot = (p) =>
+          Y((100 * p - limits.lower) / (limits.upper - limits.lower));
+        ctx.save();
+        ctx.clip(
+          new Path2D(
+            "M" +
+              frameX +
+              " " +
+              (top - 14) +
+              "h" +
+              (w - 50) +
+              "v" +
+              (bottom - top + 28) +
+              "h-" +
+              (w - 50) +
+              "Z",
+          ),
+        );
+        function trace(points, color, measured) {
+          let last;
+          for (const [age, v, paused] of points) {
+            if (age < 0 || age > 2400) continue;
+            const px = X(age / 2400),
+              py = plot(v);
+            if (last && !paused && (!measured || last.age - age <= 250))
+              line(last.px, last.py, px, py, color, measured ? 1.7 : 2.4);
+            ctx.beginPath();
+            ctx.arc(px, py, paused ? 1.3 : 2.1, 0, Math.PI * 2);
+            ctx.fillStyle = paused ? "#92a7bf" : color;
+            ctx.fill();
+            last = { px, py, age };
+          }
+        }
+        trace(state.targets, mint, false);
+        if (state.measure) trace(state.feedback, orange, true);
+        ctx.restore();
+        const latest = state.targets.at(-1);
+        const y = latest
+          ? Math.max(top, Math.min(bottom, plot(latest[1])))
+          : Y(0.5);
+        line(x, top, x, bottom, "#425970", 5);
+        line(x, bottom, x, y, mint, 5);
+        ctx.beginPath();
+        ctx.roundRect(x - 15, y - 15, 30, 30, 10);
+        ctx.fillStyle = mint;
+        ctx.fill();
+        for (const d of [-1, 1]) {
+          line(x - 4, y + 4 * d, x, y + 8 * d, "#113943", 2);
+          line(x + 4, y + 4 * d, x, y + 8 * d, "#113943", 2);
+        }
+      }
+      place();
+      render();
+      draw();
+    </script>
+  </body>
+</html>

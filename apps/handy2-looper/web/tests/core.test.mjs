@@ -232,6 +232,7 @@ test("one self-contained release file", async () => {
   assert.equal(a.split(logo).length, 3);
   assert.doesNotMatch(
     a
+      .replace(/url\("data:image\/svg\+xml,[^"]*"\)/g, "")
       .replaceAll('href="' + logo + '"', "")
       .replaceAll('src="' + logo + '"', "")
       .replace(

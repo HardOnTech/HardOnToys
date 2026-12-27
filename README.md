@@ -8,25 +8,25 @@ Independent, open-source apps for adults who use connected devices. Each app inc
 
 **Supported platforms** · [Android](apps/handy2-looper/android/README.md) and [Web](apps/handy2-looper/web/README.md) · Experimental
 
-Draw a motion with your thumb and lift to repeat it. Save up to ten loops, shuffle between them or adjust speed, stroke range and smoothing. Use either hand in portrait or landscape. Both versions connect directly to Handy2 over Bluetooth without a relay or cloud account.
+Draw with your thumb and lift to repeat. Hold a waveform to rename or clear it, even offline. Save up to ten loops, shuffle between them or adjust speed, stroke range and smoothing. Use either hand in portrait or landscape. Both versions connect directly to Handy2 over Bluetooth without a relay or cloud account.
 
 | Android | Web |
 | :---: | :---: |
-| <img src="apps/handy2-looper/android/docs/images/looper-simulator.png" width="220" alt="Android simulator with the vertical slider and turquoise target trace at 50% range"> | <img src="apps/handy2-looper/web/docs/images/playing.png" width="220" alt="Web simulator with turquoise targets and orange feedback at 50% range"> |
+| <img src="apps/handy2-looper/android/docs/images/controller.png" width="220" alt="Android controller with two range handles and adjusted speed"> | <img src="apps/handy2-looper/web/docs/images/playing.png" width="220" alt="Web simulator with turquoise targets and orange feedback"> |
 | [Install on Android](apps/handy2-looper/android/README.md#install-on-your-android-phone) · [User manual](apps/handy2-looper/android/docs/user-manual.md) | [Browser guide](apps/handy2-looper/web/README.md) · [Try the simulator](apps/handy2-looper/web/README.md#try-the-simulator) |
 
 Both screenshots use synthetic data. [Compare features and browser compatibility](apps/handy2-looper/README.md#compare-platforms).
 
 **Getting started without a development setup**
 
-[Open Web preview](https://hardontech.github.io/HardOnToys/handy2-looper/) · [Download standalone HTML](https://github.com/HardOnTech/HardOnToys/releases/download/handy2-looper-web-v0.1.0-beta.3/handy2-looper-0.1.0-beta.3.html) · [Checksums and release notes](https://github.com/HardOnTech/HardOnToys/releases/tag/handy2-looper-web-v0.1.0-beta.3)
+[Open Web preview](https://hardontech.github.io/HardOnToys/handy2-looper/) · [Download standalone HTML](https://github.com/HardOnTech/HardOnToys/releases/download/handy2-looper-web-v0.2.0-beta.1/handy2-looper-0.2.0-beta.1.html) · [Checksums and release notes](https://github.com/HardOnTech/HardOnToys/releases/tag/handy2-looper-web-v0.2.0-beta.1)
 
 **Experimental Web preview for adults.** Start with **☰ → Try simulator**. Physical Stop, range transitions and some browser combinations still need supervised testing.
 
-- **Android** — [Download the Android APK](https://github.com/HardOnTech/HardOnToys/releases/download/handy2-looper-android-v1.2.0-beta.2/handy2-looper-1.2.0-beta.2.apk) (experimental 1.2.0-beta.2, Android 8+). [Installation and updates](apps/handy2-looper/android/README.md#install-on-your-android-phone). Keep existing development installs if Android reports a signature conflict to avoid losing saved loops. The native app includes a notification Stop control.
+- **Android** — [Download the Android APK](https://github.com/HardOnTech/HardOnToys/releases/download/handy2-looper-android-v1.3.0-beta.1/handy2-looper-1.3.0-beta.1.apk) (experimental 1.3.0-beta.1, Android 8+). [Installation and updates](apps/handy2-looper/android/README.md#install-on-your-android-phone). Keep existing development installs if Android reports a signature conflict to avoid losing saved loops. The native app includes a notification Stop control.
 - **Web** — Open [Handy2 Looper](https://hardontech.github.io/HardOnToys/handy2-looper/) in Edge or Chrome on Android. In Edge, use **☰ → Install app** when offered. Try the simulator without connecting hardware. [Windows Bluetooth is under investigation](https://github.com/HardOnTech/HardOnToys/issues/33).
 
-**Before connecting**, read the [safety guide and disclaimer](apps/handy2-looper/docs/SAFETY.md) and [device requirements](apps/handy2-looper/docs/device-requirements.md). Touching the graph, selecting a loop or tapping Shuffle can start movement immediately. Locate Stop and keep the physical control within reach. Use at your own risk.
+**Shorter strokes now play faster by default**, up to 2×. Change this in Settings → Playback while stopped. **Before connecting**, read the [safety guide and disclaimer](apps/handy2-looper/docs/SAFETY.md) and [device requirements](apps/handy2-looper/docs/device-requirements.md). Touching the graph, selecting a loop or tapping Shuffle can start movement immediately. Locate Stop and keep the physical control within reach. Use at your own risk.
 
 ## Folder structure
 
@@ -35,6 +35,7 @@ apps/
 └── handy2-looper/
     ├── README.md          Platform comparison and setup links
     ├── docs/              Shared safety, device requirements and Motion Lab research
+    ├── controller/        Shared controller layout and gestures
     ├── android/           Kotlin app and Android Studio project
     │   ├── src/           App source and resources
     │   ├── tests/         JVM tests

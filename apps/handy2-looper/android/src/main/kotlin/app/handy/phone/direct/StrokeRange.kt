@@ -2,6 +2,7 @@ package app.handy.phone.direct
 
 class StrokeRange {
     private var percent: Int = 100
+    private var lowerLimit: Int? = null
     private var top: Boolean = true
     private var position: Double = 0.5
     private var velocity: Double = 0.0
@@ -19,7 +20,7 @@ class StrokeRange {
             anchor = Double.NaN
             return 0.0
         }
-        val requested = if (top) 1.0 else 0.0
+        val requested = lowerLimit?.let { it.toDouble() / (100 - percent) } ?: if (top) 1.0 else 0.0
         if (anchor.isNaN()) {
             // Start with the closest band containing the measured startup position.
             anchor = requested.coerceIn(
@@ -50,6 +51,7 @@ class StrokeRange {
 
     @Synchronized
     fun setTop(value: Boolean) {
+        lowerLimit = null
         top = value
     }
 
@@ -58,7 +60,16 @@ class StrokeRange {
         if (value < 50 || value > 100) {
             throw IllegalArgumentException("Stroke range must be 50% to 100%")
         }
+        lowerLimit = null
         percent = value
+    }
+
+    @Synchronized
+    fun setLimits(lower: Int, upper: Int) {
+        require(lower in 0..50 && upper in (lower + 50)..100)
+        percent = upper - lower
+        top = upper == 100
+        lowerLimit = lower
     }
 
     @Synchronized
@@ -79,7 +90,7 @@ class StrokeRange {
             throw IllegalArgumentException("Invalid position")
         }
         val span: Double = percent / 100.0
-        val minimum: Double = (if (top) 1 - span else 0.0)
+        val minimum = lowerLimit?.div(100.0) ?: if (top) 1 - span else 0.0
         return Math.max(0.0, Math.min(1.0, (physical - minimum) / span))
     }
 

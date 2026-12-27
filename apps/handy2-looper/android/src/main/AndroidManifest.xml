@@ -10,16 +10,15 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <application android:label="Handy2 Looper" android:icon="@mipmap/ic_launcher" android:theme="@style/LooperTheme"
+    <application android:label="${controllerLabel}" android:icon="${controllerIcon}" android:theme="@style/LooperTheme"
         android:allowBackup="false" android:supportsRtl="true">
-        <activity android:name=".MainActivity" android:configChanges="orientation|screenSize|smallestScreenSize" android:exported="true">
+        <activity android:name=".MainActivity" android:configChanges="orientation|screenSize|smallestScreenSize" android:windowSoftInputMode="adjustResize" android:enableOnBackInvokedCallback="false" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <activity android:name=".SimulatorActivity" android:exported="false"
-            android:configChanges="orientation|screenSize|smallestScreenSize" />
+
         <service android:name=".ControlService" android:exported="false"
             android:foregroundServiceType="connectedDevice" android:stopWithTask="false" />
     </application>
