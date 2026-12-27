@@ -8,6 +8,9 @@ Independent, open-source apps for adults who use connected devices. Each app inc
 
 **Supported platforms** · [Android](apps/handy2-looper/android/README.md) and [Web](apps/handy2-looper/web/README.md) · Experimental
 
+
+[Android side-by-side preview](apps/handy2-looper/android/docs/preview.md) includes named loops and two draggable range limits. The regular web controller retains the T/B controls while [Web Bluetooth integration](https://github.com/HardOnTech/HardOnToys/issues/89) is pending.
+
 Draw a motion with your thumb and lift to repeat it. Save up to ten loops, shuffle between them or adjust speed, stroke range and smoothing. Use either hand in portrait or landscape. Both versions connect directly to Handy2 over Bluetooth without a relay or cloud account.
 
 | Android | Web |

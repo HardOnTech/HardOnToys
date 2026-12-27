@@ -10,7 +10,18 @@ val bundleManual by
         into(manualAssets)
     }
 
+// Explicit opt-in only. Normal debug and release builds retain the original app.
+val previewVersion = "0.3.0-preview"
+val preview = providers.gradleProperty("looperPreview").isPresent
+if (preview) layout.buildDirectory.set(file("build/preview"))
 android {
+    if (preview) {
+        sourceSets.named("main") {
+            manifest.srcFile("src/preview/AndroidManifest.xml")
+            assets.srcDir("src/preview/assets")
+            res.srcDir("src/preview/res")
+        }
+    }
     buildFeatures { buildConfig = true }
     sourceSets.named("main") { assets.srcDir(manualAssets) }
     namespace = "app.handy.phone.direct"
@@ -24,6 +35,11 @@ android {
         targetSdk = 35
         versionCode = 4
         versionName = "1.2.0-beta.2"
+        if (preview) {
+            applicationId = "app.handy.looper.preview"
+            versionCode = 3
+            versionName = previewVersion
+        }
     }
 
     compileOptions {
@@ -34,6 +50,10 @@ android {
 
 kotlin {
     jvmToolchain(17)
+    if (preview) sourceSets.named("main") {
+        kotlin.srcDir("src/preview/kotlin")
+        kotlin.exclude("**/MainActivity.kt")
+    }
     sourceSets.named("test") { kotlin.srcDir("tests/kotlin") }
 }
 

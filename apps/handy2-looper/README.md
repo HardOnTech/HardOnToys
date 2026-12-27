@@ -1,5 +1,8 @@
 # <img src="android/docs/images/looper-icon.png" width="48" alt="" align="absmiddle"> Handy2 Looper
 
+[Android side-by-side preview](android/docs/preview.md) includes named loops and two draggable range limits. The regular web controller retains the T/B controls while [Web Bluetooth integration](https://github.com/HardOnTech/HardOnToys/issues/89) is pending.
+
+
 **Supported platforms** · [Android](android/README.md) and [Web](web/README.md) · Experimental
 
 Drag vertically with either thumb, then lift to loop. Tap a numbered slot to replay it or turn on Shuffle to change loops. **Play** resumes a paused loop. When Ready, Play starts the blue slot from the beginning. This is the last played saved loop, or the first available slot if that loop is missing. With no saved loops, draw one first. The app remembers up to ten recordings locally. A disk marks a saved loop, a pulsing red dot marks the recording destination and a green triangle marks playback. Hold a saved slot for 1.6 seconds to delete it. The trash icon flashes faster as deletion approaches. Release while the trash icon is visible to cancel. The final 10 seconds count down on the graph. At 60 seconds the app keeps the take and requests Stop. Lift your finger and check that motion has stopped before pressing Play. Android and browser storage are separate.

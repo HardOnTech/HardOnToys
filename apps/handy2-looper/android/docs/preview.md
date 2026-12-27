@@ -1,0 +1,30 @@
+# Looper Preview 0.3 for Android
+
+This experimental APK updates Looper Preview 0.2 alongside the regular controller. It has separate storage. Your existing Handy2 Looper recordings stay in the regular app.
+
+## Try it offline
+
+Choose **Connect → Try offline simulator**. Drag on the graph and lift to loop. Save a take and use the pencil to rename a saved loop. Stop before leaving the simulator. Simulator recordings and names are temporary.
+
+The turquoise slider follows your thumb. Drag either blue handle on the opposite edge to move the upper or lower limit. The minimum span is 50%. Left-handed mode mirrors both edges.
+
+![Playing a loop with both range handles on the left](preview/playing.png)
+![Settings with the graph still visible](preview/settings.png)
+![Left-handed layout in landscape](preview/left.png)
+
+These are browser renders using synthetic readings. Phone layout and hardware checks remain open in [#25](https://github.com/HardOnTech/HardOnToys/issues/25).
+
+## Supervised Bluetooth check
+
+Read the [Android guide](user-manual.md) first. Disconnect the regular controller and keep the device unobstructed with its physical stop within reach. Choose Connect, grant the requested permissions and select the intended device. Preparation and touching the graph can cause immediate movement. Check Stop before testing playback or changing limits. A new range takes effect through the motion service. Allow time for queued motion and easing.
+
+## Build locally
+
+From the Android directory with the usual Android toolchain, run the following in PowerShell.
+
+```powershell
+.\gradlew.bat --project-cache-dir .gradle/preview -PlooperPreview assembleDebug testDebugUnitTest lintDebug
+adb install --no-incremental -r build/preview/outputs/apk/debug/Handy2Looper-debug.apk
+```
+
+Use the same debug signing key as the previous preview. Verify the package is app.handy.looper.preview before installing. The dedicated project cache separates incremental dex builds. Omit both preview options for the ordinary app.
