@@ -11,7 +11,7 @@ val bundleManual by
     }
 
 // Explicit opt-in only. Normal debug and release builds retain the original app.
-val previewVersion = "0.3.0-preview"
+// Release scripts read the unqualified version assignments in defaultConfig.
 val preview = providers.gradleProperty("looperPreview").isPresent
 if (preview) layout.buildDirectory.set(file("build/preview"))
 android {
@@ -37,8 +37,8 @@ android {
         versionName = "1.2.0-beta.2"
         if (preview) {
             applicationId = "app.handy.looper.preview"
-            versionCode = 3
-            versionName = previewVersion
+            this.versionCode = 3
+            this.versionName = "0.3.0-preview"
         }
     }
 
