@@ -23,3 +23,4 @@ None.
 ## Included pull requests
 
 - [#83](https://github.com/HardOnTech/HardOnToys/pull/83) adds the vertical slider and corrects graph alignment.
+- [#85](https://github.com/HardOnTech/HardOnToys/pull/85) keeps recorded loops buffered when Android hides the app.
